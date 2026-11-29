@@ -1,0 +1,57 @@
+# Architecture
+
+TabHub on one page, as the initial version builds it. The records under
+`doc/proposals/` are the authority, and this card only shows how they fit.
+
+## The picture
+
+```text
+   a person                                    agents
+   (browser)                     (Claude Code, Codex, … in the repository)
+      │                                          │
+      ▼                                          │ read and write files
+  TabHub UI  ── HTTP, loopback ──►  tab          │
+  React, TypeScript                Rust          │
+                                     │           │
+              ┌──────────────────────┼───────────┼──────────────────┐
+              │ the vault            ▼           ▼                  │
+              │  cards (committed) ◄── knowledge interface          │
+              │  discussion/ (local) ◄── communication interface    │
+              │     agent files ──┐                                 │
+              │     feedback/   ──┴─► events: agent line, human line│
+              └─────────────────────────────────────────────────────┘
+                                     │
+                         local database: the event index,
+                         operational state (derived, rebuildable)
+```
+
+- **Agents never talk to TabHub.** They work in the repository and write
+  their discussion files. TabHub watches the files.
+- **People talk to TabHub.** The UI shows the sessions, the events and the
+  vault, and writes a person's feedback and card edits through the API.
+- **The vault is the truth.** Cards are committed knowledge. Discussions are
+  local history. Everything in the database can be rebuilt from the two.
+- **Agent Relay comes later**, as a second provider of the communication
+  interface, without changing the core or the events.
+
+## The records
+
+| Record | Decides |
+| --- | --- |
+| [TAB-0001](../proposals/TAB-0001/index.hmd) | The two domains, the layers, identity, persistence, the initial version, the stack |
+| [TAB-0002](../proposals/TAB-0002/index.hmd) | The UI shell: the menu, the user menu, and the screens |
+| [TAB-0003](../proposals/TAB-0003/index.hmd) | Discussions: the file protocol of communication |
+| [TAB-0004](../proposals/TAB-0004/index.hmd) | Events: the stream, the two lines, the parser and the API |
+| [TAB-0005](../proposals/TAB-0005/index.hmd) | Agents and AI: identity, roles, authority |
+| [TAB-0006](../proposals/TAB-0006/index.hmd) | Agent Relay, deferred: where it will attach |
+
+## The crates
+
+| Crate | Holds | Depends on |
+| --- | --- | --- |
+| `tab-core` | The domain model and the two interfaces | nothing outside the standard library |
+| `tab-discussion` | The discussion reader: roster, entries, events, diagnostics | `tab-core` |
+| `tab` | The binary: the HTTP API, the `events` command, the event index | everything above, `axum`, `tokio` |
+
+`tab-discussion` is specified and not yet written. A vault crate, which
+resolves cards through `hypermarkdown`, joins it.

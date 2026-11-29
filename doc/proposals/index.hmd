@@ -1,0 +1,45 @@
+# Proposals
+
+The index of TabHub's numbered technical specifications and substantial
+decisions. Proposals work like lightweight ADRs or RFCs: each one records a
+decision and why it was taken, and none of them tracks work.
+
+Reserve a number in this index before creating its folder. The ID is
+`TAB-NNNN`, and the record itself is `TAB-NNNN/index.hmd`, copied from
+[the template](TEMPLATE.md).
+
+| ID | Status | Title | Progress |
+| --- | --- | --- | --- |
+| [TAB-0001](TAB-0001/index.hmd) | drafted | TabHub 0.1: the initial version, its boundaries, and its stack | [core](../status/core.hmd), [ui](../status/ui.hmd) |
+| [TAB-0002](TAB-0002/index.hmd) | drafted | The UI shell: the menu, the user menu, and the screens | [ui](../status/ui.hmd) |
+| [TAB-0003](TAB-0003/index.hmd) | drafted | Discussions: how agents and people communicate in files | [core](../status/core.hmd) |
+| [TAB-0004](TAB-0004/index.hmd) | drafted | Events: reading discussions as a stream, with a line for human feedback | [core](../status/core.hmd) |
+| [TAB-0005](TAB-0005/index.hmd) | drafted | Agents and AI: how AI takes part in a TabHub project | [ui](../status/ui.hmd) |
+| [TAB-0006](TAB-0006/index.hmd) | deferred | Agent Relay: the later provider of the communication interface | — |
+
+The Progress column is written by hand. [The generated view](../status/proposals.hmd)
+lists the trackers that actually cite each proposal, so the two can be
+compared.
+
+## Progress is tracked per thing that ships
+
+Work is tracked in [`doc/status/`](../status/index.hmd), one tracker per thing
+that ships: [`core.hmd`](../status/core.hmd) for the Rust crates, and
+[`ui.hmd`](../status/ui.hmd) for the web UI. Those files are the only place
+work is tracked.
+
+A proposal is a *record*, and it carries no tracker of its own. The record
+changes when the design changes, and the tracker changes with the commits. A
+proposal's work is spread across whichever trackers own the code, and the
+Progress column above says which. See [[tracking]] for the convention in full.
+
+## Statuses
+
+| Status | Means |
+| --- | --- |
+| `drafted` | Written, with open questions still listed |
+| `accepted` | Every open question answered, and the design frozen |
+| `rejected` | Considered and not adopted |
+| `deferred` | Set aside for now, and may return |
+| `withdrawn` | Retracted by its author |
+| `superseded` | Replaced by a later proposal, which it names |

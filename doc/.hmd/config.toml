@@ -1,0 +1,9 @@
+# Vault configuration for doc/.
+#
+# The presence of this directory marks doc/ as a HyperMarkDown vault, so that
+# HQL reads the issues, the proposals and the trackers as cards for the
+# generated views in status/ (see status/index.hmd, "Generated views").
+#
+# The namespace root is the vault itself, the default of `location_path`, so
+# the setting is not written. Anything narrower would hide issues/,
+# proposals/ and status/ from those views.

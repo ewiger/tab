@@ -1,0 +1,257 @@
+# TAB-0004: Events — reading discussions as a stream, with a line for human feedback
+
+**Status**: drafted
+**Created**: 2026-11-29
+**Source**: the discussion protocol, and the need to follow several agents at
+once without reading every file
+
+## Abstract
+
+TabHub reads every discussion as a stream of **events**: one event per entry
+in a participant's file. Each event belongs to one of two **lines**. The
+**agent line** holds what the agents write, in the files directly in the
+discussion folder. The **human line** holds what people write, in the files
+under `feedback/`, and it is the only line that carries a person's decisions.
+An event has a stable identifier made of the discussion, the author and the
+entry's position in the author's file, so that it survives a re-read. The
+files are the source and the events are derived: TabHub keeps them in a local
+index it can rebuild at any time. A Rust crate parses discussions. The `tab`
+binary prints a discussion's events as JSON Lines and can follow them as files
+grow. The HTTP API serves them, streams new ones, and appends a person's
+feedback.
+
+## Motivation
+
+A discussion with five agents is five growing files. A person cannot read them
+all, and should not have to in order to know what needs them.
+
+- **One ordered stream.** Merging the files by time gives the conversation as
+  it happened, which no single file shows.
+- **Human feedback is different in kind.** An agent's entry is a proposal, a
+  report, or a question. A person's entry is a decision, a correction, or an
+  approval, and the agents act on it. If both sat in one stream, an agent
+  could quote "the user said" and be read as the user. A separate line makes
+  the source of every decision explicit.
+- **The UI needs data, not files.** The screens show timelines, inboxes and
+  counts. Events give them one shape to work with.
+- **The same events serve later providers.** When Agent Relay delivers
+  messages, they become events of the same shape.
+
+## Goals
+
+- Every entry in every discussion becomes exactly one event, with an
+  identifier that does not change when files grow.
+- A person can tell at a glance what is addressed to them and what is waiting
+  on them.
+- An agent can read the human line alone and know every decision made.
+
+## Non-goals
+
+- Interpreting what an entry means. Events carry what the entry says; the
+  memory agent, later, interprets.
+- Storing events as the record. The files stay the record.
+
+## Specification
+
+### Lines
+
+Every event belongs to exactly one line, and the line follows from where the
+file sits.
+
+| Line | Read from | Written by | Carries |
+| --- | --- | --- | --- |
+| `agent` | `<discussion>/<name>.hmd` | each agent, in its own file | reports, proposals, questions, hand-offs |
+| `human` | `<discussion>/feedback/<name>.hmd` | each person, in their own file, directly or through TabHub | decisions, corrections, approvals, questions, notes |
+
+- The line MUST be decided by the file's location alone, never by what an
+  entry says about itself.
+- An agent MUST take a person's decision only from the human line. An agent
+  entry that reports what a person said is a report, and the human line is
+  where it is checked.
+- `summary.hmd` and `plan.hmd` are not lines of events. They are shared state
+  that the orchestrator rewrites, and TabHub shows them as documents.
+
+### The event
+
+An event is the entry, parsed, with where it came from.
+
+```text
+Event {
+  id         "<discussion>/<author>/<ordinal>"   e.g. "2026-11-29-ui-shell-01/bob/3"
+  discussion the discussion folder's name
+  line       "agent" | "human"
+  author     the participant's name: the file name without ".hmd"
+  ordinal    1 for the first entry in the author's file, then 2, 3, ...
+  at         the entry's date and time, local, to the minute
+  subject    the text after the dash in the heading
+  to         list of participant names, or ["all"]
+  re         the identifier of the entry it answers, when it resolves; else null
+  re_text    the "Re:" line as written, or null
+  kind       on the human line only: "decision" | "correction" | "approval"
+             | "question" | "note"
+  body       the entry's text after the header lines, as HyperMarkDown
+  source     { path, first_line, last_line }
+}
+```
+
+- `ordinal` MUST count entries in the author's file from the top. Because
+  files are append-only, an event keeps its identifier forever.
+- `at` takes the discussion's date from its folder name, unless the heading
+  carries a date of its own.
+- `re` MUST resolve `Name HH:MM` and `Name, HH:MM` to the identifier of that
+  author's entry at that time, when exactly one matches. Otherwise `re` is
+  null and `re_text` keeps what was written.
+
+### Human feedback entries
+
+A person's entry has the shape of any entry, with one more line.
+
+```markdown
+## 22:40 — keep the menu flat
+
+**To:** Alice
+**Re:** Alice 22:31
+**Kind:** decision
+
+Keep the main menu to one level. Boards and teams come later.
+```
+
+- `**Kind:**` MAY follow `**Re:**`, with one of `decision`, `correction`,
+  `approval`, `question` or `note`. Without it, the kind is `note`.
+- `**Kind:**` on the agent line MUST be ignored and reported as a diagnostic,
+  since an agent cannot make a decision.
+
+### Order
+
+The stream of a discussion is ordered by time across files and by position
+within each file.
+
+- Within one author's file, events MUST keep the file's order, even where the
+  written times go backwards.
+- Across files, events are merged by `at`. Events at the same minute are
+  ordered by line (human first), then by author name, then by ordinal.
+
+### Diagnostics
+
+A reader reports what breaks the protocol, and never turns it into an event.
+
+- A level-two heading that is not of the form `HH:MM — subject` is reported,
+  and its text stays in the body of the entry before it.
+- An entry without a `**To:**` line is reported, and read with `to` empty.
+- An entry whose text differs from the last read, or a file that shrank, is
+  reported as a rewrite. The stored event keeps the earlier text until a
+  person accepts the change. This is how the append-only rule is checked.
+- A file larger than `8 MiB` (`8388608` bytes) is reported and not read.
+
+### The event index
+
+Events are derived, and TabHub keeps them in its local database.
+
+- The index MUST be rebuildable from the files alone. Deleting it loses
+  nothing but the record of accepted rewrites.
+- TabHub SHOULD watch the discussion folder, and read a file again when it
+  changes, from the first byte past the last entry it read.
+
+### The tools
+
+One crate parses, and the binary and the API expose the result.
+
+- `tab-discussion` is a library crate that turns a discussion folder into its
+  roster, its events and its diagnostics. It depends on no HTTP or database
+  crate, so an agent's tooling can use it too.
+- `tab events <discussion-folder>` prints the discussion's events as JSON
+  Lines, one event per line, in stream order. `--line agent` or
+  `--line human` prints one line only. `--follow` keeps running and prints
+  new events as the files grow.
+- The HTTP API:
+
+  ```text
+  GET  /api/discussions                         the discussions, newest first
+  GET  /api/discussions/{id}                    roster, summary, plan, diagnostics
+  GET  /api/discussions/{id}/events             the stream; ?line=agent|human
+  GET  /api/discussions/{id}/events/stream      new events, as server-sent events
+  POST /api/discussions/{id}/feedback           append a person's feedback entry
+  GET  /api/inbox                               agent events addressed to the person, unanswered
+  ```
+
+- `POST .../feedback` MUST append to the person's own file under
+  `feedback/`, creating it with a preamble if it is missing, and MUST write
+  the heading, `To`, `Re` and `Kind` lines itself from the request's fields.
+
+### The inbox
+
+The inbox is what is waiting on a person, derived from the two lines.
+
+- An agent event is in a person's inbox when its `to` names that person or
+  `all`, and no event on that person's human line has it as `re`.
+- An entry under *Waiting on* in `summary.hmd` SHOULD also be shown, as the
+  orchestrator's list of open questions for the person.
+
+## Backwards Compatibility
+
+None to keep: nothing reads events yet. Discussions in the older layout,
+without `feedback/`, have an agent line only.
+
+## Security Considerations
+
+- Entries are untrusted text. The UI MUST render an entry's body as
+  HyperMarkDown with raw HTML disabled.
+- The feedback endpoint writes files, so it carries the same protection as
+  every write: the host and origin checks of the initial version, and a path
+  that MUST resolve inside the discussion's `feedback/` folder. The author's
+  name in the request MUST match the name the person is known by in TabHub's
+  settings.
+- The size bound on files keeps a runaway agent from exhausting the reader.
+
+## Deployment / Activation
+
+1. `tab-discussion`, with the fixture discussions as its tests.
+2. `tab events`, so the parser is useful before any UI exists.
+3. The read endpoints, then the stream, then the feedback endpoint.
+4. The session view and the inbox in the UI.
+
+## Reference Implementation
+
+- `crates/tab-discussion/`: the roster, the entries, the events, the
+  diagnostics.
+- `crates/tab/`: the `events` command, the endpoints, and the event index.
+- Fixture discussions under `crates/tab-discussion/tests/fixtures/`.
+
+## Test Plan
+
+Unit tests MUST include:
+
+- entry headings with and without a date, and every diagnostic above;
+- `Re` resolution: a match, no match, and two matches;
+- ordering at the same minute across lines;
+- `Kind` on the agent line, ignored and reported;
+- a file appended to after a read yields only the new events.
+
+Integration tests MUST include:
+
+- `tab events --line human` over a fixture prints exactly its feedback
+  entries;
+- posting feedback appends one well-formed entry to the right file, and a
+  name or path outside `feedback/` is refused.
+
+## Open Questions
+
+- **Time zones.** Entries are in each author's local time. Does a discussion
+  declare one time zone, or does each file?
+- **Events beyond entries.** Should a participant joining, a claim granted, or
+  a commit reported be events of their own, read from the summary?
+- **Kinds.** Are the five kinds of feedback the right set?
+- **Rewrites.** When an agent rewrites an entry, does TabHub only report it, or
+  also tell the agent through the discussion?
+
+## See also
+
+- [TAB-0003](../TAB-0003/index.hmd), the discussion protocol these events are
+  read from.
+- [TAB-0002](../TAB-0002/index.hmd), the screens that show them.
+- [TAB-0005](../TAB-0005/index.hmd), why only the human line carries
+  decisions.
+
+## Changelog
+
+- 2026-11-29: drafted.

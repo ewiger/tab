@@ -1,0 +1,73 @@
+# Tracking
+
+Progress lives in **one place per thing that ships**: a tracker under
+`doc/status/`. Today there are two, [`core.hmd`](../status/core.hmd) for the
+Rust crates and [`ui.hmd`](../status/ui.hmd) for the web UI, and a new one is
+added when a new thing ships. There is no repository-wide task list. Two
+overlapping trackers let a task hide in either, with neither being wrong to
+leave it out.
+
+## Decision versus state
+
+Two kinds of file, and the split between them is the whole convention:
+
+| File | Answers | Changes when |
+| --- | --- | --- |
+| `doc/proposals/TAB-NNNN/index.hmd` | What was decided, and why | The design changes |
+| `doc/status/<part>.hmd` | How far the code has got | The commits change |
+
+A proposal carries no tracker of its own. Its work is spread across whichever
+trackers own the code it touches, each citing it, and the proposal index says
+which ones those are. A record that carries a to-do list stops being a record,
+because every reader then has to work out which of its sentences are still
+true.
+
+## What a tracker holds
+
+Five sections, in the order a reader asks in:
+
+1. **Status** — what is happening, in prose. No tables and no identifiers.
+2. **Open** — everything not done. Each row carries a state in the board's own
+   words: `todo`, `doing`, `backlog`, `blocked`, or `parked`. A `blocked` row
+   names what unblocks it in the same sentence.
+3. **Broken** — known defects, each with the symptom a person would see. A row
+   leaves this table only when a gate would catch the defect's return.
+4. **Limitations (known gaps)** — known, accepted, and not being fixed now,
+   each with why it stands. A defect is a promise to fix; a limitation is a
+   decision not to.
+5. **Done** — last, one line per shipped capability.
+
+Then the gates that verify it, the open questions, and a changelog of edits to
+the tracker itself, dated, newest first.
+
+## A row says what it is
+
+A row is a sentence that stands on its own: what the thing is, and what it
+costs or buys. Anything a reader would have to look up, such as a proposal
+number, follows the sentence and never stands in for it. Work points carry no
+identifiers of their own; a row is named by its subject.
+
+Every table carries a **References** column, and it is the last one. It holds
+links to the headings that back the row, such as
+`[[tab-0001#the-initial-version]]`, naming the target rather than numbering
+it. A row with nothing behind it carries `—`. A tracker binds a proposal's
+short name with an import in its frontmatter:
+`from /proposals/TAB-0001 import index as tab-0001`.
+
+## The rule that makes it work
+
+**Update the tracker in the same commit that changes the code.** A tracker
+updated afterwards describes a repository that no longer exists, and one
+updated in advance describes one that does not exist yet.
+
+## Where progress may not live
+
+Not in `doc/memory/`, which holds small decisions and no state. Not in a wiki
+card, including this one. Not in a proposal. Not in `README.md`. A decision
+that needs discussion becomes an **open question** in the tracker.
+
+## The board is not the tracker
+
+[[kanban]] indexes the numbered issues under `doc/issues/`. The tracker answers
+*how far has this part got*; the board answers *what is being worked on right
+now*. A card picked up becomes a row, and the row is the durable half.

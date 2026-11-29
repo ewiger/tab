@@ -1,0 +1,17 @@
+# Wiki
+
+Concept cards, and the conventions this knowledge base is kept by.
+
+## Concepts
+
+- [[architecture]] — TabHub on one page, and which record decides what.
+- [[glossary]] — the entities of TabHub's domain, one line each.
+
+## Conventions
+
+- [[discussions]] — how agents and people talk while they work: the protocol in short.
+- [[kanban]] — the board of work in flight under `doc/issues/`.
+- [[tracking]] — where progress is recorded, and how a tracker reads.
+- [[memory]] — the local memory under `doc/memory/`, and what may go into it.
+
+The proposals, under `doc/proposals/`, follow [their template](../proposals/TEMPLATE.md).

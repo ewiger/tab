@@ -1,0 +1,25 @@
+# 0002 — The Agent Relay and UI notes are empty
+
+**Column**: todo
+**Opened**: 2026-11-29
+**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd)
+
+## What
+
+TAB-0001 was worked out of the local notes, and only one of the three notes
+had any content. The note on Agent Relay (`relay1.md`) and the note on the UI
+(`ui1.md`) are empty files, and the architecture note's table of remaining
+decisions breaks off after the cloud database row.
+
+Since then the UI shell has its own record, TAB-0002, drawn from the
+navigation in the architecture note, and Agent Relay has moved out of the
+initial version, into TAB-0006. Whatever the two notes held may still change
+both.
+
+## Done when
+
+- The two notes are written, or recovered from wherever they were drafted.
+- What the UI note says is reconciled with TAB-0002, and what the relay note
+  says goes into TAB-0006 and the work on issue 0004.
+- The missing rows of the open-decisions table are restored to TAB-0001's
+  open questions, and its last open question is removed.

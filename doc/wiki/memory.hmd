@@ -1,0 +1,30 @@
+# Memory
+
+`doc/memory/` holds **small real-time decisions** for the agents working in
+this repository. `CLAUDE.md` and `AGENTS.md` tell an agent to read every file
+in it at the start of every invocation, and `CLAUDE.md` imports
+`doc/memory/decisions.hmd` so that it loads with the instructions.
+
+## It is local
+
+The folder is ignored by Git and never committed. Each checkout keeps its own,
+so it may be missing or differ from one machine to another, and an agent
+carries on without it when it is missing. Nothing committed may link into it.
+
+Memory is a staging area, not an archive. A decision that another contributor
+needs belongs in a committed card: the [stack](../stack.hmd) for how code is
+written, a proposal for a design decision, a wiki card for a convention. Once
+it is stated there, the memory line is deleted.
+
+## What goes in
+
+- One sentence per decision, grouped under a few headings.
+- Only what the code, the committed cards, and the Git history do not already
+  say.
+- No progress and no state. Work is tracked in `doc/status/`; see
+  [[tracking]].
+
+## Raw notes
+
+`doc/notes/` is local and ignored too. It holds raw notes before they are
+worked into cards. TAB-0001 was worked out of the first of them.

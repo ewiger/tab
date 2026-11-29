@@ -1,0 +1,27 @@
+# 0001 — Publish the repository and its first commit
+
+**Column**: doing
+**Opened**: 2026-11-29
+**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd)
+
+## What
+
+The project exists only as a local folder. It becomes the GitHub repository
+`ewiger/tab`, with a first commit holding the walking skeleton and the
+knowledge base:
+
+- the Rust workspace, with `tab-core` and the `tab` binary serving
+  `GET /api/health`;
+- the React and TypeScript UI, which reports whether it reaches the server;
+- the vault under `doc/`: the stack, the wiki conventions, TAB-0001, this
+  board, and the status trackers with their generated views;
+- `README.md`, `LICENSE`, `CLAUDE.md` and `AGENTS.md`.
+
+`doc/notes/` and `doc/memory/` stay local and are ignored.
+
+## Done when
+
+- The first commit is reviewed and pushed to `main` of `ewiger/tab`.
+- `cargo test`, `npm run build` in `ui/`, and `hmd lint` in `doc/` pass on a
+  fresh clone.
+- Nothing committed links into `doc/notes/` or `doc/memory/`.

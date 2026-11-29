@@ -1,0 +1,46 @@
+# Kanban board — the index of doc/issues/.
+#
+# board.items holds the columns (swimlanes); top to bottom is the flow. Each
+# column is an ordered list of issue cards, highest priority first. Move a card
+# between columns as work progresses, change the `**Column**:` line inside the
+# issue file to match, and bump last_id when adding an issue. When an issue is
+# done, archive it: move its file to doc/issues/archive/ and point its card's
+# `file` there; the card stays in the done column.
+#
+# Re-render doc/status/kanban.hmd in the same commit (see doc/status/index.hmd).
+#
+# Convention: doc/wiki/kanban.hmd
+
+board:
+  title: "doc/issues/ Kanban board"
+  description: "The index of doc/issues/."
+  columns: [
+    { name: "backlog", description: "Issues that are not yet prioritized." },
+    { name: "todo", description: "Issues that are prioritized and ready to work on." },
+    { name: "doing", description: "Issues that are currently being worked on." },
+    { name: "done", description: "Issues that have been completed." }
+  ]
+  last_id: 6
+  items:
+    backlog:
+      - id: "0004"
+        title: "Find out what Agent Relay actually provides"
+        file: "0004-what-agent-relay-provides.hmd"
+    todo:
+      - id: "0006"
+        title: "Prototype the UI shell on fixture data"
+        file: "0006-prototype-the-ui-shell.hmd"
+      - id: "0002"
+        title: "The Agent Relay and UI notes are empty"
+        file: "0002-the-relay-and-ui-notes-are-empty.hmd"
+      - id: "0005"
+        title: "Specify the TabHub domain model"
+        file: "0005-specify-the-domain-model.hmd"
+      - id: "0003"
+        title: "CI: build, test, and lint the vault"
+        file: "0003-ci.hmd"
+    doing:
+      - id: "0001"
+        title: "Publish the repository and its first commit"
+        file: "0001-publish-the-repository.hmd"
+    done: []

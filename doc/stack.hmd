@@ -1,0 +1,66 @@
+# Stack
+
+TabHub is built on this stack. Read it before adding a dependency, picking a
+tool, or writing code. It is the contract contributors and agents follow, so
+keep it current when the stack changes. The reasons for the stack are in
+[TAB-0001](proposals/TAB-0001/index.hmd), under *The stack*.
+
+## The parts
+
+| Part | Language | Where |
+| --- | --- | --- |
+| The domain model | Rust | `crates/tab-core/` |
+| The local application and its HTTP API | Rust | `crates/tab/` |
+| The web UI | TypeScript, React | `ui/` |
+| The knowledge base | HyperMarkDown | `doc/` |
+
+## Rust
+
+- Rust, edition 2024. `rust-version` in the workspace `Cargo.toml` is the
+  floor, and `rust-toolchain.toml` pins the compiler everyone builds with.
+- One Cargo workspace at the root, one crate per directory under `crates/`.
+  Shared package fields and lints live in the workspace manifest, and each
+  crate opts in with `[lints] workspace = true`.
+- No `unsafe`: the workspace forbids it.
+- Fallible work returns `Result`. No `unwrap()` or `expect()` outside tests;
+  clippy denies both. A clippy warning is a defect.
+- Make illegal states unrepresentable: newtypes over bare `String`, `enum`
+  for closed sets, exhaustive `match`.
+- `tab-core` depends on no runtime, transport, database, or HTTP crate. Those
+  enter through traits that other crates implement.
+- The binary is thin. Logic only `main` can reach is logic that cannot be
+  tested.
+- Add a dependency with `cargo add`. `Cargo.lock` is committed.
+- The HTTP layer is `axum` on `tokio`, with `serde_json` for bodies.
+
+## TypeScript and React
+
+- TypeScript in strict mode, with `noUncheckedIndexedAccess`. No `any`; use
+  `unknown` and narrow it.
+- React with function components and hooks.
+- Vite builds and serves the UI. In development it forwards `/api` to the
+  `tab` binary.
+- npm is the package manager, and `package-lock.json` is committed. CI
+  installs with `npm ci`.
+- The UI reaches the system only through the HTTP API. It never reads the
+  vault or a database directly, so the same UI serves the local, the
+  packaged, and the hosted application.
+
+## HyperMarkDown and HQL
+
+- TabHub resolves card references through the `hypermarkdown` crate and never
+  implements resolution itself. Two implementations of the format's rules
+  would drift.
+- Validation, queries and reports over a vault go through HQL.
+- `hmd lint` from `doc/` must pass. `hql render` re-renders the generated
+  views, with HQL 0.8.0 or later.
+
+## Gates
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets
+cargo test
+(cd ui && npm ci && npm run build)
+(cd doc && hmd lint)
+```

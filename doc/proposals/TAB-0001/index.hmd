@@ -1,0 +1,486 @@
+# TAB-0001: TabHub 0.1 — the initial version, its boundaries, and its stack
+
+**Status**: drafted
+**Created**: 2026-11-29
+**Source**: the project's first architecture notes, which are kept locally and
+not committed; this record replaces them
+
+## Abstract
+
+TabHub is a persistent collaboration workspace in which humans and independent
+agents organise work, communicate, and develop shared knowledge. It is not an
+agent runtime and not an orchestration framework. It is one of two independent
+domains: **Agent Relay** owns the connectivity, messaging and runtime
+coordination of agent sessions, and **TabHub** owns the human-agent
+collaboration, the project organisation, the knowledge, and the user
+experience. A project's canonical knowledge is a HyperMarkDown vault under Git,
+usable without TabHub. Operational and collaboration state lives in a database,
+communication history in append-only storage. The core is a Rust library with
+no dependency on a particular runtime, communication provider, or storage
+backend. A thin Rust binary serves an HTTP API on a loopback address, and the UI
+is a React and TypeScript web application that talks only to that API. The
+initial version is the local application over one vault. It has no Agent Relay
+integration: in it, agents and people communicate through discussion files in
+the vault's `discussion/` folder, which are never committed, and TabHub reads
+them as a stream of events, with human feedback as a line of its own.
+
+## Motivation
+
+People already work with several agents at once, in different runtimes, on the
+same project. What they lack is a place where that work is organised and where
+its results are kept.
+
+- **Runtimes are transient and collaboration is not.** A Claude Code process
+  ends, and the architecture review it took part in has to go on. If the
+  workspace adopts the runtime's session model as its own, the collaboration
+  ends with the process.
+- **Knowledge has to outlive the tool.** A project's decisions, evidence and
+  specifications must stay readable, editable and versioned without TabHub. A
+  proprietary store would make the user pay for access to their own
+  knowledge.
+- **Connectivity and collaboration change at different rates.** Agent
+  transports, adapters and runtimes change quickly. Projects, roles and
+  knowledge should not change with them. Keeping the two in separate domains
+  lets either be replaced.
+
+It is needed now because the boundaries decide the first lines of code: what
+the core may depend on, and which kind of session it models.
+
+## Goals
+
+- A person working alone on a local HyperMarkDown vault has a working
+  application, with no agent connected and no relay running.
+- An agent's identity in a project survives a change of the runtime that
+  executes it.
+- The core has no hard dependency on a runtime, a communication provider, or a
+  storage backend.
+- Canonical knowledge stays in files a person can read, diff and edit
+  elsewhere.
+
+## Non-goals
+
+- Running, scheduling or orchestrating agents. That is Agent Relay's and the
+  runtimes' work.
+- A proprietary synchronisation mechanism. File-level interoperability through
+  Git comes first.
+- Hosted operation. The hosted modes are described here so that the local
+  design does not rule them out, and are built later.
+- Agent Relay integration in the initial version.
+
+## Specification
+
+### Two domains
+
+TabHub and Agent Relay are independent domains, and each feature has one
+authoritative owner. Ownership states which system is the authority for a
+feature. It does not claim that Agent Relay implements every capability listed
+here today.
+
+| Feature | Agent Relay | TabHub |
+| --- | --- | --- |
+| Agent registration and connectivity | owns | consumes |
+| Runtime adapters (Claude, Codex, and others) | owns | consumes |
+| Agent discovery and presence | owns | displays |
+| Inter-agent messaging | owns | displays |
+| Message routing and delivery | owns | consumes |
+| Communication channels | owns the transport | organises |
+| Runtime session lifecycle | owns | displays |
+| Waking and resuming agents | owns | requests |
+| Runtime coordination | owns | observes |
+| Execution traces | provides where available | visualises |
+| Human participation | provides connectivity | owns the experience |
+| Discussions and forums | provides transport | owns |
+| Projects, teams and organisational structure | — | owns |
+| Collaboration sessions, their overview and navigation | — | owns |
+| Task boards | — | owns |
+| The knowledge vault, its editor, and the relationships between cards | — | owns |
+| Knowledge lifecycle and long-term memory | — | owns |
+| Knowledge validation | — | through HQL |
+| Git integration | — | owns |
+| The local application | external component | owns |
+| Commercial hosting | infrastructure dependency | owns |
+
+- TabHub MUST be usable without Agent Relay running. A local vault alone is a
+  complete project.
+- TabHub MUST NOT expose Agent Relay's session model as its own, because the
+  two kinds of session have different owners and lifetimes (see *Two kinds of
+  session*).
+
+These are logical boundaries, not repositories. Agent Relay is an external
+component, and the remaining boundaries can share one repository.
+
+### Layers
+
+TabHub is built in layers, and each depends only on the one below it.
+
+```text
+TabHub UI                  desktop · browser · hosted
+TabHub Core                projects, teams, members, sessions, channels,
+                           tasks, discussions, artifacts, permissions
+  ├─ Knowledge interface   HyperMarkDown · HQL · Git · memory
+  │    └─ local vault, or a hosted vault
+  └─ Communication interface
+       ├─ discussion folder   files in the vault, never committed (0.1)
+       └─ Agent Relay         Relaycast · runtime adapters (later)
+            └─ Claude · Codex · custom agents
+```
+
+The communication interface has two providers. The first is the discussion
+folder, a protocol of plain files that any agent able to read and write files
+already speaks. Agent Relay is the second, added later, and the core does not
+change when it arrives.
+
+- The core MUST NOT depend on a particular agent runtime, communication
+  provider, or knowledge storage backend. Each is reached through an
+  interface the core declares and another crate implements.
+- The knowledge interface and the communication interface MUST be
+  independent of each other. A project can store its knowledge without any
+  agent connected, and agents can talk without touching the vault.
+
+### Two kinds of session
+
+A *runtime session* executes an agent, and a *collaboration session* is the
+context in which people and agents work on one subject. They are different
+entities.
+
+| | Runtime session | Collaboration session |
+| --- | --- | --- |
+| Owner | Agent Relay, or the runtime | TabHub |
+| Purpose | Execute an agent | Collaborate on a subject |
+| Example | A Claude Code process | An architecture review |
+| Participants | Usually one agent | Several agents and humans |
+| Lifetime | Depends on the runtime | Independent |
+| Output | Messages and execution results | Knowledge, decisions, artifacts |
+| Persistence | Depends on the runtime | Depends on the project |
+
+- A runtime session MAY take part in several collaboration sessions.
+- A collaboration session MUST be able to continue after every runtime session
+  that took part in it has ended.
+
+For example, a project developing HQL might hold three collaboration sessions
+over one shared vault: *language design*, with two agents and a person;
+*specification review*, with an agent and a reviewer; and *implementation*,
+with two agents, one of whom also took part in language design.
+
+### Identity
+
+A member is a human or an agent, and its identity belongs to the project, not to
+a runtime.
+
+- An agent's member identity MUST be independent of its runtime identity. An
+  agent called *Architect* that ran through Claude, ended, and resumes through
+  Codex is the same member, with the same project membership, roles, and access
+  to knowledge.
+- How an agent authenticates as a member is open (see *Open Questions*).
+
+### The domain vocabulary
+
+These are the entities the core models. Their attributes and relationships are
+the subject of a later record. The glossary card restates them for readers who
+do not need the rest of this record.
+
+| Entity | What it is |
+| --- | --- |
+| Organization | The administrative and ownership boundary |
+| Project | A persistent collaboration workspace |
+| Team | A logical grouping of participants |
+| Member | A human or an agent identity |
+| Role | Responsibilities within a scope |
+| Permission | An authorised capability |
+| Agent | A logical autonomous participant |
+| Runtime session | A running instance of an agent |
+| Collaboration session | A context for collaborative work |
+| Channel | A communication space |
+| Message | A communication event |
+| Discussion | A persistent threaded conversation |
+| Board | An organisation of work |
+| Task | A unit of actionable work |
+| Card | A unit of knowledge and reasoning |
+| Artifact | Work produced or referenced |
+| Vault | A collection of HyperMarkDown cards |
+
+### Four kinds of persistence
+
+TabHub keeps four kinds of state, and they are stored differently.
+
+| Kind | Examples | Storage |
+| --- | --- | --- |
+| Operational state | Presence, connectivity, runtime mappings | SQLite locally, PostgreSQL hosted |
+| Collaboration state | Membership, roles, tasks, sessions | SQLite locally, PostgreSQL hosted |
+| Communication history | Messages, events, execution traces | Append-only event storage |
+| Canonical knowledge | Decisions, claims, evidence, specifications | HyperMarkDown cards under Git |
+
+- Communication history records *what happened*. Canonical knowledge records
+  *what the project knows*. They MUST NOT be treated as one store, and nothing
+  moves from the first to the second except through a reviewed change (see
+  *The memory agent*).
+- In the initial version the communication history is the discussion folder:
+  append-only files in the vault, never committed. The events TabHub reads
+  from them are derived, and can be rebuilt from the files at any time.
+- Which collaboration entities are themselves cards rather than database
+  records is open (see *Open Questions*).
+
+### The project vault
+
+A project's knowledge is a HyperMarkDown vault under Git, and it MUST remain
+usable without TabHub.
+
+```text
+my-project/
+├── README.hmd
+├── knowledge/
+│   ├── architecture.hmd
+│   ├── decisions/
+│   ├── evidence/
+│   ├── types/
+│   ├── validation/
+│   └── report/
+├── sessions/
+├── discussions/
+├── tasks/
+├── agents/
+├── organization/
+├── .hmd/
+└── .git/
+```
+
+TabHub is a graphical environment over this workspace. Each capability is
+carried by a standard part, not by TabHub:
+
+| Capability | Carried by |
+| --- | --- |
+| Canonical knowledge | HyperMarkDown files |
+| Card editing | The TabHub editor |
+| Templates | HyperMarkDown templates (`.hmt`) |
+| Validation and knowledge reports | HQL |
+| Semantic indexing | The vault's `.hmd/` |
+| Version control | Git |
+| References and transclusions | HyperMarkDown |
+| Knowledge discovery | HQL and semantic search |
+
+Interoperability is at the level of files. Obsidian shares the local vault
+through the Markdown subset both understand, VS Code edits it through the
+HyperMarkDown extension, GitHub and GitLab synchronise it through Git, Logseq
+imports and exports compatible Markdown, and other knowledge bases connect
+through HQL connectors or import and export.
+
+The layout above is the intended shape of a project, and the folders below
+`knowledge/` are a suggestion. Which of them TabHub requires is decided with
+the collaboration entities.
+
+### The memory agent
+
+Project knowledge is maintained across sessions by an optional participant,
+the memory agent, and not by a separate opaque memory database.
+
+It reads conversations, artifacts and existing cards. It extracts, consolidates
+and relates what they contain, and it proposes new cards, revisions to
+existing cards, conflicting claims, and unresolved questions. More
+specifically, it:
+
+- extracts relevant knowledge from conversations, and recognises knowledge
+  that already exists;
+- proposes revisions to existing cards, keeping references and provenance;
+- identifies contradictions and unresolved questions;
+- generates context for an agent joining a session;
+- detects stale knowledge and requests a review.
+
+- The memory agent MUST propose traceable changes and MUST NOT silently
+  overwrite canonical knowledge. A proposed change reaches the vault through
+  review, HQL validation, and a Git commit.
+- HQL does the deterministic part: querying, validation and reporting. The
+  memory agent does the semantic part: interpretation and synthesis.
+
+The memory agent is not part of the initial version.
+
+### Operating modes
+
+TabHub has three operating modes, and local persistence is never restricted
+to sell a hosted one. Users pay for hosted infrastructure and managed
+services, not for access to their own knowledge.
+
+| Mode | Terms | What it offers |
+| --- | --- | --- |
+| TabHub Local | Free and open source | A local vault and Git repository, local agents, unlimited local persistence, the full collaboration UI |
+| TabHub Scratch | Free, hosted | Projects that last 24 to 48 hours, temporary collaboration with remote participants, knowledge export, limited resources |
+| TabHub Cloud | Subscription | Persistent hosted projects, managed Git repositories, private vaults, teams and organisations, backups and recovery, managed memory agents, remote collaboration, audit and administration |
+
+Only TabHub Local is in scope for the initial version.
+
+### The initial version
+
+The initial version, 0.1, is TabHub Local for one person over one vault.
+
+- It MUST open a local vault: a directory with a `.hmd/` folder.
+- It MUST list the vault's cards, and show a card with its references
+  resolved.
+- It MUST let a person edit a card and save it back to the file, leaving the
+  file a valid card that other HyperMarkDown tools read unchanged.
+- It SHOULD show the Git state of the vault: which cards changed since the
+  last commit.
+- It MUST show the discussions in the vault's `discussion/` folder, each as a
+  collaboration session, with its participants and their entries in order.
+- It MUST read every discussion as a stream of events, and keep human
+  feedback as a line of its own, separate from what the agents write.
+- It MUST let a person write feedback into a discussion.
+- It MUST work with no network connection and with no agent or relay
+  running.
+
+The discussion protocol, the events, the role of agents, and the screens are
+each specified in a record of their own (see *See also*). Projects, members,
+roles and channels come in the following phase (see *Deployment /
+Activation*).
+
+### The stack
+
+TabHub is a Rust core and server with a web UI in React and TypeScript. The
+conventions for writing code are in the stack card; this section records why.
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Domain model | Rust library `tab-core` | One typed model shared by the server, a packaged desktop build, and the hosted service. HyperMarkDown's resolver and HQL are Rust crates, so the core calls them in process |
+| Local application | Rust binary `tab`, `axum` on `tokio` | A small, well-supported async HTTP stack. The binary stays thin so the logic stays testable |
+| API | HTTP and JSON on a loopback address | The one boundary the UI crosses. The same API serves the local, packaged and hosted modes |
+| UI | React and TypeScript, built with Vite | A shared web frontend for every mode |
+| Desktop packaging | Optionally Tauri, later | Tauri wraps the same web UI around a Rust process, so packaging adds no second frontend |
+| Operational and collaboration state | SQLite locally, PostgreSQL hosted | An embedded file locally and a managed server when hosted, behind one storage interface |
+| Canonical knowledge | HyperMarkDown cards under Git | Readable, diffable, and usable without TabHub |
+| Reference resolution | The `hypermarkdown` crate | TabHub never implements the format's rules itself, so it cannot drift from them |
+| Validation, queries, reports | HQL | Deterministic work over the vault, the same in TabHub and on the command line |
+| Agent communication | Agent Relay | An external component behind the communication interface |
+
+- The UI MUST reach the system only through the HTTP API.
+- The local server MUST bind a loopback address by default.
+
+### Repository layout
+
+One repository holds the core, the application and the UI, as a Cargo
+workspace beside an npm package.
+
+```text
+tab/
+├── Cargo.toml          the workspace
+├── crates/
+│   ├── tab-core/       the domain model
+│   └── tab/            the local application binary
+├── ui/                 the React and TypeScript UI
+└── doc/                the knowledge base, a HyperMarkDown vault
+```
+
+A new crate is added under `crates/` when a part needs a dependency that the
+core must not have, such as a storage backend or the Agent Relay client.
+
+## Backwards Compatibility
+
+This is the first version. Nothing exists that it could break. The vault
+format is HyperMarkDown's, so a vault TabHub writes MUST stay readable by every
+HyperMarkDown tool.
+
+## Security Considerations
+
+- The local server binds `127.0.0.1` by default. Any local process can still
+  reach it, and so can a web page in the user's browser, through DNS rebinding
+  or a cross-site request. Before the API gains an endpoint that writes, it
+  MUST reject requests whose `Host` header is not the address it serves, and
+  any cross-origin request.
+- Editing writes files in the user's vault. A write MUST stay inside the
+  vault's directory, whatever path a request names.
+- Agents writing to a shared vault, and how they authenticate, arrive with
+  Agent Relay integration. Until then the API has no agent-facing surface.
+
+## Deployment / Activation
+
+The work is sequenced in phases, each usable before the next begins:
+
+1. The local TabHub application over a HyperMarkDown vault, with its
+   discussions and their events. This is the initial version this record
+   specifies.
+2. Projects, members, roles and channels.
+3. Task boards, forum-style discussions, and artifact management.
+4. A technical proof of concept of Agent Relay, to learn which guarantees it
+   actually provides, then its integration as the second provider of the
+   communication interface, and the visualisation of runtimes.
+5. The memory agent, and automation of the knowledge lifecycle.
+6. Temporary hosted collaboration: TabHub Scratch.
+7. Persistent commercial hosting: TabHub Cloud.
+
+The first version does not depend on Agent Relay. The proof of concept can
+start at any time, and only its integration waits for the phases before it.
+
+## Reference Implementation
+
+- `crates/tab-core/src/lib.rs`: the identities that keep a member apart from a
+  runtime session and a collaboration session.
+- `crates/tab/src/main.rs`: the server, with `GET /api/health`.
+- `ui/src/App.tsx`: the UI, which reports whether it reaches the server.
+- Later in this version: a vault crate that opens a vault and resolves through
+  `hypermarkdown`, the card endpoints, and the card list and editor in the UI.
+
+## Test Plan
+
+Unit tests MUST include:
+
+- the identity types, including that an agent's member identity is not
+  derived from a runtime session;
+- path containment: a write that names a path outside the vault is refused.
+
+Integration tests MUST include:
+
+- opening the fixture vault, listing its cards, and resolving a reference;
+- editing a card through the API, then reading the file with `hmd lint` clean.
+
+```sh
+cargo test
+(cd ui && npm ci && npm run build)
+(cd doc && hmd lint)
+```
+
+## Open Questions
+
+These MUST be answered before this record moves from drafted to accepted.
+
+- **The name.** Is the product *TabHub* and the repository and binary `tab`, or
+  is the product called *Tab* as well?
+- **The licence.** The code is MIT. Does that hold once TabHub Cloud exists, or
+  does the hosted service sit in another repository under another licence?
+- **Collaboration persistence.** Which collaboration entities are HyperMarkDown
+  cards, and which are database records?
+- **Communication durability.** Who owns the persistent message history, if the
+  communication provider can be replaced?
+- **Agent identity.** How does an agent authenticate, receive its permissions,
+  and keep its logical identity across runtimes?
+- **Concurrency.** How do several agents and people modify one shared vault
+  safely?
+- **Synchronisation.** How do a local project and its hosted copy coexist?
+- **Agent Relay's guarantees.** Which coordination guarantees does Agent Relay
+  actually provide? None of the ownership above has been checked against it
+  yet.
+- **Where the proof of concept lives.** Is the Agent Relay proof of concept
+  built in this repository, or beside Agent Relay?
+- **Desktop packaging.** Is Tauri part of the initial version, or does 0.1 ship
+  as a server and a browser tab?
+- **The database layer.** Which crate reaches SQLite and PostgreSQL behind one
+  interface?
+- **The source is incomplete.** The architecture notes' table of remaining
+  decisions breaks off after the cloud database. Which rows are missing?
+
+## See also
+
+- [TAB-0002](../TAB-0002/index.hmd), the UI shell: the menu and the screens.
+- [TAB-0003](../TAB-0003/index.hmd), discussions: the file protocol agents
+  and people communicate through.
+- [TAB-0004](../TAB-0004/index.hmd), events: reading discussions as a stream,
+  and the human feedback line.
+- [TAB-0005](../TAB-0005/index.hmd), agents and AI: how AI takes part.
+- [TAB-0006](../TAB-0006/index.hmd), Agent Relay: the later provider of the
+  communication interface.
+- [[wiki/architecture|architecture]], the one-page overview.
+- [[glossary]], the domain vocabulary as a card.
+- [[stack]], the conventions for writing code.
+- [HyperMarkDown](https://hypermarkdown.org) and [HQL](https://hql-lang.org).
+
+## Changelog
+
+- 2026-11-29: drafted from the first architecture notes.
+- 2026-11-29: the initial version communicates through discussion files, and
+  Agent Relay moves to a later phase.

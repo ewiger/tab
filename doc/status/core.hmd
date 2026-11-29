@@ -1,0 +1,80 @@
+---
+import:
+  - from /proposals/TAB-0001 import index as tab-0001
+  - from /proposals/TAB-0003 import index as tab-0003
+  - from /proposals/TAB-0004 import index as tab-0004
+---
+
+# STATUS — the core
+
+`crates/` — the Rust half of TabHub: `tab-core`, the domain model with no
+dependency on a runtime, a transport, or a storage backend, and `tab`, the
+local application that serves the HTTP API on a loopback address.
+
+Beside this file: the web UI in [`ui.hmd`](ui.hmd).
+
+## Status
+
+**A walking skeleton, with nothing usable yet.** `tab-core` holds the three
+identities that keep a member apart from the runtime session that executes it
+and from the collaboration session it works in. `tab` starts a server on
+`127.0.0.1:7340` that answers one request, the health check the UI uses to
+find it.
+
+The initial version, TabHub Local over one vault, comes next, in two strands.
+The discussion reader turns the local discussion folders into events, with
+human feedback as a line of its own, and the vault crate opens a vault, lists
+its cards, and saves an edit back to a file. Agent Relay is not part of it.
+
+## Open
+
+| Status | Work | Notes | References |
+| --- | --- | --- | --- |
+| todo | **The discussion reader.** `tab-discussion`: a discussion folder read into its roster, its entries as events on the agent and human lines, and its diagnostics, over fixture discussions | Pure library, no HTTP or database dependency | [[tab-0004#the-event]], [[tab-0004#lines]], [[tab-0004#diagnostics]] |
+| todo | **`tab events`.** Print a discussion's events as JSON Lines, by line, and follow the files as they grow | Makes the reader useful before any UI | [[tab-0004#the-tools]] |
+| backlog | **The discussion endpoints and the event index.** List discussions, serve their events and the inbox, stream new events, and keep the rebuildable index | After the reader | [[tab-0004#the-tools]], [[tab-0004#the-event-index]], [[tab-0004#the-inbox]] |
+| backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | Needs the request checks first | [[tab-0003#what-tabhub-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
+| todo | **Open a vault and list its cards.** A crate that finds the `.hmd/` folder, loads the cards, and resolves references through the `hypermarkdown` crate, with the card endpoints in `tab` | The core stays free of the dependency; the vault crate implements the knowledge interface | [[tab-0001#the-initial-version]], [[tab-0001#layers]] |
+| todo | **Save an edited card.** A write endpoint that refuses any path outside the vault | Needs the request checks below first | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
+| todo | **Refuse foreign hosts and cross-origin requests.** Check the `Host` header and the origin before the API gains any endpoint that writes | Loopback alone does not stop a web page in the user's browser | [[tab-0001#security-considerations]] |
+| backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version | [[tab-0001#the-initial-version]] |
+| backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
+
+## Broken
+
+| What | Effect | References |
+| --- | --- | --- |
+| — | — | — |
+
+## Limitations (known gaps)
+
+| Limitation | Why it stands | References |
+| --- | --- | --- |
+| The server has no authentication | It binds loopback and serves one person. Agent-facing endpoints arrive with Agent Relay integration | [[tab-0001#security-considerations]] |
+
+## Done
+
+- **The identities** — `MemberId`, `RuntimeSessionId` and
+  `CollaborationSessionId` as distinct types in `tab-core`
+  [[tab-0001#identity]].
+- **The health check** — `GET /api/health` answers the name and the version
+  [[tab-0001#the-stack]].
+
+## Gates
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets
+cargo test
+```
+
+## Open questions
+
+- Which crate reaches SQLite and PostgreSQL behind one interface?
+- Is Tauri part of the initial version?
+
+## Changelog
+
+- 2026-11-30: the discussion reader, `tab events`, the discussion endpoints
+  and the feedback writer, from the discussion and event records.
+- 2026-11-29: created with the walking skeleton.

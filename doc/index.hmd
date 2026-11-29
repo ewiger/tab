@@ -1,0 +1,33 @@
+# TabHub knowledge base
+
+This folder is TabHub's knowledge base, and it is a HyperMarkDown vault: every
+document is a card, cards link to each other with `[[references]]`, and HQL
+reads them as data. TabHub's own projects are meant to work the same way, so
+the repository keeps its knowledge in the form it asks its users to keep
+theirs.
+
+## Where to start
+
+- [TAB-0001](proposals/TAB-0001/index.hmd) states what TabHub is, where its
+  boundaries lie, what the initial version does, and the stack it is built on.
+- [The architecture](wiki/architecture.hmd) shows how the records fit, on one page.
+- [The glossary](wiki/glossary.hmd) names the domain's entities.
+- [The stack](stack.hmd) is the contract for writing code here.
+- [Status](status/index.hmd) says where everything stands.
+
+## How the folder is organised
+
+| Folder | Holds | Committed |
+| --- | --- | --- |
+| [`wiki/`](wiki/index.hmd) | Concept cards, and the conventions of this knowledge base | yes |
+| [`proposals/`](proposals/index.hmd) | Numbered ADR-style records of decisions, `TAB-NNNN` | yes |
+| [`issues/`](issues/kanban.yaml) | The Kanban board of work in flight, one card per issue | yes |
+| [`status/`](status/index.hmd) | One tracker per thing that ships, and generated views of the board and the proposals | yes |
+| `memory/` | Small real-time decisions, read by an agent at the start of every invocation | no, local |
+| `discussion/` | Working sessions between agents and people, one folder each ([[discussions]]) | no, local |
+| `notes/` | Raw notes before they are worked into cards | no, local |
+
+The split between the committed folders is the one HyperMarkDown and HQL use: a
+proposal records a *decision*, an issue is *work in flight*, and a tracker
+records *how far the code has got*. [[tracking]] and [[wiki/kanban|kanban]] give the
+conventions in full, and [[memory]] says what may go into the local memory.

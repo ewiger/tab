@@ -1,0 +1,71 @@
+---
+import:
+  - from /proposals/TAB-0001 import index as tab-0001
+  - from /proposals/TAB-0002 import index as tab-0002
+  - from /proposals/TAB-0005 import index as tab-0005
+---
+
+# STATUS — the UI
+
+`ui/` — the web UI, in React and TypeScript, built with Vite. It reaches the
+system only through the HTTP API that `tab` serves, so the same UI can serve
+the local, packaged, and hosted application.
+
+Beside this file: the Rust crates in [`core.hmd`](core.hmd).
+
+## Status
+
+**A walking skeleton, with nothing usable yet.** One page asks the server for
+its health and says whether it is reachable. In development, Vite forwards
+`/api` to `tab`.
+
+The shell, the menu and the screens of the initial version are specified, with
+wireframes, and nothing of them is built. The next step is a clickable
+prototype of the shell on fixture data, built from the components the product
+will use, to settle the design before the API behind it exists.
+
+## Open
+
+| Status | Work | Notes | References |
+| --- | --- | --- | --- |
+| todo | **The shell on fixtures.** The top bar, the main menu with every section, the user menu and the context panel, over a client interface with a fixture implementation | The prototype; later sections marked as later | [[tab-0002#the-shell]], [[tab-0002#the-main-menu]], [[tab-0002#the-user-menu]], [[tab-0002#prototyping]] |
+| todo | **Sessions and the composer on fixtures.** The session list, the conversation with the human line set apart, the summary, plan and roster, and writing feedback | The screen the design is argued on | [[tab-0002#sessions]] |
+| todo | **The inbox on fixtures.** What is addressed to the person and unanswered, and the summaries' waiting lists | — | [[tab-0002#inbox]] |
+| backlog | **Knowledge and Activity on fixtures.** The vault tree, a card with its backlinks, the editor; the two-line timeline | — | [[tab-0002#knowledge]], [[tab-0002#activity]] |
+| backlog | **The join prompt.** Copyable text that brings a new agent session into a discussion | With the session screen | [[tab-0005#joining-an-agent]] |
+| backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
+
+## Broken
+
+| What | Effect | References |
+| --- | --- | --- |
+| — | — | — |
+
+## Limitations (known gaps)
+
+| Limitation | Why it stands | References |
+| --- | --- | --- |
+| The built UI is not served by `tab` | During development Vite serves the UI and forwards `/api`. Serving `ui/dist` from the binary waits on the packaging decision | [[tab-0001#the-stack]] |
+
+## Done
+
+- **The health page** — reports whether the server is reachable, and its
+  version [[tab-0001#the-stack]].
+
+## Gates
+
+```sh
+cd ui
+npm ci
+npm run build
+```
+
+## Open questions
+
+None.
+
+## Changelog
+
+- 2026-11-30: the shell, the screens, the prototype and the join prompt, from
+  the UI shell record; the blocked design row is gone.
+- 2026-11-29: created with the walking skeleton.

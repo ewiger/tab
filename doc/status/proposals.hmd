@@ -1,0 +1,75 @@
+# Proposals
+
+Every proposal under [`doc/proposals/`](../proposals/index.hmd), read from its
+`index.hmd`: the number, the title, the status, and the trackers that cite it.
+The status is the first word of the `**Status**:` line; one outside the list in
+[the template](../proposals/TEMPLATE.md) (`drafted`, `accepted`, `rejected`,
+`deferred`, `withdrawn`, `superseded`) shows as `invalid`. A proposal carries
+no implementation state of its own: how far its code has got is in the
+trackers listed beside it, which are every tracker under `doc/status/` that
+names the proposal. Compare that column with the Progress column of
+[the proposal index](../proposals/index.hmd), which is written by hand.
+
+This is a generated view, not a tracker: refresh it with the command in
+[the status page](index.hmd), and never edit an output by hand.
+
+```hql#eval
+import regex
+
+// The first word after `**Status**:` on the record's status line.
+fn status_of(body: String) : String =
+    regex.find(body, "(?m)^\\*\\*Status\\*\\*: *[a-z]+")
+    | map(s => regex.replace_first(s, "^\\*\\*Status\\*\\*: *", ""))
+    | unwrap_or("unknown")
+
+// The status, or `invalid` for a value outside the template's list.
+fn checked(status: String) : String =
+    status given ["drafted", "accepted", "rejected", "deferred", "withdrawn", "superseded"] | any(s => s == status)
+    otherwise "invalid"
+
+// The trackers: every `.hmd` card directly under `status/` but the generated views.
+trackers =
+    cards
+    | filter(c => regex.is_match(c.path, "^status/[a-z-]+\\.hmd$")
+        and not regex.is_match(c.path, "^status/(index|kanban|proposals)\\.hmd$"))
+    | sort(by = c => c.path)
+
+// A list of links, or `—` for none.
+fn or_dash(s: String) : String = "—" given s == "" otherwise s
+
+// The trackers that name a proposal, as links, or `—` for none.
+fn cited_by(id: String) : String =
+    or_dash(trackers
+        | filter(t => regex.is_match(t.body, "(?i)" + id))
+        | map(t => "[" + t.name + "](" + t.name + ".hmd)")
+        | join(", "))
+
+// A proposal as the table shows it.
+type ProposalRow { proposal : String, title : String, status : String, trackers : String }
+
+// A proposal's row, from its id and its record.
+fn row(id: String, c: Card) : ProposalRow =
+    ProposalRow(
+        proposal = "[" + id + "](../proposals/" + id + "/index.hmd)",
+        title = regex.replace_first(c.title, "^TAB-[0-9]{4}: *", ""),
+        status = checked(status_of(c.body)),
+        trackers = cited_by(id),
+    )
+
+cards
+| filter(c => regex.is_match(c.path, "^proposals/TAB-[0-9]{4}/index\\.hmd$"))
+| sort(by = c => c.path)
+| map(c => row(regex.find(c.path, "TAB-[0-9]{4}").unwrap_or(c.name), c))
+| Table(columns = ["proposal", "title", "status", "trackers"])
+| format(as = Markdown)
+```
+<!-- hql:output hash=91aa9cd8326e status=ok -->
+| proposal                                    | title                                                                    | status   | trackers                       |
+| ------------------------------------------- | ------------------------------------------------------------------------ | -------- | ------------------------------ |
+| [TAB-0001](../proposals/TAB-0001/index.hmd) | TabHub 0.1 — the initial version, its boundaries, and its stack          | drafted  | [core](core.hmd), [ui](ui.hmd) |
+| [TAB-0002](../proposals/TAB-0002/index.hmd) | The UI shell — the menu, the user menu, and the screens                  | drafted  | [ui](ui.hmd)                   |
+| [TAB-0003](../proposals/TAB-0003/index.hmd) | Discussions — how agents and people communicate in files                 | drafted  | [core](core.hmd)               |
+| [TAB-0004](../proposals/TAB-0004/index.hmd) | Events — reading discussions as a stream, with a line for human feedback | drafted  | [core](core.hmd)               |
+| [TAB-0005](../proposals/TAB-0005/index.hmd) | Agents and AI — how AI takes part in a TabHub project                    | drafted  | [ui](ui.hmd)                   |
+| [TAB-0006](../proposals/TAB-0006/index.hmd) | Agent Relay — the later provider of the communication interface          | deferred | —                              |
+<!-- /hql:output -->

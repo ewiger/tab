@@ -1,0 +1,125 @@
+# TAB-0006: Agent Relay — the later provider of the communication interface
+
+**Status**: deferred
+**Created**: 2026-11-30
+**Source**: the first architecture notes, on the two domains and the open
+question of what Agent Relay guarantees
+
+## Abstract
+
+Agent Relay is not part of the initial version. When it arrives, it is the
+second provider of TabHub's communication interface, beside the discussion
+files, and it adds what files cannot: delivery to an agent that is not
+watching, presence, and waking or resuming agents. It does not replace the
+files as the record. Every message with content is still an entry in its
+author's file, and a message through Agent Relay carries a pointer to it, as
+the runtimes' own messaging tools do today. The events TabHub reads are the
+same whether Agent Relay ran or not. This record is deferred until a proof of
+concept has shown which of the capabilities assigned to Agent Relay it
+actually provides.
+
+## Motivation
+
+The first architecture notes give Agent Relay the ownership of connectivity,
+messaging, routing, presence and the runtime session lifecycle. That made it
+the first phase. The initial version now communicates through files instead,
+for three reasons:
+
+- Files work with every runtime today, and Agent Relay needs adapters and a
+  running service.
+- Nobody has checked which of the assigned capabilities Agent Relay provides,
+  and the design should not rest on that until someone has.
+- The files are a record, and a relay's message history belongs to a provider
+  that may be replaced.
+
+What remains to say now is where Agent Relay will attach, so the first version
+leaves room for it.
+
+## Goals
+
+- Agent Relay attaches without a change to the core or to the event model.
+- A project that never runs Agent Relay loses nothing but live delivery and
+  presence.
+
+## Non-goals
+
+- Specifying the integration. That waits for the proof of concept.
+
+## Specification
+
+### Where it attaches
+
+Agent Relay is a provider of the communication interface, beside the
+discussion files.
+
+- The core MUST reach Agent Relay only through the communication interface,
+  and an Agent Relay client MUST live in a crate of its own.
+- A relay channel corresponds to a discussion, and a relay participant to a
+  roster row.
+
+### The files stay the record
+
+Agent Relay delivers and the files record.
+
+- A message through Agent Relay that carries content MUST also be an entry in
+  its author's file. The relay message points at the entry.
+- The event stream MUST be the same whether the entries were announced through
+  Agent Relay or not.
+- What Agent Relay alone knows, such as presence and delivery receipts, is
+  operational state. TabHub stores it in its database and does not show it as
+  events.
+
+### What it adds
+
+Agent Relay adds the capabilities files lack.
+
+| Capability | Without Agent Relay | With Agent Relay |
+| --- | --- | --- |
+| Telling an agent there is a new entry | The person or the orchestrator nudges it through its runtime | Delivered to the agent's runtime session |
+| Knowing who is active | The time of each participant's last entry | Presence, from the relay |
+| Starting or resuming an agent | The person pastes a join prompt | TabHub requests it, and the relay wakes the runtime |
+| Participants on other machines | Not possible, since the files are local | Through the relay |
+
+## Backwards Compatibility
+
+A project's discussions written before Agent Relay read the same after it.
+
+## Security Considerations
+
+Agent Relay opens TabHub to the network for the first time, and brings
+authentication of agents, which the initial version does not have. Those are
+specified with the integration.
+
+## Deployment / Activation
+
+1. The proof of concept, in its own issue, records what Agent Relay provides.
+2. This record is reopened, rewritten against what was found, and drafted.
+
+## Reference Implementation
+
+None until the record is reopened.
+
+## Test Plan
+
+None until the record is reopened.
+
+## Open Questions
+
+- Which guarantees does Agent Relay provide: ordering, delivery once or at
+  least once, and what happens to a message for an agent that is not running?
+- Does Agent Relay keep a message history, and if so, how is it reconciled
+  with the files?
+- Can participants on another machine write entries, and where are their
+  files kept?
+
+## See also
+
+- [TAB-0001](../TAB-0001/index.hmd), the two domains and the communication
+  interface.
+- [TAB-0003](../TAB-0003/index.hmd), the discussion files.
+- [TAB-0004](../TAB-0004/index.hmd), the events, which do not change.
+
+## Changelog
+
+- 2026-11-30: written and deferred: the initial version communicates through
+  files.

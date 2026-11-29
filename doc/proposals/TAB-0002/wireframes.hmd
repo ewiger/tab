@@ -1,0 +1,112 @@
+# Wireframes — the TabHub UI shell
+
+A wireframe of each screen in [TAB-0002](index.hmd), at the level of what
+sits where. The prototype decides sizes, colours and type. The names, times
+and messages are fixture data.
+
+## A session's conversation
+
+The default screen of a session. Agent entries sit on the left, the human line
+on the right, and the composer at the bottom writes feedback.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ▣ TabHub   [ project: tab ▾ ]          [ search ]                          ◉ │
+├────────────┬────────────────────────────────────────────────┬────────────────┤
+│ Inbox    3 │ 2026-11-30-ui-shell-01                         │ Roster         │
+│▸Sessions   │ Goal: agree the menu and the session screen    │                │
+│ Knowledge  │ [Conversation] [Summary] [Plan]   filter: all ▾│ ● Alice  orch. │
+│ Activity   │ ─────────────────────────────────────────────  │   tab-c2 22:31 │
+│            │ ┌ Alice · 22:31 · to Yy ──────────────┐        │ ● Bob    events│
+│ ────────── │ │ Menu: one level or two?             │        │   tab-f0 22:28 │
+│ Boards   · │ │ Two options, sketched in plan.hmd…  │        │ ● Carol  ui    │
+│ Discuss. · │ │                         [Reply]     │        │   tab-e0 22:20 │
+│ Agents   · │ └─────────────────────────────────────┘        │ ○ Yy     human │
+│ Teams    · │        ┌ Yy · 22:40 · DECISION · re Alice 22:31┐│                │
+│ Projects · │        │ Keep the main menu to one level.     ││ Waiting on Yy  │
+│            │        │ Boards and teams come later.         ││ 1. name of the │
+│            │        └──────────────────────────────────────┘│    Sessions tab│
+│            │ ┌ Bob · 22:42 · to Alice ─────────────┐        │                │
+│            │ │ Parser reads the fixture, 14 events │        │                │
+│            │ └─────────────────────────────────────┘        │                │
+│            │ ─────────────────────────────────────────────  │                │
+│            │ To [Alice ▾]  Re [—]  Kind [note ▾]  Subject […]│                │
+│            │ [ write feedback…                      ] [Send]│                │
+└────────────┴────────────────────────────────────────────────┴────────────────┘
+```
+
+## The inbox
+
+What is waiting on the person, across sessions.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ▣ TabHub   [ project: tab ▾ ]          [ search ]                          ◉ │
+├────────────┬─────────────────────────────────────────────────────────────────┤
+│▸Inbox    3 │ Waiting on you                                                  │
+│ Sessions   │                                                                 │
+│ Knowledge  │ From the summaries                                              │
+│ Activity   │   ui-shell-01 · Alice: 1. the name of the Sessions section      │
+│            │                                                                 │
+│ ────────── │ Addressed to you                                                │
+│ Boards   · │   ui-shell-01 · Alice · 22:31  Menu: one level or two?   [Reply]│
+│ ...        │   ui-shell-01 · Carol · 22:20  Fixture vault: which cards [Reply]│
+│            │   relay-poc-01 · Dave · 18:05  Relaycast needs a key     [Reply]│
+└────────────┴─────────────────────────────────────────────────────────────────┘
+```
+
+## Knowledge
+
+The vault, with a card open and its backlinks beside it.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ▣ TabHub   [ project: tab ▾ ]          [ search ]                          ◉ │
+├────────────┬──────────────┬─────────────────────────────────┬────────────────┤
+│ Inbox    3 │ ▾ proposals  │ TAB-0002: The UI shell     [Edit]│ Backlinks      │
+│ Sessions   │   TAB-0001   │                                 │  TAB-0001      │
+│▸Knowledge  │ ● TAB-0002   │ Status: drafted                 │  status/ui     │
+│ Activity   │ ▸ issues     │                                 │                │
+│            │ ▸ status     │ ## Abstract                     │ Frontmatter    │
+│ ────────── │ ▸ wiki       │ The TabHub UI is one shell…     │  —             │
+│ ...        │   stack      │                                 │ Git            │
+│            │              │                                 │  ● modified    │
+└────────────┴──────────────┴─────────────────────────────────┴────────────────┘
+                 ● changed since the last commit
+```
+
+## Activity
+
+Every event, the agent line and the human line on one time axis.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ▣ TabHub   [ project: tab ▾ ]          [ search ]                          ◉ │
+├────────────┬──────────────────────────────────────────┬──────────────────────┤
+│ Inbox    3 │ session: all ▾   who: all ▾   today ▾    │ Event                │
+│ Sessions   │       agents                  people     │ Yy · 22:40           │
+│ Knowledge  │ 22:20 Carol  fixture vault               │ decision             │
+│▸Activity   │ 22:28 Bob    parser plan                 │ re Alice 22:31       │
+│            │ 22:31 Alice  menu: one level?            │                      │
+│ ────────── │ 22:40                 Yy  keep it flat ◆ │ Keep the main menu   │
+│ ...        │ 22:42 Bob    14 events                   │ to one level.        │
+└────────────┴──────────────────────────────────────────┴──────────────────────┘
+```
+
+## The user menu
+
+```text
+                                              ◉
+                              ┌──────────────────────────────┐
+                              │ Yy                           │
+                              │ writes feedback as  yy       │
+                              ├──────────────────────────────┤
+                              │ Open vault…                  │
+                              │ Recent vaults              ▸ │
+                              ├──────────────────────────────┤
+                              │ Settings                     │
+                              │ Keyboard shortcuts           │
+                              ├──────────────────────────────┤
+                              │ About TabHub · 0.1.0 · ● up  │
+                              └──────────────────────────────┘
+```

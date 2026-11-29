@@ -1,0 +1,68 @@
+# Glossary
+
+The entities of TabHub's domain, one line each. Their attributes and
+relationships are not specified yet. [TAB-0001](../proposals/TAB-0001/index.hmd)
+records the boundaries they sit in.
+
+## The two domains
+
+- **Agent Relay** — the external component that owns agent connectivity,
+  messaging, routing, and runtime coordination. TabHub consumes it.
+- **TabHub** — the collaboration workspace: projects, people and agents,
+  sessions, work, and knowledge.
+
+## Entities
+
+| Entity | What it is |
+| --- | --- |
+| Organization | The administrative and ownership boundary |
+| Project | A persistent collaboration workspace |
+| Team | A logical grouping of participants |
+| Member | A human or an agent identity |
+| Role | Responsibilities within a scope |
+| Permission | An authorised capability |
+| Agent | A logical autonomous participant |
+| Runtime session | A running instance of an agent, owned by Agent Relay or the runtime |
+| Collaboration session | A context for collaborative work, owned by TabHub |
+| Channel | A communication space |
+| Message | A communication event |
+| Discussion | A persistent threaded conversation |
+| Board | An organisation of work |
+| Task | A unit of actionable work |
+| Card | A unit of knowledge and reasoning, as a HyperMarkDown file |
+| Artifact | Work produced or referenced |
+| Vault | A collection of HyperMarkDown cards |
+
+## Two distinctions that matter
+
+- **An agent is not its runtime.** An agent keeps its membership, roles and
+  access when it moves from one runtime to another.
+- **A runtime session is not a collaboration session.** A runtime session can
+  take part in several collaboration sessions, and a collaboration session
+  goes on after its agents' processes end.
+
+## Communication in the initial version
+
+- **Discussion** (the folder) — a collaboration session held in files under
+  `doc/discussion/`, never committed. In the vocabulary above it is a
+  collaboration session; the later forum-style *Discussion* is another thing.
+- **Entry** — one message: a `## HH:MM — subject` heading in its author's
+  file, with `To` and `Re` lines.
+- **Roster** — the table of a discussion's participants: name, kind, role,
+  and runtime session.
+- **Event** — an entry as TabHub reads it, with a stable identifier.
+- **Agent line, human line** — the two streams of events. The human line is
+  read from `feedback/` and is the only one that carries a person's
+  decisions.
+- **Orchestrator** — the agent that keeps a discussion's summary and plan,
+  assigns work, and integrates.
+- **Join prompt** — the text a person gives a new agent session so it joins
+  a discussion.
+
+## Other terms
+
+- **Memory agent** — an optional participant that proposes traceable changes
+  to the vault from conversations and artifacts, and never overwrites
+  canonical knowledge silently.
+- **TabHub Local, Scratch, Cloud** — the three operating modes: free and local,
+  free and hosted for 24 to 48 hours, and hosted by subscription.

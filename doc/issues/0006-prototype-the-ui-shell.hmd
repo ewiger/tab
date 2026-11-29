@@ -1,0 +1,34 @@
+# 0006 — Prototype the UI shell on fixture data
+
+**Column**: todo
+**Opened**: 2026-11-30
+**Related**: [TAB-0002](../proposals/TAB-0002/index.hmd), [the wireframes](../proposals/TAB-0002/wireframes.hmd)
+
+## What
+
+The design of TabHub is to be settled on screen. TAB-0002 specifies the shell,
+the main menu, the user menu and the screens of the initial version, and its
+wireframes show what sits where. Nothing of it can be clicked yet.
+
+A clickable prototype in `ui/`, on fixture data, built from the components
+the product will use:
+
+- the shell: the top bar, the main menu with every section (the later ones
+  marked), the user menu, and the context panel;
+- Sessions: the list, a conversation with the human line set apart, the
+  summary, the plan, the roster, and the composer;
+- the inbox;
+- Knowledge and Activity, roughly.
+
+The fixtures are one discussion with three agents and one person, and a vault
+of a few linked cards. The screens read them through the client interface
+that the HTTP API will implement.
+
+## Done when
+
+- `npm run dev` in `ui/` shows the shell with no server running, and every
+  screen above can be reached from the menu.
+- The design is agreed, and every change it causes is written back into
+  TAB-0002 and its wireframes.
+- TAB-0002's open questions on the section names, Boards in the first version,
+  and a session's tabs are answered.

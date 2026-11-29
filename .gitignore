@@ -1,0 +1,17 @@
+# Rust build output.
+/target
+**/*.rs.bk
+
+# The web UI: dependencies and build output. `npm ci` and `npm run build`
+# recreate both.
+node_modules/
+/ui/dist
+*.tsbuildinfo
+
+# Local environment and editor state.
+.env
+.env.*
+.DS_Store
+
+# The vault's local folders (notes, memory, discussions) are ignored by
+# doc/.gitignore.

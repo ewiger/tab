@@ -1,0 +1,48 @@
+# Status
+
+Where everything stands, one tracker per thing that ships. Open the tracker
+for the part you care about; this page is the one-line version of each.
+
+| Part | Covers | Where it stands | Next |
+| --- | --- | --- | --- |
+| [**core**](core.hmd) | The Rust crates: the domain model in `tab-core`, and the local application `tab` | A walking skeleton: the identity types, and a server answering `GET /api/health` | The discussion reader and `tab events` |
+| [**ui**](ui.hmd) | The React and TypeScript web UI in `ui/` | A walking skeleton: one page that reports whether it reaches the server | A clickable prototype of the shell on fixture data |
+
+## Generated views
+
+Two cards here are written by queries, not by hand. Each one is an HQL cell
+over the cards of `doc/`, which is a vault for that reason
+([`doc/.hmd/config.toml`](../.hmd/config.toml)), with its output saved under
+the cell:
+
+| View | Reads | Shows |
+| --- | --- | --- |
+| [`kanban.hmd`](kanban.hmd) | Each issue's `**Column**:` line, and `doc/issues/archive/` | The lanes, the board, and the archive |
+| [`proposals.hmd`](proposals.hmd) | Each proposal's title and `**Status**:` line | Every proposal, its status, and the trackers that cite it |
+
+They are derived reads, not trackers: the trackers stay the only place work is
+recorded, and the views only gather it. Never edit an output by hand.
+Re-render in the same commit that moves an issue or changes a proposal's
+status, from the repository root:
+
+```sh
+hql render --in-place --emit after doc/status/kanban.hmd doc/status/proposals.hmd
+```
+
+This needs `hql` 0.8.0 or later, for instance from `cargo install hql`.
+
+## How these files work
+
+Each tracker reads in one order, the order a reader asks in: **Status** in
+prose, then **Open**, **Broken**, **Limitations (known gaps)**, and **Done**
+last. Then the gates that verify it, its open questions, and a changelog of
+edits to the tracker itself. Every table ends with a **References** column.
+[[tracking]] gives the convention in full.
+
+**Update the tracker in the same commit that changes the code.**
+
+These are not the board. [`doc/issues/`](../issues/kanban.yaml) carries work in
+flight, one numbered card each; a card picked up becomes a row here, and the
+row is the durable half. Proposals under
+[`doc/proposals/`](../proposals/index.hmd) record decisions and carry no
+trackers of their own.

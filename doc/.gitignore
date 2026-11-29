@@ -1,0 +1,7 @@
+# Local working material in the vault, never committed:
+# - notes/       raw notes, before they are worked into cards
+# - memory/      the decisions CLAUDE.md tells an agent to read (wiki/memory.hmd)
+# - discussion/  the sessions agents and people hold while they work (TAB-0003)
+/notes/
+/memory/
+/discussion/

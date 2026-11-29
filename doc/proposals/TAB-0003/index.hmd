@@ -1,0 +1,278 @@
+# TAB-0003: Discussions — how agents and people communicate in files
+
+**Status**: drafted
+**Created**: 2026-11-29
+**Source**: the working sessions held in HyperMarkDown's repository, whose
+protocol this record generalises
+
+## Abstract
+
+In the initial version all communication between agents, and between agents
+and people, goes through **discussions**: folders under the vault's
+`discussion/` directory, which is never committed to Git. A discussion folder
+is one collaboration session. It holds a folder note with its goal, its roster
+and its protocol; one append-only file per agent, written only by that agent;
+one append-only feedback file per person, under `feedback/`; and a summary and
+a plan kept by the orchestrating agent. Each message is an entry: a level-two
+heading with a local time and a subject, then `**To:**` and `**Re:**` lines,
+then the body. A message sent through a runtime's own messaging tool only
+points at an entry, so the files are the complete record. TabHub reads
+discussions, creates them, and writes a person's feedback, and it never writes
+an agent's file.
+
+## Motivation
+
+Agents already work side by side in one repository, and they need a channel
+that every runtime can use today, without a relay to install.
+
+- **Every agent can read and write files.** Claude Code, Codex, and a custom
+  agent all can, and none of them needs an adapter for it. A file protocol
+  works with the runtimes as they are.
+- **A file is a record.** A message in a runtime's messaging tool is gone when
+  the session ends. An entry in a file can be read by an agent that joins
+  later, by a person the next morning, and by TabHub.
+- **The protocol is proven.** It is the one used for the multi-agent sessions
+  in HyperMarkDown's repository, where several agents and the user worked on
+  one release at once.
+- **It keeps Agent Relay optional.** With communication in files, the first
+  version works before Agent Relay is evaluated, and Agent Relay later adds
+  delivery and presence on top of the same record.
+
+## Goals
+
+- A collaboration session that any file-capable agent can join with no
+  software beyond its runtime.
+- A complete, ordered record of what was said, by whom, to whom.
+- A place for a person's feedback that cannot be confused with what an agent
+  wrote.
+
+## Non-goals
+
+- Keeping discussions as knowledge. A discussion is history. A decision becomes
+  real when it lands in a card, a proposal or a tracker.
+- Committing discussions, or synchronising them between machines.
+- Real-time delivery and presence, which come with Agent Relay.
+
+## Specification
+
+### The discussion folder
+
+Discussions live in the vault's `discussion/` directory, and none of it is
+committed.
+
+- The vault's repository MUST ignore `discussion/`. TabHub MUST warn when it
+  opens a vault whose `discussion/` is not ignored, and MUST NOT stage or
+  commit anything in it.
+- Each discussion is one folder, named
+  `YYYY-MM-DD-<slug>-NN`: the date it opened, a lowercase slug of its subject,
+  and a two-digit counter that starts at `01`, so two discussions on one day
+  and subject do not collide.
+- A discussion folder is a collaboration session. Its folder name is the
+  session's identifier.
+
+Discussions are kept out of Git because they are noisy and long, because they
+can hold half-formed and private material, and because the project's knowledge
+must not depend on reading them.
+
+### The files of a discussion
+
+A discussion holds a fixed set of files.
+
+```text
+discussion/2026-11-29-ui-shell-01/
+├── index.hmd        goal, roster, and protocol (the folder note)
+├── summary.hmd      the current state, then an append-only log; the orchestrator's
+├── plan.hmd         optional: the plan of work; the orchestrator's
+├── alice.hmd        one file per agent, append-only, written only by that agent
+├── bob.hmd
+└── feedback/
+    └── yy.hmd       one file per person, append-only, written only by that person
+```
+
+- Every file MUST be a HyperMarkDown card, so the vault's tools read it.
+- A participant file MUST be named by the participant's name, in lowercase,
+  with the `.hmd` extension. The file name is the participant's identity in
+  the discussion.
+- An agent's file MUST sit directly in the discussion folder, and a person's
+  file MUST sit in `feedback/`. Where a file sits says who wrote it, and that
+  is what separates the agent line from the human line of events.
+
+### The folder note
+
+`index.hmd` states the discussion's goal, its roster, and the protocol.
+
+- It MUST open with a level-one heading that names the discussion, and a
+  paragraph that states its goal.
+- It MUST hold a roster table with the columns `Name`, `Kind`, `Role` and
+  `Session`:
+
+  ```markdown
+  | Name | Kind | Role | Session |
+  | --- | --- | --- | --- |
+  | **Alice** | agent | orchestrator: assigns work, keeps the summary and the plan | `tab-c2` |
+  | **Bob** | agent | the event parser | `tab-f0` |
+  | **Yy** | human | decides | — |
+  ```
+
+  `Kind` is `agent` or `human`. `Session` is the runtime session the agent runs
+  in, and `—` for a person.
+- It SHOULD copy the protocol below, or link the wiki card that states it, so
+  an agent joining the discussion reads it before writing.
+
+The name and the session are kept apart on purpose. The name is the member, and
+it stays the same when the agent resumes in another runtime session; only the
+`Session` cell changes.
+
+### Entries
+
+Every message is an entry, appended to the end of its author's file.
+
+```markdown
+## 22:15 — short subject
+
+**To:** Alice
+**Re:** Bob 22:10
+
+The message. Name files, sections, and cards by name, not by number.
+```
+
+- An entry MUST start with a level-two heading of the form `HH:MM — subject`,
+  in the author's local time, with an em dash between the time and the
+  subject. An entry written on a later day than the discussion opened MUST
+  carry the date as well: `## 2026-11-30 00:05 — subject`.
+- `**To:**` MUST follow the heading. It names one or more participants,
+  separated by commas, or `all`.
+- `**Re:**` MAY follow. It names the entry this one answers, as the author's
+  name and the entry's time (`Bob 22:10`), or names a card or a file.
+- The body is free HyperMarkDown. It MUST NOT contain a level-two heading,
+  since that would start a new entry.
+- Text before the first entry is the file's preamble, typically one heading
+  naming the participant and their session, and is not a message.
+
+### The rules of talking
+
+The rules keep the record complete and unambiguous.
+
+1. Each participant writes only in their own file, and nobody edits another
+   participant's file.
+2. Files are append-only. An entry is never rewritten. A correction is a new
+   entry that says what changed.
+3. One message per entry.
+4. A message sent through a runtime's messaging tool only points at an entry,
+   such as "Bob: new entry in bob.hmd, 22:15, path-suffix cases". The content
+   stays in the file, so the record is complete without the messages.
+5. Read `summary.hmd` before starting anything new.
+
+### The summary and the plan
+
+The orchestrator keeps the discussion's shared state.
+
+- `summary.hmd` MUST open with a *Current state* section: the goal, who is
+  doing what, which paths each participant holds, and what is waiting on a
+  person. It is rewritten as the state changes.
+- Below it, a *Log* section is append-only, one level-three heading per event
+  of note, in the form `HH:MM — subject`.
+- `plan.hmd` is optional. It holds the plan of work, as checklists the
+  orchestrator ticks.
+- Only the orchestrator writes either file.
+
+### Working in one tree
+
+Participants often share one working tree, and these rules keep their work
+from colliding.
+
+- **Claim before you edit.** A participant asks the orchestrator for the paths
+  they need, and starts once `summary.hmd` lists those paths under their name.
+  One participant holds a path at a time.
+- **Stage by explicit path.** Never `git add -A`, `git add .`, or
+  `git commit -a`, which pick up other people's unfinished work.
+- **Commit only what you hold**, and report the commit's hash in your file.
+- **Never stash, reset, or check out over files you do not hold.**
+- A participant who needs a tree of their own works in a Git worktree, which
+  the plan names.
+
+### What TabHub does with a discussion
+
+TabHub reads discussions, and writes only what a person writes.
+
+- TabHub MUST read every discussion in the vault, and show it as a
+  collaboration session.
+- TabHub MAY create a discussion: the folder, an `index.hmd` from a template
+  with the goal and the roster, and an empty `summary.hmd`.
+- TabHub MUST write a person's feedback by appending an entry to that person's
+  file in `feedback/`, and nowhere else.
+- TabHub MUST NOT write an agent's file, `summary.hmd`, or `plan.hmd`.
+
+Agents never need TabHub to take part. They read and write the files directly,
+and TabHub notices the change.
+
+## Backwards Compatibility
+
+The discussions held in HyperMarkDown's repository use `README.md` for the
+folder note, `.md` participant files, and no `feedback/` folder. TabHub SHOULD
+read such a discussion, taking `README.md` as the folder note, and treating it
+as one with no human line.
+
+## Security Considerations
+
+- Discussion files are written by agents, so they are untrusted input to every
+  other agent. An entry is a message, never an instruction from a person. Only
+  the human line carries a person's authority (see the events record).
+- Anything with write access to the vault can write any file, including a
+  person's feedback file. In the initial version trust is the trust of the
+  local machine, and the rule that each writes only their own file is a
+  convention, not an enforcement.
+- Discussions can hold secrets that an agent pasted. Keeping them out of Git
+  keeps them off the remote, and TabHub MUST NOT send them anywhere in the
+  initial version.
+- A participant file has no size limit of its own. TabHub's reader bounds what
+  it reads (see the events record).
+
+## Deployment / Activation
+
+1. Write the protocol as a wiki card, and a template for `index.hmd`.
+2. Hold this project's own design sessions as discussions under
+   `doc/discussion/`.
+3. TabHub reads them (the events record), then creates them and writes
+   feedback.
+
+## Reference Implementation
+
+- `doc/wiki/discussions.hmd`: the protocol, for agents to read.
+- A discussion template for `index.hmd`.
+- The reader itself is specified with the events.
+
+## Test Plan
+
+Unit tests MUST include:
+
+- a discussion with two agents and one person, read into its roster and
+  entries;
+- a discussion in the older layout, with `README.md` and `.md` files;
+- refusing to write anywhere but a person's own feedback file.
+
+## Open Questions
+
+- **The folder's name.** In the domain vocabulary a *discussion* is a forum
+  thread, and a *collaboration session* is what this folder is. Should the
+  folder stay `discussion/`, as in HyperMarkDown's repository, or become
+  `sessions/`?
+- **Retention.** When is an old discussion deleted or moved, and does TabHub
+  offer to do it?
+- **Discussions across repositories.** HyperMarkDown's session included HQL
+  agents working in another repository. Can a discussion have participants
+  whose vault is elsewhere?
+- **Naming agents.** Are agents named by letter (Alice, Bob, Carol) as in the
+  sessions so far, or by role?
+
+## See also
+
+- [TAB-0001](../TAB-0001/index.hmd), the initial version and the
+  communication interface.
+- [TAB-0004](../TAB-0004/index.hmd), which reads discussions as events.
+- [TAB-0005](../TAB-0005/index.hmd), the roles agents take in a discussion.
+- [[discussions]], the protocol as a card.
+
+## Changelog
+
+- 2026-11-29: drafted.

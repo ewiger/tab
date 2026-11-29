@@ -1,0 +1,5 @@
+# Archived issues
+
+Issues that are done. Each keeps its number and its file name, and its card in
+[`kanban.yaml`](../kanban.yaml) stays in the `done` column with its `file`
+pointing here. See [[wiki/kanban|kanban]].

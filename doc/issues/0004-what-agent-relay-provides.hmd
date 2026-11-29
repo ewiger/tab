@@ -1,0 +1,28 @@
+# 0004 — Find out what Agent Relay actually provides
+
+**Column**: backlog
+**Opened**: 2026-11-29
+**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd), [TAB-0006](../proposals/TAB-0006/index.hmd)
+
+## What
+
+TAB-0001 assigns Agent Relay the ownership of connectivity, presence,
+messaging, routing, runtime session lifecycle, and waking and resuming agents.
+Ownership there only means that Agent Relay is the authority for each feature.
+Nobody has checked which of them it implements, or which coordination
+guarantees it gives.
+
+The initial version does not depend on it: agents communicate through
+discussion files. This issue is the proof of concept that comes before Agent
+Relay is integrated: connect two agent runtimes through Agent Relay and
+Relaycast, and record what works.
+
+## Done when
+
+- Each row TAB-0001 gives Agent Relay is marked as provided, partly provided,
+  or missing, with how that was found out.
+- The delivery guarantees (ordering, at-least-once or at-most-once, what
+  happens to a message for an agent that is not running) are written down.
+- TAB-0001's open question on Agent Relay's guarantees is answered, and the
+  question of where the proof of concept lives is decided.
+- TAB-0006 is reopened and rewritten against what was found.

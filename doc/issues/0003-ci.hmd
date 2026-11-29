@@ -1,0 +1,23 @@
+# 0003 — CI: build, test, and lint the vault
+
+**Column**: todo
+**Opened**: 2026-11-29
+**Related**: [the stack](../stack.hmd)
+
+## What
+
+Nothing checks a pull request. One GitHub Actions workflow runs the gates the
+stack card lists:
+
+- `cargo fmt --check`, `cargo clippy --all-targets`, and `cargo test`, with the
+  toolchain pinned in `rust-toolchain.toml`;
+- `npm ci` and `npm run build` in `ui/`;
+- `hmd lint` in `doc/`;
+- `hql render` over the generated views in `doc/status/`, failing if the
+  rendered output differs from what is committed.
+
+## Done when
+
+- The workflow runs on every push and pull request to `main`, and passes.
+- The `hmd` and `hql` versions it uses are pinned, and match the ones the
+  status page names.
