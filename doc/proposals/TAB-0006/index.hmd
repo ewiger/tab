@@ -8,12 +8,12 @@ question of what Agent Relay guarantees
 ## Abstract
 
 Agent Relay is not part of the initial version. When it arrives, it is the
-second provider of TabHub's communication interface, beside the discussion
+second provider of Tab's communication interface, beside the discussion
 files, and it adds what files cannot: delivery to an agent that is not
 watching, presence, and waking or resuming agents. It does not replace the
 files as the record. Every message with content is still an entry in its
 author's file, and a message through Agent Relay carries a pointer to it, as
-the runtimes' own messaging tools do today. The events TabHub reads are the
+the runtimes' own messaging tools do today. The events Tab reads are the
 same whether Agent Relay ran or not. This record is deferred until a proof of
 concept has shown which of the capabilities assigned to Agent Relay it
 actually provides.
@@ -66,7 +66,7 @@ Agent Relay delivers and the files record.
 - The event stream MUST be the same whether the entries were announced through
   Agent Relay or not.
 - What Agent Relay alone knows, such as presence and delivery receipts, is
-  operational state. TabHub stores it in its database and does not show it as
+  operational state. Tab stores it in its database and does not show it as
   events.
 
 ### What it adds
@@ -77,7 +77,7 @@ Agent Relay adds the capabilities files lack.
 | --- | --- | --- |
 | Telling an agent there is a new entry | The person or the orchestrator nudges it through its runtime | Delivered to the agent's runtime session |
 | Knowing who is active | The time of each participant's last entry | Presence, from the relay |
-| Starting or resuming an agent | The person pastes a join prompt | TabHub requests it, and the relay wakes the runtime |
+| Starting or resuming an agent | The person pastes a join prompt | Tab requests it, and the relay wakes the runtime |
 | Participants on other machines | Not possible, since the files are local | Through the relay |
 
 ## Backwards Compatibility
@@ -86,7 +86,7 @@ A project's discussions written before Agent Relay read the same after it.
 
 ## Security Considerations
 
-Agent Relay opens TabHub to the network for the first time, and brings
+Agent Relay opens Tab to the network for the first time, and brings
 authentication of agents, which the initial version does not have. Those are
 specified with the integration.
 

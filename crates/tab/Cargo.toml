@@ -1,6 +1,6 @@
 [package]
 name = "tab"
-description = "The TabHub local application: the HTTP API and the server for the web UI"
+description = "The Tab local application: the HTTP API and the server for the web UI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

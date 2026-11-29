@@ -16,7 +16,7 @@ one append-only feedback file per person, under `feedback/`; and a summary and
 a plan kept by the orchestrating agent. Each message is an entry: a level-two
 heading with a local time and a subject, then `**To:**` and `**Re:**` lines,
 then the body. A message sent through a runtime's own messaging tool only
-points at an entry, so the files are the complete record. TabHub reads
+points at an entry, so the files are the complete record. Tab reads
 discussions, creates them, and writes a person's feedback, and it never writes
 an agent's file.
 
@@ -30,7 +30,7 @@ that every runtime can use today, without a relay to install.
   works with the runtimes as they are.
 - **A file is a record.** A message in a runtime's messaging tool is gone when
   the session ends. An entry in a file can be read by an agent that joins
-  later, by a person the next morning, and by TabHub.
+  later, by a person the next morning, and by Tab.
 - **The protocol is proven.** It is the one used for the multi-agent sessions
   in HyperMarkDown's repository, where several agents and the user worked on
   one release at once.
@@ -60,7 +60,7 @@ that every runtime can use today, without a relay to install.
 Discussions live in the vault's `discussion/` directory, and none of it is
 committed.
 
-- The vault's repository MUST ignore `discussion/`. TabHub MUST warn when it
+- The vault's repository MUST ignore `discussion/`. Tab MUST warn when it
   opens a vault whose `discussion/` is not ignored, and MUST NOT stage or
   commit anything in it.
 - Each discussion is one folder, named
@@ -86,7 +86,7 @@ discussion/2026-11-29-ui-shell-01/
 ├── alice.hmd        one file per agent, append-only, written only by that agent
 ├── bob.hmd
 └── feedback/
-    └── yy.hmd       one file per person, append-only, written only by that person
+    └── jo.hmd       one file per person, append-only, written only by that person
 ```
 
 - Every file MUST be a HyperMarkDown card, so the vault's tools read it.
@@ -111,7 +111,7 @@ discussion/2026-11-29-ui-shell-01/
   | --- | --- | --- | --- |
   | **Alice** | agent | orchestrator: assigns work, keeps the summary and the plan | `tab-c2` |
   | **Bob** | agent | the event parser | `tab-f0` |
-  | **Yy** | human | decides | — |
+  | **Jo** | human | decides | — |
   ```
 
   `Kind` is `agent` or `human`. `Session` is the runtime session the agent runs
@@ -191,25 +191,25 @@ from colliding.
 - A participant who needs a tree of their own works in a Git worktree, which
   the plan names.
 
-### What TabHub does with a discussion
+### What Tab does with a discussion
 
-TabHub reads discussions, and writes only what a person writes.
+Tab reads discussions, and writes only what a person writes.
 
-- TabHub MUST read every discussion in the vault, and show it as a
+- Tab MUST read every discussion in the vault, and show it as a
   collaboration session.
-- TabHub MAY create a discussion: the folder, an `index.hmd` from a template
+- Tab MAY create a discussion: the folder, an `index.hmd` from a template
   with the goal and the roster, and an empty `summary.hmd`.
-- TabHub MUST write a person's feedback by appending an entry to that person's
+- Tab MUST write a person's feedback by appending an entry to that person's
   file in `feedback/`, and nowhere else.
-- TabHub MUST NOT write an agent's file, `summary.hmd`, or `plan.hmd`.
+- Tab MUST NOT write an agent's file, `summary.hmd`, or `plan.hmd`.
 
-Agents never need TabHub to take part. They read and write the files directly,
-and TabHub notices the change.
+Agents never need Tab to take part. They read and write the files directly,
+and Tab notices the change.
 
 ## Backwards Compatibility
 
 The discussions held in HyperMarkDown's repository use `README.md` for the
-folder note, `.md` participant files, and no `feedback/` folder. TabHub SHOULD
+folder note, `.md` participant files, and no `feedback/` folder. Tab SHOULD
 read such a discussion, taking `README.md` as the folder note, and treating it
 as one with no human line.
 
@@ -223,9 +223,9 @@ as one with no human line.
   local machine, and the rule that each writes only their own file is a
   convention, not an enforcement.
 - Discussions can hold secrets that an agent pasted. Keeping them out of Git
-  keeps them off the remote, and TabHub MUST NOT send them anywhere in the
+  keeps them off the remote, and Tab MUST NOT send them anywhere in the
   initial version.
-- A participant file has no size limit of its own. TabHub's reader bounds what
+- A participant file has no size limit of its own. Tab's reader bounds what
   it reads (see the events record).
 
 ## Deployment / Activation
@@ -233,7 +233,7 @@ as one with no human line.
 1. Write the protocol as a wiki card, and a template for `index.hmd`.
 2. Hold this project's own design sessions as discussions under
    `doc/discussion/`.
-3. TabHub reads them (the events record), then creates them and writes
+3. Tab reads them (the events record), then creates them and writes
    feedback.
 
 ## Reference Implementation
@@ -257,7 +257,7 @@ Unit tests MUST include:
   thread, and a *collaboration session* is what this folder is. Should the
   folder stay `discussion/`, as in HyperMarkDown's repository, or become
   `sessions/`?
-- **Retention.** When is an old discussion deleted or moved, and does TabHub
+- **Retention.** When is an old discussion deleted or moved, and does Tab
   offer to do it?
 - **Discussions across repositories.** HyperMarkDown's session included HQL
   agents working in another repository. Can a discussion have participants

@@ -29,8 +29,8 @@ export function App() {
 
   return (
     <main>
-      <h1>TabHub</h1>
-      <p>A collaboration workspace for humans and agents, over a HyperMarkDown vault.</p>
+      <h1>Tab</h1>
+      <p>Coordinate several agents on one project, locally, over a HyperMarkDown vault.</p>
       <p>
         {server.state === "checking" && "Checking the local server…"}
         {server.state === "up" && `Connected to ${server.health.name} ${server.health.version}.`}

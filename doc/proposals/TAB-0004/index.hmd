@@ -7,14 +7,14 @@ once without reading every file
 
 ## Abstract
 
-TabHub reads every discussion as a stream of **events**: one event per entry
+Tab reads every discussion as a stream of **events**: one event per entry
 in a participant's file. Each event belongs to one of two **lines**. The
 **agent line** holds what the agents write, in the files directly in the
 discussion folder. The **human line** holds what people write, in the files
 under `feedback/`, and it is the only line that carries a person's decisions.
 An event has a stable identifier made of the discussion, the author and the
 entry's position in the author's file, so that it survives a re-read. The
-files are the source and the events are derived: TabHub keeps them in a local
+files are the source and the events are derived: Tab keeps them in a local
 index it can rebuild at any time. A Rust crate parses discussions. The `tab`
 binary prints a discussion's events as JSON Lines and can follow them as files
 grow. The HTTP API serves them, streams new ones, and appends a person's
@@ -61,7 +61,7 @@ file sits.
 | Line | Read from | Written by | Carries |
 | --- | --- | --- | --- |
 | `agent` | `<discussion>/<name>.hmd` | each agent, in its own file | reports, proposals, questions, hand-offs |
-| `human` | `<discussion>/feedback/<name>.hmd` | each person, in their own file, directly or through TabHub | decisions, corrections, approvals, questions, notes |
+| `human` | `<discussion>/feedback/<name>.hmd` | each person, in their own file, directly or through Tab | decisions, corrections, approvals, questions, notes |
 
 - The line MUST be decided by the file's location alone, never by what an
   entry says about itself.
@@ -69,7 +69,7 @@ file sits.
   entry that reports what a person said is a report, and the human line is
   where it is checked.
 - `summary.hmd` and `plan.hmd` are not lines of events. They are shared state
-  that the orchestrator rewrites, and TabHub shows them as documents.
+  that the orchestrator rewrites, and Tab shows them as documents.
 
 ### The event
 
@@ -145,11 +145,11 @@ A reader reports what breaks the protocol, and never turns it into an event.
 
 ### The event index
 
-Events are derived, and TabHub keeps them in its local database.
+Events are derived, and Tab keeps them in its local database.
 
 - The index MUST be rebuildable from the files alone. Deleting it loses
   nothing but the record of accepted rewrites.
-- TabHub SHOULD watch the discussion folder, and read a file again when it
+- Tab SHOULD watch the discussion folder, and read a file again when it
   changes, from the first byte past the last entry it read.
 
 ### The tools
@@ -159,19 +159,21 @@ One crate parses, and the binary and the API expose the result.
 - `tab-discussion` is a library crate that turns a discussion folder into its
   roster, its events and its diagnostics. It depends on no HTTP or database
   crate, so an agent's tooling can use it too.
-- `tab events <discussion-folder>` prints the discussion's events as JSON
-  Lines, one event per line, in stream order. `--line agent` or
-  `--line human` prints one line only. `--follow` keeps running and prints
-  new events as the files grow.
+- `tab events <discussion>` prints the discussion's events in stream order,
+  as text, or as JSON Lines with `--json`. `--line agent` or `--line human`
+  prints one line only. `--follow` keeps running and prints new events as the
+  files grow. The command line is specified in full in its own record.
 - The HTTP API:
 
   ```text
-  GET  /api/discussions                         the discussions, newest first
-  GET  /api/discussions/{id}                    roster, summary, plan, diagnostics
-  GET  /api/discussions/{id}/events             the stream; ?line=agent|human
-  GET  /api/discussions/{id}/events/stream      new events, as server-sent events
-  POST /api/discussions/{id}/feedback           append a person's feedback entry
-  GET  /api/inbox                               agent events addressed to the person, unanswered
+  GET  /api/projects                                      the registered projects, with counts
+  GET  /api/inbox                                         every project's waiting items
+  GET  /api/projects/{p}/discussions                      the discussions, newest first
+  GET  /api/projects/{p}/discussions/{id}                 roster, summary, plan, diagnostics
+  GET  /api/projects/{p}/discussions/{id}/events          the stream; ?line=agent|human
+  GET  /api/projects/{p}/discussions/{id}/events/stream   new events, as server-sent events
+  POST /api/projects/{p}/discussions/{id}/feedback        append a person's feedback entry
+  GET  /api/projects/{p}/inbox                            agent events addressed to the person, unanswered
   ```
 
 - `POST .../feedback` MUST append to the person's own file under
@@ -199,7 +201,7 @@ without `feedback/`, have an agent line only.
 - The feedback endpoint writes files, so it carries the same protection as
   every write: the host and origin checks of the initial version, and a path
   that MUST resolve inside the discussion's `feedback/` folder. The author's
-  name in the request MUST match the name the person is known by in TabHub's
+  name in the request MUST match the name the person is known by in Tab's
   settings.
 - The size bound on files keeps a runaway agent from exhausting the reader.
 
@@ -241,7 +243,7 @@ Integration tests MUST include:
 - **Events beyond entries.** Should a participant joining, a claim granted, or
   a commit reported be events of their own, read from the summary?
 - **Kinds.** Are the five kinds of feedback the right set?
-- **Rewrites.** When an agent rewrites an entry, does TabHub only report it, or
+- **Rewrites.** When an agent rewrites an entry, does Tab only report it, or
   also tell the agent through the discussion?
 
 ## See also
@@ -251,6 +253,7 @@ Integration tests MUST include:
 - [TAB-0002](../TAB-0002/index.hmd), the screens that show them.
 - [TAB-0005](../TAB-0005/index.hmd), why only the human line carries
   decisions.
+- [TAB-0007](../TAB-0007/index.hmd), the `tab` command line.
 
 ## Changelog
 

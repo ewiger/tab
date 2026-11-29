@@ -3,11 +3,12 @@ import:
   - from /proposals/TAB-0001 import index as tab-0001
   - from /proposals/TAB-0003 import index as tab-0003
   - from /proposals/TAB-0004 import index as tab-0004
+  - from /proposals/TAB-0007 import index as tab-0007
 ---
 
 # STATUS — the core
 
-`crates/` — the Rust half of TabHub: `tab-core`, the domain model with no
+`crates/` — the Rust half of Tab: `tab-core`, the domain model with no
 dependency on a runtime, a transport, or a storage backend, and `tab`, the
 local application that serves the HTTP API on a loopback address.
 
@@ -21,7 +22,7 @@ and from the collaboration session it works in. `tab` starts a server on
 `127.0.0.1:7340` that answers one request, the health check the UI uses to
 find it.
 
-The initial version, TabHub Local over one vault, comes next, in two strands.
+The initial version, Tab over one vault, comes next, in two strands.
 The discussion reader turns the local discussion folders into events, with
 human feedback as a line of its own, and the vault crate opens a vault, lists
 its cards, and saves an edit back to a file. Agent Relay is not part of it.
@@ -30,11 +31,15 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
+| todo | **Subcommands.** `tab serve` in place of the bare binary, and `tab status`, parsed with `clap` | A bare `tab` prints the help | [[tab-0007#the-commands]], [[tab-0007#output-and-exit-codes]] |
+| todo | **The project registry.** `tab project add`, `list` and `remove`, kept in `projects.toml`, with the vault found at the root or in `doc/`, and `/api/projects` | The server serves every registered project | [[tab-0007#projects]], [[tab-0007#the-server]] |
+| backlog | **`tab open`, with the UI in the binary.** Serve the built UI from `/`, find or start the server, and open the browser on the project | Waits on the UI shell | [[tab-0007#the-program]], [[tab-0007#the-server]] |
+| backlog | **`tab discussion new`, `join` and `tab feedback`.** Create a discussion, print a join prompt, append a person's feedback from a terminal | After the feedback writer | [[tab-0007#the-commands]] |
 | todo | **The discussion reader.** `tab-discussion`: a discussion folder read into its roster, its entries as events on the agent and human lines, and its diagnostics, over fixture discussions | Pure library, no HTTP or database dependency | [[tab-0004#the-event]], [[tab-0004#lines]], [[tab-0004#diagnostics]] |
 | todo | **`tab events`.** Print a discussion's events as JSON Lines, by line, and follow the files as they grow | Makes the reader useful before any UI | [[tab-0004#the-tools]] |
 | backlog | **The discussion endpoints and the event index.** List discussions, serve their events and the inbox, stream new events, and keep the rebuildable index | After the reader | [[tab-0004#the-tools]], [[tab-0004#the-event-index]], [[tab-0004#the-inbox]] |
-| backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | Needs the request checks first | [[tab-0003#what-tabhub-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
-| todo | **Open a vault and list its cards.** A crate that finds the `.hmd/` folder, loads the cards, and resolves references through the `hypermarkdown` crate, with the card endpoints in `tab` | The core stays free of the dependency; the vault crate implements the knowledge interface | [[tab-0001#the-initial-version]], [[tab-0001#layers]] |
+| backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | Needs the request checks first | [[tab-0003#what-tab-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
+| todo | **Open a vault and list its cards.** A crate that opens a project's vault, loads the cards, and resolves references through the `hypermarkdown` crate, with the card endpoints in `tab` | The core stays free of the dependency; the vault crate implements the knowledge interface | [[tab-0001#the-initial-version]], [[tab-0001#layers]] |
 | todo | **Save an edited card.** A write endpoint that refuses any path outside the vault | Needs the request checks below first | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
 | todo | **Refuse foreign hosts and cross-origin requests.** Check the `Host` header and the origin before the API gains any endpoint that writes | Loopback alone does not stop a web page in the user's browser | [[tab-0001#security-considerations]] |
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version | [[tab-0001#the-initial-version]] |
@@ -75,6 +80,8 @@ cargo test
 
 ## Changelog
 
+- 2026-11-30: the subcommands, the project registry, `tab open`, and the
+  discussion commands, from the command-line record.
 - 2026-11-30: the discussion reader, `tab events`, the discussion endpoints
   and the feedback writer, from the discussion and event records.
 - 2026-11-29: created with the walking skeleton.

@@ -1,6 +1,6 @@
 # Proposals
 
-The index of TabHub's numbered technical specifications and substantial
+The index of Tab's numbered technical specifications and substantial
 decisions. Proposals work like lightweight ADRs or RFCs: each one records a
 decision and why it was taken, and none of them tracks work.
 
@@ -10,11 +10,12 @@ Reserve a number in this index before creating its folder. The ID is
 
 | ID | Status | Title | Progress |
 | --- | --- | --- | --- |
-| [TAB-0001](TAB-0001/index.hmd) | drafted | TabHub 0.1: the initial version, its boundaries, and its stack | [core](../status/core.hmd), [ui](../status/ui.hmd) |
-| [TAB-0002](TAB-0002/index.hmd) | drafted | The UI shell: the menu, the user menu, and the screens | [ui](../status/ui.hmd) |
+| [TAB-0001](TAB-0001/index.hmd) | drafted | Tab 0.1: the initial version, its boundaries, and its stack | [core](../status/core.hmd), [ui](../status/ui.hmd) |
+| [TAB-0002](TAB-0002/index.hmd) | drafted | The UI shell: the hub view, the project view, and the menus | [ui](../status/ui.hmd) |
 | [TAB-0003](TAB-0003/index.hmd) | drafted | Discussions: how agents and people communicate in files | [core](../status/core.hmd) |
 | [TAB-0004](TAB-0004/index.hmd) | drafted | Events: reading discussions as a stream, with a line for human feedback | [core](../status/core.hmd) |
-| [TAB-0005](TAB-0005/index.hmd) | drafted | Agents and AI: how AI takes part in a TabHub project | [ui](../status/ui.hmd) |
+| [TAB-0005](TAB-0005/index.hmd) | drafted | Agents and AI: how AI takes part in a Tab project | [ui](../status/ui.hmd) |
+| [TAB-0007](TAB-0007/index.hmd) | drafted | The `tab` command line: the server, the projects, and the discussions | [core](../status/core.hmd) |
 | [TAB-0006](TAB-0006/index.hmd) | deferred | Agent Relay: the later provider of the communication interface | — |
 
 The Progress column is written by hand. [The generated view](../status/proposals.hmd)

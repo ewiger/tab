@@ -1,0 +1,205 @@
+# TAB-0007: The `tab` command line — the server, the projects, and the discussions
+
+**Status**: drafted
+**Created**: 2026-11-30
+**Source**: the decision that Tab is a local-first tool with a command-line
+utility named `tab`, written in Rust, that starts the local server and
+registers projects
+
+## Abstract
+
+Tab is one Rust program, `tab`. It starts the local server that the web UI
+talks to, with the UI built into the binary. It keeps the list of projects the
+person has registered, and the server serves all of them. It also gives a
+terminal the same reach into discussions that the UI has: printing a
+discussion's events, creating a discussion, printing the prompt that brings an
+agent into one, and appending a person's feedback. Every command that reads
+prints text for a person by default and JSON with `--json`, so agents, which
+live in terminals, can use the same commands. A project is a Git repository
+with a HyperMarkDown vault, found at the repository's root or in its `doc/`.
+
+## Motivation
+
+- **Local first means one thing to install.** A person should get Tab by
+  installing one program, and start it with one command. A server and a UI
+  installed separately would be two things to keep in step.
+- **Agents work in terminals.** An agent in Claude Code or Codex reads a
+  discussion faster through `tab events --json` than by parsing every file
+  itself, and it can do so without a browser.
+- **A person in a terminal should not need the browser** to see what changed,
+  or to answer one question.
+- **Several projects, one server.** Tab opens on a hub view of every project,
+  so one server has to know all of them, and the list has to live somewhere
+  outside any one repository.
+
+## Goals
+
+- `tab open` inside a repository shows that project in the browser, starting
+  the server if it is not running.
+- Every read the UI can do of a discussion, a terminal can do too.
+- Output an agent can rely on: stable JSON and exit codes.
+
+## Non-goals
+
+- Running agents. The command prints what to give an agent; it does not start
+  one.
+- A terminal UI. The rich views are the web UI's.
+
+## Specification
+
+### The program
+
+Tab ships as one binary, named `tab`.
+
+- The binary MUST carry the built web UI inside it, and the server MUST serve
+  it from `/`, with the API under `/api`. No other files are needed at run
+  time.
+- The commands are parsed with `clap`, and `tab --help` and
+  `tab <command> --help` describe every command and flag.
+- `tab` with no command prints the help.
+
+### The commands
+
+The commands fall into four groups.
+
+```text
+tab serve [--addr ADDR]                 run the local server in the foreground
+tab open [PATH]                         open the UI on the project at PATH (default: the
+                                        current directory), or on the hub view when PATH is 
+                                        not in a project; start the server if it is not running
+tab status                              whether the server runs, where, and the projects
+
+tab project add [PATH] [--name NAME]    register the repository at PATH (default: .)
+tab project list                        the registered projects
+tab project remove NAME                 forget a project; its files are not touched
+
+tab discussion list                     the current project's discussions, newest first
+tab discussion new SLUG --goal TEXT     create a discussion folder from the template
+tab discussion join DISCUSSION --name NAME --role ROLE
+                                        print the join prompt for a new agent
+tab events DISCUSSION [--line agent|human] [--follow]
+                                        print a discussion's events, in stream order
+tab feedback DISCUSSION --to NAMES [--re ENTRY] [--kind KIND] [--subject TEXT]
+                                        append the person's feedback, read from standard input
+```
+
+- The commands that act on a discussion take the project from the current
+  directory, or from `--project NAME`.
+- `DISCUSSION` is a discussion folder's name, or a unique prefix of it.
+- `tab feedback` writes as the person named in Tab's settings, and only to
+  that person's own file under `feedback/`. It exists for people; an agent
+  writes its own entries in its own file.
+
+### Output and exit codes
+
+Every command that reads has a form for people and a form for programs.
+
+- By default, output is text for a person to read.
+- With `--json`, output is JSON. A command that prints a list prints JSON
+  Lines, one object per line, so `--follow` can stream. The objects are the
+  ones the HTTP API returns.
+- The exit code is `0` on success, `1` when the command failed, and `2` when
+  it was called wrongly.
+- Errors go to standard error, and never to standard output.
+
+### Projects
+
+A project is a Git repository with a vault, registered with Tab by its path.
+
+- `tab project add` MUST refuse a directory that is not inside a Git
+  repository, and register the repository's root, not the directory named.
+- The project's vault is the first directory with a `.hmd/` folder of these:
+  the repository root, then `doc/`. If neither has one, the project is
+  registered and shown as having no vault.
+- A project's name defaults to the repository directory's name, and MUST be
+  unique among the registered projects.
+- The registered projects are kept in `projects.toml`, in Tab's directory
+  under the operating system's configuration directory (`~/.config/tab/` on
+  Linux, `~/Library/Application Support/tab/` on macOS):
+
+  ```toml
+  [[project]]
+  name = "tab"
+  path = "/Users/me/code/tab"
+  ```
+
+- The list is configuration, not derived state. Losing it loses the list of
+  projects, and nothing inside them.
+
+### The server
+
+One server serves every registered project.
+
+- `tab serve` binds `127.0.0.1:7340` by default, and `--addr` or the
+  `TAB_ADDR` environment variable changes it.
+- The API addresses a project by its name:
+  `/api/projects`, then `/api/projects/{project}/…` for everything inside
+  one.
+- `tab open` MUST find a running server through `/api/health` before
+  starting a new one, and starts it in the background when there is none.
+- The server MUST notice a project added or removed from the command line
+  without a restart.
+
+## Backwards Compatibility
+
+The binary today runs the server when started with no command. It becomes
+`tab serve`, and a bare `tab` prints the help.
+
+## Security Considerations
+
+- The server binds loopback by default. Binding another address MUST be asked
+  for explicitly, and the server prints a warning when it does, because the
+  API has no authentication.
+- `tab feedback` and `tab discussion new` write files; each writes only inside
+  the project's vault, and `tab feedback` only inside `feedback/`.
+- `tab project add` reads the directory it is given and writes nothing to it.
+
+## Deployment / Activation
+
+1. Subcommands with `clap`: `serve` replaces the bare command, then `status`.
+2. `project add`, `list` and `remove`, with `projects.toml`.
+3. `events`, with the discussion reader.
+4. `open`, once the server serves the built UI.
+5. `discussion new`, `join`, and `feedback`.
+
+## Reference Implementation
+
+- `crates/tab/src/main.rs`: the command line, with each command in a module of
+  its own under `crates/tab/src/cli/`.
+- `crates/tab/src/projects.rs`: the registry and `projects.toml`.
+- The UI built into the binary at compile time from `ui/dist`.
+
+## Test Plan
+
+Integration tests MUST include:
+
+- `tab project add` in a temporary repository with a vault in `doc/`,
+  registering the repository root and finding the vault;
+- `tab project add` outside a repository, failing with exit code `1`;
+- `tab events --json` over a fixture discussion, matching the API's events;
+- `tab feedback`, appending one well-formed entry, and refusing a name that is
+  not the person's.
+
+## Open Questions
+
+- **A bare `tab`.** Should `tab` with no command open the UI, as many
+  local tools do, rather than print the help?
+- **Running in the background.** Does `tab open` leave the server running
+  after the browser closes, and how is it stopped: `tab stop`?
+- **Installing.** Through `cargo install`, Homebrew, release binaries, or all
+  three?
+- **The desktop window.** If Tab is later packaged with Tauri, is the command
+  line the same binary?
+
+## See also
+
+- [TAB-0001](../TAB-0001/index.hmd), the stack and the local application.
+- [TAB-0002](../TAB-0002/index.hmd), the hub view and the UI the
+  server serves.
+- [TAB-0003](../TAB-0003/index.hmd), the discussions the commands read and
+  create.
+- [TAB-0004](../TAB-0004/index.hmd), the events and the HTTP API.
+
+## Changelog
+
+- 2026-11-30: drafted.

@@ -1,4 +1,4 @@
-# TAB-0001: TabHub 0.1 — the initial version, its boundaries, and its stack
+# TAB-0001: Tab 0.1 — the initial version, its boundaries, and its stack
 
 **Status**: drafted
 **Created**: 2026-11-29
@@ -7,22 +7,25 @@ not committed; this record replaces them
 
 ## Abstract
 
-TabHub is a persistent collaboration workspace in which humans and independent
-agents organise work, communicate, and develop shared knowledge. It is not an
-agent runtime and not an orchestration framework. It is one of two independent
+Tab is a local-first tool, a command-line program with a local web UI, that
+helps people coordinate several independent agents on one project: how they
+communicate, how their work is organised, and how the knowledge they produce
+is kept. It is not an agent runtime and not an orchestration framework. It is one of two independent
 domains: **Agent Relay** owns the connectivity, messaging and runtime
-coordination of agent sessions, and **TabHub** owns the human-agent
+coordination of agent sessions, and **Tab** owns the human-agent
 collaboration, the project organisation, the knowledge, and the user
 experience. A project's canonical knowledge is a HyperMarkDown vault under Git,
-usable without TabHub. Operational and collaboration state lives in a database,
+usable without Tab. Operational and collaboration state lives in a database,
 communication history in append-only storage. The core is a Rust library with
 no dependency on a particular runtime, communication provider, or storage
 backend. A thin Rust binary serves an HTTP API on a loopback address, and the UI
 is a React and TypeScript web application that talks only to that API. The
-initial version is the local application over one vault. It has no Agent Relay
+initial version is the local application over the projects a person
+registers with it, each a Git repository with a vault. It has no Agent Relay
 integration: in it, agents and people communicate through discussion files in
-the vault's `discussion/` folder, which are never committed, and TabHub reads
-them as a stream of events, with human feedback as a line of its own.
+the vault's `discussion/` folder, which are never committed, and Tab reads
+them as a stream of events, with human feedback as a line of its own. Hosting
+is not Tab's: TabHub, a separate commercial project, will host Tab.
 
 ## Motivation
 
@@ -35,7 +38,7 @@ its results are kept.
   workspace adopts the runtime's session model as its own, the collaboration
   ends with the process.
 - **Knowledge has to outlive the tool.** A project's decisions, evidence and
-  specifications must stay readable, editable and versioned without TabHub. A
+  specifications must stay readable, editable and versioned without Tab. A
   proprietary store would make the user pay for access to their own
   knowledge.
 - **Connectivity and collaboration change at different rates.** Agent
@@ -63,20 +66,20 @@ the core may depend on, and which kind of session it models.
   runtimes' work.
 - A proprietary synchronisation mechanism. File-level interoperability through
   Git comes first.
-- Hosted operation. The hosted modes are described here so that the local
-  design does not rule them out, and are built later.
+- Hosted operation. That is TabHub, a separate commercial project built on
+  Tab (see *Tab and TabHub*).
 - Agent Relay integration in the initial version.
 
 ## Specification
 
 ### Two domains
 
-TabHub and Agent Relay are independent domains, and each feature has one
+Tab and Agent Relay are independent domains, and each feature has one
 authoritative owner. Ownership states which system is the authority for a
 feature. It does not claim that Agent Relay implements every capability listed
 here today.
 
-| Feature | Agent Relay | TabHub |
+| Feature | Agent Relay | Tab |
 | --- | --- | --- |
 | Agent registration and connectivity | owns | consumes |
 | Runtime adapters (Claude, Codex, and others) | owns | consumes |
@@ -98,11 +101,11 @@ here today.
 | Knowledge validation | — | through HQL |
 | Git integration | — | owns |
 | The local application | external component | owns |
-| Commercial hosting | infrastructure dependency | owns |
+| Commercial hosting | infrastructure dependency | — (TabHub, a separate project) |
 
-- TabHub MUST be usable without Agent Relay running. A local vault alone is a
+- Tab MUST be usable without Agent Relay running. A local vault alone is a
   complete project.
-- TabHub MUST NOT expose Agent Relay's session model as its own, because the
+- Tab MUST NOT expose Agent Relay's session model as its own, because the
   two kinds of session have different owners and lifetimes (see *Two kinds of
   session*).
 
@@ -111,11 +114,11 @@ component, and the remaining boundaries can share one repository.
 
 ### Layers
 
-TabHub is built in layers, and each depends only on the one below it.
+Tab is built in layers, and each depends only on the one below it.
 
 ```text
-TabHub UI                  desktop · browser · hosted
-TabHub Core                projects, teams, members, sessions, channels,
+Tab UI                  desktop · browser · hosted
+Tab Core                projects, teams, members, sessions, channels,
                            tasks, discussions, artifacts, permissions
   ├─ Knowledge interface   HyperMarkDown · HQL · Git · memory
   │    └─ local vault, or a hosted vault
@@ -145,7 +148,7 @@ entities.
 
 | | Runtime session | Collaboration session |
 | --- | --- | --- |
-| Owner | Agent Relay, or the runtime | TabHub |
+| Owner | Agent Relay, or the runtime | Tab |
 | Purpose | Execute an agent | Collaborate on a subject |
 | Example | A Claude Code process | An architecture review |
 | Participants | Usually one agent | Several agents and humans |
@@ -201,7 +204,7 @@ do not need the rest of this record.
 
 ### Four kinds of persistence
 
-TabHub keeps four kinds of state, and they are stored differently.
+Tab keeps four kinds of state, and they are stored differently.
 
 | Kind | Examples | Storage |
 | --- | --- | --- |
@@ -215,7 +218,7 @@ TabHub keeps four kinds of state, and they are stored differently.
   moves from the first to the second except through a reviewed change (see
   *The memory agent*).
 - In the initial version the communication history is the discussion folder:
-  append-only files in the vault, never committed. The events TabHub reads
+  append-only files in the vault, never committed. The events Tab reads
   from them are derived, and can be rebuilt from the files at any time.
 - Which collaboration entities are themselves cards rather than database
   records is open (see *Open Questions*).
@@ -223,7 +226,7 @@ TabHub keeps four kinds of state, and they are stored differently.
 ### The project vault
 
 A project's knowledge is a HyperMarkDown vault under Git, and it MUST remain
-usable without TabHub.
+usable without Tab.
 
 ```text
 my-project/
@@ -244,13 +247,13 @@ my-project/
 └── .git/
 ```
 
-TabHub is a graphical environment over this workspace. Each capability is
-carried by a standard part, not by TabHub:
+Tab is a graphical environment over this workspace. Each capability is
+carried by a standard part, not by Tab:
 
 | Capability | Carried by |
 | --- | --- |
 | Canonical knowledge | HyperMarkDown files |
-| Card editing | The TabHub editor |
+| Card editing | The Tab editor |
 | Templates | HyperMarkDown templates (`.hmt`) |
 | Validation and knowledge reports | HQL |
 | Semantic indexing | The vault's `.hmd/` |
@@ -265,7 +268,7 @@ imports and exports compatible Markdown, and other knowledge bases connect
 through HQL connectors or import and export.
 
 The layout above is the intended shape of a project, and the folders below
-`knowledge/` are a suggestion. Which of them TabHub requires is decided with
+`knowledge/` are a suggestion. Which of them Tab requires is decided with
 the collaboration entities.
 
 ### The memory agent
@@ -293,25 +296,38 @@ specifically, it:
 
 The memory agent is not part of the initial version.
 
-### Operating modes
+### Tab and TabHub
 
-TabHub has three operating modes, and local persistence is never restricted
-to sell a hosted one. Users pay for hosted infrastructure and managed
-services, not for access to their own knowledge.
+Tab and TabHub are two projects. Tab is the local-first tool this repository
+builds. TabHub is a separate commercial project that will host Tab, and does
+not exist yet.
 
-| Mode | Terms | What it offers |
+| | Tab | TabHub |
 | --- | --- | --- |
-| TabHub Local | Free and open source | A local vault and Git repository, local agents, unlimited local persistence, the full collaboration UI |
-| TabHub Scratch | Free, hosted | Projects that last 24 to 48 hours, temporary collaboration with remote participants, knowledge export, limited resources |
-| TabHub Cloud | Subscription | Persistent hosted projects, managed Git repositories, private vaults, teams and organisations, backups and recovery, managed memory agents, remote collaboration, audit and administration |
+| What it is | A command-line program and a local web UI for coordinating agents on one project | A commercial hosted service built on Tab |
+| Where it runs | On the person's own machine, or on servers they run themselves | Hosted by TabHub |
+| What it offers | A local vault and Git repository, local agents, unlimited local persistence, the full UI | Temporary hosted projects with remote participants, then persistent hosted projects, managed repositories, teams and organisations, backups, managed memory agents, audit and administration |
+| Terms | The Business Source License 1.1: self-hosted use is allowed, commercial use included, and each version becomes MIT one year after it is published | Commercial |
 
-Only TabHub Local is in scope for the initial version.
+- Tab MUST be complete without TabHub. Nothing in Tab may depend on a hosted
+  service, and local persistence is never restricted to sell a hosted one.
+  People pay TabHub for hosted infrastructure and managed services, not for
+  access to their own knowledge.
+- Tab MAY be designed so that TabHub can host it: the API is the one boundary
+  the UI crosses, and the storage interface admits a server database.
+- Offering Tab to third parties as a hosted or managed service is not allowed
+  under Tab's license until a version's change date, one year after its
+  release. That is the market TabHub serves.
 
 ### The initial version
 
-The initial version, 0.1, is TabHub Local for one person over one vault.
+The initial version, 0.1, is Tab for one person on one machine, over the
+projects they register with it.
 
-- It MUST open a local vault: a directory with a `.hmd/` folder.
+- It MUST keep a list of registered projects, each a Git repository with a
+  vault, and open on a hub view of all of them.
+- It MUST open a project's vault: the directory with a `.hmd/` folder at the
+  repository's root or in its `doc/`.
 - It MUST list the vault's cards, and show a card with its references
   resolved.
 - It MUST let a person edit a card and save it back to the file, leaving the
@@ -333,20 +349,20 @@ Activation*).
 
 ### The stack
 
-TabHub is a Rust core and server with a web UI in React and TypeScript. The
+Tab is a Rust core and server with a web UI in React and TypeScript. The
 conventions for writing code are in the stack card; this section records why.
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Domain model | Rust library `tab-core` | One typed model shared by the server, a packaged desktop build, and the hosted service. HyperMarkDown's resolver and HQL are Rust crates, so the core calls them in process |
-| Local application | Rust binary `tab`, `axum` on `tokio` | A small, well-supported async HTTP stack. The binary stays thin so the logic stays testable |
-| API | HTTP and JSON on a loopback address | The one boundary the UI crosses. The same API serves the local, packaged and hosted modes |
-| UI | React and TypeScript, built with Vite | A shared web frontend for every mode |
+| Domain model | Rust library `tab-core` | One typed model shared by the server, a packaged desktop build, and later TabHub. HyperMarkDown's resolver and HQL are Rust crates, so the core calls them in process |
+| Local application | Rust binary `tab`: a command-line program that also runs the server, `clap`, and `axum` on `tokio` | One program to install. A small, well-supported async HTTP stack, and the logic stays in libraries so it stays testable |
+| API | HTTP and JSON on a loopback address | The one boundary the UI crosses. The same API serves the local and packaged application, and TabHub |
+| UI | React and TypeScript, built with Vite | One web frontend for the local, the packaged, and the hosted application |
 | Desktop packaging | Optionally Tauri, later | Tauri wraps the same web UI around a Rust process, so packaging adds no second frontend |
-| Operational and collaboration state | SQLite locally, PostgreSQL hosted | An embedded file locally and a managed server when hosted, behind one storage interface |
-| Canonical knowledge | HyperMarkDown cards under Git | Readable, diffable, and usable without TabHub |
-| Reference resolution | The `hypermarkdown` crate | TabHub never implements the format's rules itself, so it cannot drift from them |
-| Validation, queries, reports | HQL | Deterministic work over the vault, the same in TabHub and on the command line |
+| Operational and collaboration state | SQLite locally, PostgreSQL when hosted | An embedded file locally and a managed server when TabHub hosts Tab, behind one storage interface |
+| Canonical knowledge | HyperMarkDown cards under Git | Readable, diffable, and usable without Tab |
+| Reference resolution | The `hypermarkdown` crate | Tab never implements the format's rules itself, so it cannot drift from them |
+| Validation, queries, reports | HQL | Deterministic work over the vault, the same in Tab and on the command line |
 | Agent communication | Agent Relay | An external component behind the communication interface |
 
 - The UI MUST reach the system only through the HTTP API.
@@ -373,7 +389,7 @@ core must not have, such as a storage backend or the Agent Relay client.
 ## Backwards Compatibility
 
 This is the first version. Nothing exists that it could break. The vault
-format is HyperMarkDown's, so a vault TabHub writes MUST stay readable by every
+format is HyperMarkDown's, so a vault Tab writes MUST stay readable by every
 HyperMarkDown tool.
 
 ## Security Considerations
@@ -392,7 +408,7 @@ HyperMarkDown tool.
 
 The work is sequenced in phases, each usable before the next begins:
 
-1. The local TabHub application over a HyperMarkDown vault, with its
+1. The local Tab application over a HyperMarkDown vault, with its
    discussions and their events. This is the initial version this record
    specifies.
 2. Projects, members, roles and channels.
@@ -401,8 +417,8 @@ The work is sequenced in phases, each usable before the next begins:
    actually provides, then its integration as the second provider of the
    communication interface, and the visualisation of runtimes.
 5. The memory agent, and automation of the knowledge lifecycle.
-6. Temporary hosted collaboration: TabHub Scratch.
-7. Persistent commercial hosting: TabHub Cloud.
+Hosting, temporary and then persistent, is TabHub's, and is planned in that
+project rather than here.
 
 The first version does not depend on Agent Relay. The proof of concept can
 start at any time, and only its integration waits for the phases before it.
@@ -439,10 +455,9 @@ cargo test
 
 These MUST be answered before this record moves from drafted to accepted.
 
-- **The name.** Is the product *TabHub* and the repository and binary `tab`, or
-  is the product called *Tab* as well?
-- **The licence.** The code is MIT. Does that hold once TabHub Cloud exists, or
-  does the hosted service sit in another repository under another licence?
+- **Contributions.** Outside contributions need a contributor license
+  agreement, so the licensor can use them in TabHub. Which agreement, and how
+  is it collected on pull requests?
 - **Collaboration persistence.** Which collaboration entities are HyperMarkDown
   cards, and which are database records?
 - **Communication durability.** Who owns the persistent message history, if the
@@ -474,6 +489,8 @@ These MUST be answered before this record moves from drafted to accepted.
 - [TAB-0005](../TAB-0005/index.hmd), agents and AI: how AI takes part.
 - [TAB-0006](../TAB-0006/index.hmd), Agent Relay: the later provider of the
   communication interface.
+- [TAB-0007](../TAB-0007/index.hmd), the `tab` command line: the server, the
+  projects, and the discussions.
 - [[wiki/architecture|architecture]], the one-page overview.
 - [[glossary]], the domain vocabulary as a card.
 - [[stack]], the conventions for writing code.
@@ -484,3 +501,8 @@ These MUST be answered before this record moves from drafted to accepted.
 - 2026-11-29: drafted from the first architecture notes.
 - 2026-11-29: the initial version communicates through discussion files, and
   Agent Relay moves to a later phase.
+- 2026-11-30: the product is Tab, and TabHub is a separate commercial project
+  that will host it. The operating modes give way to *Tab and TabHub*, and the
+  licence is the Business Source License 1.1, MIT after one year.
+- 2026-11-30: the initial version serves every project a person registers,
+  and opens on a hub view of them.

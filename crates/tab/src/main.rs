@@ -1,4 +1,4 @@
-//! `tab` — the TabHub local application.
+//! `tab` — the Tab local application.
 //!
 //! A thin binary: it binds the HTTP API on a loopback address. The web UI in
 //! `ui/` talks to it under `/api`.
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 const DEFAULT_ADDR: &str = "127.0.0.1:7340";
 
 async fn health() -> Json<Value> {
-    Json(json!({ "name": "tabhub", "version": tab_core::VERSION }))
+    Json(json!({ "name": "tab", "version": tab_core::VERSION }))
 }
 
 fn app() -> Router {

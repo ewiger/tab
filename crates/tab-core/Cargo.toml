@@ -1,6 +1,6 @@
 [package]
 name = "tab-core"
-description = "TabHub's domain model, independent of any agent runtime, communication provider, or storage backend"
+description = "Tab's domain model, independent of any agent runtime, communication provider, or storage backend"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

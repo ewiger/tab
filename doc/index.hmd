@@ -1,14 +1,14 @@
-# TabHub knowledge base
+# Tab knowledge base
 
-This folder is TabHub's knowledge base, and it is a HyperMarkDown vault: every
+This folder is Tab's knowledge base, and it is a HyperMarkDown vault: every
 document is a card, cards link to each other with `[[references]]`, and HQL
-reads them as data. TabHub's own projects are meant to work the same way, so
+reads them as data. Tab's own projects are meant to work the same way, so
 the repository keeps its knowledge in the form it asks its users to keep
 theirs.
 
 ## Where to start
 
-- [TAB-0001](proposals/TAB-0001/index.hmd) states what TabHub is, where its
+- [TAB-0001](proposals/TAB-0001/index.hmd) states what Tab is, where its
   boundaries lie, what the initial version does, and the stack it is built on.
 - [The architecture](wiki/architecture.hmd) shows how the records fit, on one page.
 - [The glossary](wiki/glossary.hmd) names the domain's entities.

@@ -1,6 +1,6 @@
 # Stack
 
-TabHub is built on this stack. Read it before adding a dependency, picking a
+Tab is built on this stack. Read it before adding a dependency, picking a
 tool, or writing code. It is the contract contributors and agents follow, so
 keep it current when the stack changes. The reasons for the stack are in
 [TAB-0001](proposals/TAB-0001/index.hmd), under *The stack*.
@@ -31,6 +31,7 @@ keep it current when the stack changes. The reasons for the stack are in
 - The binary is thin. Logic only `main` can reach is logic that cannot be
   tested.
 - Add a dependency with `cargo add`. `Cargo.lock` is committed.
+- The command line is parsed with `clap`, using its derive API.
 - The HTTP layer is `axum` on `tokio`, with `serde_json` for bodies.
 
 ## TypeScript and React
@@ -43,12 +44,12 @@ keep it current when the stack changes. The reasons for the stack are in
 - npm is the package manager, and `package-lock.json` is committed. CI
   installs with `npm ci`.
 - The UI reaches the system only through the HTTP API. It never reads the
-  vault or a database directly, so the same UI serves the local, the
-  packaged, and the hosted application.
+  vault or a database directly, so the same UI serves the local and the
+  packaged application, and TabHub when it hosts Tab.
 
 ## HyperMarkDown and HQL
 
-- TabHub resolves card references through the `hypermarkdown` crate and never
+- Tab resolves card references through the `hypermarkdown` crate and never
   implements resolution itself. Two implementations of the format's rules
   would drift.
 - Validation, queries and reports over a vault go through HQL.

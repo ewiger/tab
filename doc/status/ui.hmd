@@ -19,7 +19,7 @@ Beside this file: the Rust crates in [`core.hmd`](core.hmd).
 its health and says whether it is reachable. In development, Vite forwards
 `/api` to `tab`.
 
-The shell, the menu and the screens of the initial version are specified, with
+The hub view, the project shell and its screens are specified, with
 wireframes, and nothing of them is built. The next step is a clickable
 prototype of the shell on fixture data, built from the components the product
 will use, to settle the design before the API behind it exists.
@@ -28,7 +28,8 @@ will use, to settle the design before the API behind it exists.
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
-| todo | **The shell on fixtures.** The top bar, the main menu with every section, the user menu and the context panel, over a client interface with a fixture implementation | The prototype; later sections marked as later | [[tab-0002#the-shell]], [[tab-0002#the-main-menu]], [[tab-0002#the-user-menu]], [[tab-0002#prototyping]] |
+| todo | **The hub view on fixtures.** Every project with its waiting count and its latest session, the all-inboxes strip, and adding and removing a project | The first screen | [[tab-0002#the-hub-view]], [[tab-0002#two-levels]] |
+| todo | **The project shell on fixtures.** The top bar with the way back and the project switcher, the project menu with every section, the user menu and the context panel, over a client interface with a fixture implementation | The prototype; later sections marked as later | [[tab-0002#the-project-view]], [[tab-0002#the-project-menu]], [[tab-0002#the-user-menu]], [[tab-0002#prototyping]] |
 | todo | **Sessions and the composer on fixtures.** The session list, the conversation with the human line set apart, the summary, plan and roster, and writing feedback | The screen the design is argued on | [[tab-0002#sessions]] |
 | todo | **The inbox on fixtures.** What is addressed to the person and unanswered, and the summaries' waiting lists | — | [[tab-0002#inbox]] |
 | backlog | **Knowledge and Activity on fixtures.** The vault tree, a card with its backlinks, the editor; the two-line timeline | — | [[tab-0002#knowledge]], [[tab-0002#activity]] |
@@ -66,6 +67,8 @@ None.
 
 ## Changelog
 
+- 2026-11-30: the hub view, and the project shell in place of the
+  single-vault shell.
 - 2026-11-30: the shell, the screens, the prototype and the join prompt, from
   the UI shell record; the blocked design row is gone.
 - 2026-11-29: created with the walking skeleton.

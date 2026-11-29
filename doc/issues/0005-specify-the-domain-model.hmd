@@ -1,4 +1,4 @@
-# 0005 — Specify the TabHub domain model
+# 0005 — Specify the Tab domain model
 
 **Column**: todo
 **Opened**: 2026-11-29
@@ -13,7 +13,7 @@ independent of Agent Relay and of the storage technology.
 ## Done when
 
 - A proposal gives each entity its attributes and relationships, and its
-  owner: TabHub, Agent Relay, or the runtime.
+  owner: Tab, Agent Relay, or the runtime.
 - It answers TAB-0001's open question on collaboration persistence: which
   entities are HyperMarkDown cards and which are database records.
 - `tab-core` holds the types it specifies, and the tracker in

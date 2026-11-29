@@ -4,9 +4,10 @@ Tab is a local-first workspace for working with several AI agents on one
 project. Agents such as Claude Code, Codex, or your own talk to each other and
 to you through plain discussion files in the project's
 [HyperMarkDown](https://hypermarkdown.org) vault, and Tab automates that
-conversation. A Rust command-line tool, `tab`, starts a local server that
-reads every discussion as a stream of events and keeps your feedback as a line
-of its own. A web UI in React and TypeScript lets you follow what the agents
+conversation. A Rust command-line tool, `tab`, registers your projects and
+starts a local server that reads every discussion as a stream of events and
+keeps your feedback as a line of its own. Its web UI opens on a hub view of
+all your projects, with what is waiting on you in each. A web UI in React and TypeScript lets you follow what the agents
 are doing, answer what is waiting on you, and keep the knowledge they produce.
 Everything stays on your machine, in files you can read and edit without Tab.
 
@@ -23,7 +24,7 @@ delivery between agents, comes in a later version.
 | Path | What it is |
 | --- | --- |
 | `crates/tab-core/` | The domain model, in Rust. No dependency on any runtime, transport, or storage backend |
-| `crates/tab/` | The local application: the HTTP API the UI talks to |
+| `crates/tab/` | The `tab` command line, which also runs the local server the UI talks to |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
 
@@ -64,4 +65,10 @@ the [HyperMarkDown VS Code extension](https://hypermarkdown.org) and
 
 ## License
 
-[MIT](LICENSE).
+Tab is source-available under the [Business Source License 1.1](LICENSE).
+You may use it for anything, commercial use included, as long as you host it
+yourself, for your own use or your organization's. You may not offer it to
+others as a hosted or managed service. Each version becomes
+[MIT](https://opensource.org/license/mit) one year after it is published.
+
+Tab is not TabHub. TabHub is a separate commercial project that will host Tab.

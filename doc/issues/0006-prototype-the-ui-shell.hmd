@@ -6,22 +6,25 @@
 
 ## What
 
-The design of TabHub is to be settled on screen. TAB-0002 specifies the shell,
+The design of Tab is to be settled on screen. TAB-0002 specifies the shell,
 the main menu, the user menu and the screens of the initial version, and its
 wireframes show what sits where. Nothing of it can be clicked yet.
 
 A clickable prototype in `ui/`, on fixture data, built from the components
 the product will use:
 
-- the shell: the top bar, the main menu with every section (the later ones
-  marked), the user menu, and the context panel;
+- the hub view: every project, its waiting count, the all-inboxes
+  strip;
+- the project shell: the top bar with the way back and the project switcher,
+  the project menu with every section (the later ones marked), the user menu,
+  and the context panel;
 - Sessions: the list, a conversation with the human line set apart, the
   summary, the plan, the roster, and the composer;
 - the inbox;
 - Knowledge and Activity, roughly.
 
-The fixtures are one discussion with three agents and one person, and a vault
-of a few linked cards. The screens read them through the client interface
+The fixtures are three projects; in one of them, a discussion with three
+agents and one person, and a vault of a few linked cards. The screens read them through the client interface
 that the HTTP API will implement.
 
 ## Done when

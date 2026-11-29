@@ -93,7 +93,7 @@ range(0, depth)
 | backlog                                          | todo                                        | doing                                            | done |
 | ------------------------------------------------ | ------------------------------------------- | ------------------------------------------------ | ---- |
 | 0004 Find out what Agent Relay actually provides | 0006 Prototype the UI shell on fixture data | 0001 Publish the repository and its first commit |      |
-|                                                  | 0005 Specify the TabHub domain model        |                                                  |      |
+|                                                  | 0005 Specify the Tab domain model           |                                                  |      |
 |                                                  | 0003 CI: build, test, and lint the vault    |                                                  |      |
 |                                                  | 0002 The Agent Relay and UI notes are empty |                                                  |      |
 <!-- /hql:output -->

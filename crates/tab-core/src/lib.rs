@@ -1,4 +1,4 @@
-//! TabHub's domain model.
+//! Tab's domain model.
 //!
 //! The core has no dependency on a particular agent runtime, communication
 //! provider, or knowledge storage backend. Those sit behind the knowledge and
@@ -25,11 +25,11 @@ pub enum MemberKind {
 pub struct MemberId(String);
 
 /// A running instance of an agent. Agent Relay or the runtime owns it, and
-/// TabHub only displays it.
+/// Tab only displays it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RuntimeSessionId(String);
 
-/// A context for collaborative work on one subject, owned by TabHub. It can
+/// A context for collaborative work on one subject, owned by Tab. It can
 /// outlive every runtime session that took part in it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CollaborationSessionId(String);

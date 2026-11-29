@@ -1,10 +1,11 @@
-# TAB-0002: The UI shell — the menu, the user menu, and the screens
+# TAB-0002: The UI shell — the hub view, the project view, and the menus
 
 **Status**: drafted
 **Created**: 2026-11-30
 **Source**: the navigation sketched in the first architecture notes (projects,
-sessions, boards, discussions, teams, agents, knowledge), and the initial
-version's scope
+sessions, boards, discussions, teams, agents, knowledge), the initial
+version's scope, and the decision that Tab opens on a hub view of every
+project
 
 ## Companion notes
 
@@ -13,39 +14,49 @@ version's scope
 
 ## Abstract
 
-The TabHub UI is one shell around every screen: a **top bar** with the open
-project, search, and the **user menu**; a **main menu** down the left side; a
-**main area**; and an optional **context panel** on the right. The main menu has
-one level, in a fixed order: **Inbox**, **Sessions**, **Knowledge**, and
-**Activity** in the initial version, then **Boards**, **Discussions**,
-**Agents**, **Teams** and **Projects** as later phases build them. A
-collaboration session (a discussion folder) opens as a conversation: the
-merged stream of agent entries, the human feedback line set apart from it, the
-summary and the plan beside it, and a composer that writes the person's
-feedback. The design is worked out first as a clickable prototype on fixture
-data, built in `ui/` from the components the product will use.
+Tab's UI has two levels. It opens on the **hub view**, much like GitHub's
+dashboard: every project
+the person has registered with Tab, each with what is happening in it and what
+is waiting on the person. Opening a project shows the **project view**: one
+shell with a **top bar** (the way back to the hub view, the project switcher,
+search, and the **user menu**), a one-level **project menu** down the left
+side, a **main area**, and an optional **context panel** on the right. The
+project menu holds **Inbox**, **Sessions**, **Knowledge** and **Activity** in
+the initial version, then **Boards**, **Discussions**, **Agents** and
+**Team** as later phases build them. A collaboration session (a discussion
+folder) opens as a conversation: the merged stream of agent entries, the human
+feedback line set apart from it, the summary and the plan beside it, and a
+composer that writes the person's feedback. The same shell is what TabHub
+shows once a person has registered and signed in. Tab itself has no sign-in.
+The design is worked out first as a clickable prototype on fixture data, built
+in `ui/` from the components the product will use.
 
 ## Motivation
 
-The design of TabHub is easiest to argue about on a screen. Writing the
+The design of Tab is easiest to argue about on a screen. Writing the
 protocol, the events and the API first and then fitting a UI to them risks a UI
 that shows what is easy to compute rather than what a person needs.
 
-- **A person's day has three questions.** What is waiting on me? What are the
-  agents doing? What does the project know? The menu answers them in that
-  order: Inbox, Sessions and Activity, Knowledge.
-- **The menu must hold the whole product.** The later phases add five
-  sections. Fixing their place now means the shell does not change when they
-  arrive.
+- **A person works on several projects.** Agents run in more than one
+  repository at a time. The hub view is where a person moves between them,
+  the way GitHub's dashboard and repository list are. The first question on opening Tab is where something
+  is happening and where a decision is waiting, across all of them.
+- **Inside a project a person's day has three questions.** What is waiting on
+  me? What are the agents doing? What does the project know? The project menu
+  answers them in that order: Inbox, Sessions and Activity, Knowledge.
+- **The shell must hold the whole product.** The later phases add sections,
+  and TabHub adds accounts. Fixing their place now means the shell does not
+  change when they arrive.
 - **A prototype is the cheapest place to be wrong.** Fixture data in the real
   components costs little, and turns into the product when the API behind it
   is real.
 
 ## Goals
 
-- A shell whose layout and menu stay the same from the first version to the
-  hosted one.
-- A person sees what is waiting on them within one click of opening TabHub.
+- A person sees every project, and what is waiting on them in each, on the
+  first screen.
+- A shell whose layout and menus stay the same from the first version of Tab
+  to TabHub.
 - Human feedback is never visually confused with an agent's entry.
 
 ## Non-goals
@@ -53,16 +64,48 @@ that shows what is easy to compute rather than what a person needs.
 - Visual design: colours, typography and branding. The prototype settles them.
 - Mobile layouts. The shell is designed for a desktop browser window and a
   packaged desktop window.
+- Sign-in and registration, which are TabHub's.
+- The back office for TabHub's administrators, which is a separate interface
+  and is designed separately.
 
 ## Specification
 
-### The shell
+### Two levels
 
-Every screen sits in the same four regions.
+The UI has a hub view of every project, and a view of one project.
+
+- Tab MUST open on the hub view, unless it was started for one
+  project, such as by `tab open` inside a project's repository, in which case
+  it opens on that project's view.
+- Every project view MUST offer a way back to the hub view in the top bar,
+  and a project switcher that opens another project without going back.
+- There is no third level. A section of the project menu is a destination,
+  never a folder of further menus.
+
+### The hub view
+
+The hub view lists every project registered with Tab.
+
+- Each project MUST show its name, its path, the number of items waiting on
+  the person, the sessions with entries in the last day, and the time of its
+  last entry.
+- Projects with items waiting on the person come first, then the rest by the
+  time of their last entry.
+- The hub view MUST offer **Add project**, which registers a repository by its
+  path, and each project offers **Remove**, which forgets it without touching
+  its files.
+- A project whose path no longer exists, or that has no vault, is shown with
+  the reason and is not opened.
+- Above the projects, an **all inboxes** strip shows the waiting items of every
+  project at once, each labelled with its project.
+
+### The project view
+
+Every screen of a project sits in the same four regions.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ ▣ TabHub   [ project: tab ▾ ]      [ search cards, sessions, events ]  ◉ │  top bar
+│ ▣ Tab  ‹ Hub        [ tab ▾ ]      [ search cards, sessions, events ]  ◉ │  top bar
 ├────────────┬───────────────────────────────────────────┬─────────────────┤
 │ Inbox    3 │                                           │                 │
 │ Sessions   │                                           │                 │
@@ -73,34 +116,31 @@ Every screen sits in the same four regions.
 │ Boards     │                                           │                 │
 │ ...        │                                           │                 │
 └────────────┴───────────────────────────────────────────┴─────────────────┘
-   main menu
+  project menu
 ```
 
-- The **top bar** MUST show the open project, a search field, and the user
-  menu. In the initial version the project is the open vault.
-- The **main menu** MUST be one level deep: a section is a destination, never
-  a folder of further menus.
+- The **top bar** MUST show the way back to the hub view, the project
+  switcher with the open project's name, a search field, and the user menu.
 - The **context panel** shows what belongs beside the main area: the roster of
   a session, the backlinks of a card, the details of an event. It can be
   closed, and the main area takes its width.
-- The shell MUST NOT change layout between screens. Only the main area and the
-  context panel change.
+- The shell MUST NOT change layout between the screens of a project. Only the
+  main area and the context panel change.
 
-### The main menu
+### The project menu
 
 The sections come in a fixed order, and each says when it arrives.
 
 | Section | Shows | Arrives |
 | --- | --- | --- |
 | **Inbox** | Agent entries addressed to the person and not yet answered, and the orchestrators' lists of what is waiting on the person | initial version |
-| **Sessions** | The collaboration sessions: today the discussion folders, newest first, each opening as a conversation | initial version |
-| **Knowledge** | The vault: a tree of cards, a card with its references resolved, the editor, and the Git state | initial version |
-| **Activity** | Every event across all sessions, as a timeline with the agent line and the human line side by side | initial version |
-| **Boards** | Task boards, starting with the vault's `kanban.yaml` boards | projects phase |
+| **Sessions** | The project's collaboration sessions: today its discussion folders, newest first, each opening as a conversation | initial version |
+| **Knowledge** | The project's vault: a tree of cards, a card with its references resolved, the editor, and the Git state | initial version |
+| **Activity** | Every event across the project's sessions, as a timeline with the agent line and the human line side by side | initial version |
+| **Boards** | Task boards, starting with the vault's `kanban.yaml` boards | boards phase |
 | **Discussions** | Persistent forum-style threads, distinct from working sessions | boards phase |
-| **Agents** | Every agent that has taken part: its name, its roles, the sessions it was in, the runtimes it ran through | Agent Relay phase |
-| **Teams** | Teams, members and roles | projects phase |
-| **Projects** | Every project the person can open | projects phase |
+| **Agents** | Every agent that has taken part in the project: its name, its roles, the sessions it was in, the runtimes it ran through | Agent Relay phase |
+| **Team** | The project's members and their roles | members phase |
 
 - A section that is not built MUST NOT appear in a release. The prototype MAY
   show every section, marked as later, so the whole menu can be judged.
@@ -111,32 +151,30 @@ The sections come in a fixed order, and each says when it arrives.
 
 ### The user menu
 
-The user menu opens from the person's avatar at the right of the top bar.
+The user menu opens from the person's avatar at the right of the top bar, on
+the hub view and in every project.
 
 ```text
               ┌──────────────────────────────┐
-              │ Yy                           │
-              │ writes feedback as  yy       │
+              │ Jo                           │
+              │ writes feedback as  jo       │
               ├──────────────────────────────┤
-              │ Open vault…                  │
-              │ Recent vaults              ▸ │
-              ├──────────────────────────────┤
+              │ Projects                     │
               │ Settings                     │
               │ Keyboard shortcuts           │
               ├──────────────────────────────┤
-              │ About TabHub · 0.1.0 · ● up  │
+              │ About Tab · 0.1.0 · ● up     │
               └──────────────────────────────┘
 ```
 
 - It MUST show the name the person writes feedback as, since that name is the
   file under `feedback/` and the name agents address.
-- **Open vault…** and **Recent vaults** change the open project. In the
-  hosted modes they become the project switcher's job, and leave this menu.
-- **Settings** holds the person's name, the theme, the time zone entries are
-  written in, and which vaults are remembered.
+- **Projects** returns to the hub view.
+- **Settings** holds the person's name, the theme, and the time zone entries
+  are written in.
 - **About** shows the version and whether the local server is reachable.
-- Signing out, organisations, and billing join the menu with the hosted
-  modes.
+- Under TabHub the menu also holds the account, organisations, and signing
+  out. Tab has none of them.
 
 ### Sessions
 
@@ -163,7 +201,8 @@ A session opens as a conversation, with the shared state beside it.
 
 ### Inbox
 
-The inbox is a list of what is waiting on the person, across sessions.
+The inbox is a list of what is waiting on the person, across the project's
+sessions.
 
 - Each item MUST show the session, the author, the time, the subject and the
   first lines of the body, and open the entry in its session.
@@ -174,7 +213,7 @@ The inbox is a list of what is waiting on the person, across sessions.
 
 ### Knowledge
 
-The knowledge screen is the vault.
+The knowledge screen is the project's vault.
 
 - The main area shows a card rendered, with its references as links. An
   **Edit** switch turns it into a source editor, and saving writes the file.
@@ -185,7 +224,7 @@ The knowledge screen is the vault.
 
 ### Activity
 
-Activity is the timeline of every session at once.
+Activity is the timeline of every session in the project at once.
 
 - Two columns: the agent line on the left and the human line on the right,
   on one time axis, so a decision sits beside the work it answered.
@@ -202,9 +241,10 @@ built.
   use, so that it becomes the product rather than being thrown away.
 - It MUST read fixture data through the same client interface as the real API,
   so replacing the fixtures with the server changes no component.
-- The fixtures MUST include a session with at least three agents and one
-  person, entries addressed to the person, feedback of every kind, and a vault
-  of a few cards with links between them.
+- The fixtures MUST include three projects, one of them with nothing waiting;
+  in one project, a session with at least three agents and one person, entries
+  addressed to the person, and feedback of every kind; and a vault of a few
+  cards with links between them.
 - Running the UI with fixtures needs no server.
 
 ## Backwards Compatibility
@@ -214,13 +254,15 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 ## Security Considerations
 
 - Entries and cards are rendered from untrusted text, with raw HTML disabled.
-  A link in an entry opens outside TabHub only after the person chooses it.
+  A link in an entry opens outside Tab only after the person chooses it.
 - The composer and the editor write files only through the API, which checks
   every path.
+- **Add project** registers a path the person names. It reads that directory
+  and writes nothing to it.
 
 ## Deployment / Activation
 
-1. The shell and the menu, with every section, on fixture data.
+1. The hub view and the project shell, with every section, on fixture data.
 2. Sessions, the composer and the inbox, on fixture data, until the design is
    agreed.
 3. Knowledge and Activity on fixture data.
@@ -229,18 +271,20 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 
 ## Reference Implementation
 
-- `ui/src/shell/`: the top bar, the main menu, the user menu, the context
+- `ui/src/shell/`: the top bar, the project menu, the user menu, the context
   panel.
-- `ui/src/screens/`: Inbox, Sessions, Knowledge, Activity.
+- `ui/src/screens/`: the hub view, Inbox, Sessions, Knowledge,
+  Activity.
 - `ui/src/api/`: the client interface, with a fixture implementation and an
   HTTP one.
-- `ui/src/fixtures/`: the fixture discussion and vault.
+- `ui/src/fixtures/`: the fixture projects, discussion and vault.
 
 ## Test Plan
 
 - `npm run build` type-checks every screen against the client interface.
 - Component tests MUST cover the separation of human and agent entries, the
-  inbox count, and that replying sets `To` and `Re`.
+  inbox count on the hub view and in the menu, and that replying sets `To` and
+  `Re`.
 
 ## Open Questions
 
@@ -251,7 +295,7 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 - **A session's tabs.** Are the summary and the plan tabs beside the
   conversation, or always visible in the context panel?
 - **Search.** Is the search in the top bar one search over cards, sessions and
-  events, or one per section?
+  events, or one per section? Does it search one project or all of them?
 - **The prototype's form.** Does the prototype live only in `ui/`, or is a
   throwaway visual sketch made first to choose between layouts?
 
@@ -260,7 +304,12 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 - [TAB-0001](../TAB-0001/index.hmd), the initial version's scope.
 - [TAB-0003](../TAB-0003/index.hmd), the discussions a session shows.
 - [TAB-0004](../TAB-0004/index.hmd), the events, the lines, and the inbox.
+- [TAB-0007](../TAB-0007/index.hmd), the `tab` command, which registers
+  projects and starts the server the UI talks to.
 
 ## Changelog
 
 - 2026-11-30: drafted.
+- 2026-11-30: Tab opens on a hub view of every project, and the menu becomes
+  the project menu. Projects moves from a later section to the first screen,
+  and the same shell is what TabHub shows after sign-in.
