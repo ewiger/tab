@@ -16,11 +16,14 @@ Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
 
-**A walking skeleton, with nothing usable yet.** `tab-core` holds the three
-identities that keep a member apart from the runtime session that executes it
-and from the collaboration session it works in. `tab` starts a server on
-`127.0.0.1:7340` that answers one request, the health check the UI uses to
-find it.
+**The command line and the project registry work; nothing reads a project
+yet.** `tab` is a `clap` program: `tab serve` runs the server on
+`127.0.0.1:7340`, `tab status` says whether one is running, and
+`tab project add`, `list` and `remove` keep the registry in `projects.toml`.
+The server answers `/api/health` and `/api/projects`, re-reading the registry
+on every request, and refuses a foreign `Host` and any other `Origin`.
+`tab-core` holds the identities that keep a member apart from its runtime
+session and its collaboration session.
 
 The initial version, Tab over one vault, comes next, in two strands.
 The discussion reader turns the local discussion folders into events, with
@@ -31,17 +34,15 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
-| todo | **Subcommands.** `tab serve` in place of the bare binary, and `tab status`, parsed with `clap` | A bare `tab` prints the help | [[tab-0007#the-commands]], [[tab-0007#output-and-exit-codes]] |
-| todo | **The project registry.** `tab project add`, `list` and `remove`, kept in `projects.toml`, with the vault found at the root or in `doc/`, and `/api/projects` | The server serves every registered project | [[tab-0007#projects]], [[tab-0007#the-server]] |
 | backlog | **`tab open`, with the UI in the binary.** Serve the built UI from `/`, find or start the server, and open the browser on the project | Waits on the UI shell | [[tab-0007#the-program]], [[tab-0007#the-server]] |
 | backlog | **`tab discussion new`, `join` and `tab feedback`.** Create a discussion, print a join prompt, append a person's feedback from a terminal | After the feedback writer | [[tab-0007#the-commands]] |
+| todo | **Allow the UI's development origin.** Vite in development sends `Origin: http://localhost:5173`, which the origin check refuses on write endpoints; allow it only in a development mode, or rewrite it in the proxy | Reads work, since the proxy rewrites `Host` | [[tab-0001#security-considerations]] |
 | todo | **The discussion reader.** `tab-discussion`: a discussion folder read into its roster, its entries as events on the agent and human lines, and its diagnostics, over fixture discussions | Pure library, no HTTP or database dependency | [[tab-0004#the-event]], [[tab-0004#lines]], [[tab-0004#diagnostics]] |
 | todo | **`tab events`.** Print a discussion's events as JSON Lines, by line, and follow the files as they grow | Makes the reader useful before any UI | [[tab-0004#the-tools]] |
 | backlog | **The discussion endpoints and the event index.** List discussions, serve their events and the inbox, stream new events, and keep the rebuildable index | After the reader | [[tab-0004#the-tools]], [[tab-0004#the-event-index]], [[tab-0004#the-inbox]] |
-| backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | Needs the request checks first | [[tab-0003#what-tab-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
+| backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | The request checks are in place | [[tab-0003#what-tab-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
 | todo | **Open a vault and list its cards.** A crate that opens a project's vault, loads the cards, and resolves references through the `hypermarkdown` crate, with the card endpoints in `tab` | The core stays free of the dependency; the vault crate implements the knowledge interface | [[tab-0001#the-initial-version]], [[tab-0001#layers]] |
-| todo | **Save an edited card.** A write endpoint that refuses any path outside the vault | Needs the request checks below first | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
-| todo | **Refuse foreign hosts and cross-origin requests.** Check the `Host` header and the origin before the API gains any endpoint that writes | Loopback alone does not stop a web page in the user's browser | [[tab-0001#security-considerations]] |
+| todo | **Save an edited card.** A write endpoint that refuses any path outside the vault | The request checks are in place | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version | [[tab-0001#the-initial-version]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 
@@ -56,6 +57,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | Limitation | Why it stands | References |
 | --- | --- | --- |
 | The server has no authentication | It binds loopback and serves one person. Agent-facing endpoints arrive with Agent Relay integration | [[tab-0001#security-considerations]] |
+| Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
+| A registered repository that lost its `.git` still shows as `ok` | Status checks only that the path is a directory and where the vault is | [[tab-0007#projects]] |
 
 ## Done
 
@@ -64,6 +67,16 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   [[tab-0001#identity]].
 - **The health check** — `GET /api/health` answers the name and the version
   [[tab-0001#the-stack]].
+- **The command line** — `tab serve`, `tab status`, a bare `tab` printing the
+  help, `--json` with JSON Lines for lists, and exit codes `0`, `1` and `2`
+  [[tab-0007#the-commands]], [[tab-0007#output-and-exit-codes]].
+- **The project registry** — `tab project add`, `list` and `remove`; the
+  repository root found by walking up to `.git`, the vault at the root or in
+  `doc/`, unique names, `projects.toml` written atomically, `TAB_CONFIG_DIR`
+  for tests, and `GET /api/projects` [[tab-0007#projects]],
+  [[tab-0007#the-server]].
+- **The request checks** — a foreign `Host` or any other `Origin` is refused
+  with 403 [[tab-0001#security-considerations]].
 
 ## Gates
 
@@ -77,9 +90,12 @@ cargo test
 
 - Which crate reaches SQLite and PostgreSQL behind one interface?
 - Is Tauri part of the initial version?
+- Does `ProjectName` move into `tab-core`, beside the other identities?
 
 ## Changelog
 
+- 2026-11-30: the command line, the project registry and the request checks
+  are done; the development origin is a new row.
 - 2026-11-30: the subcommands, the project registry, `tab open`, and the
   discussion commands, from the command-line record.
 - 2026-11-30: the discussion reader, `tab events`, the discussion endpoints

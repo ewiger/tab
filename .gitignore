@@ -15,3 +15,7 @@ node_modules/
 
 # The vault's local folders (notes, memory, discussions) are ignored by
 # doc/.gitignore.
+
+# Agent worktrees and local Claude Code state.
+/.claude/worktrees/
+/.claude/settings.local.json

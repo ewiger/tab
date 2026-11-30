@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  rust:
+    name: Rust — format, lint, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets
+      - run: cargo test --locked --no-fail-fast
+
+  ui:
+    name: UI — build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Test
+        run: if npm run | grep -q '^  test$'; then npm test; else echo "no test script yet"; fi
+
+  vault:
+    name: Knowledge base — lint and generated views
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install hmd
+        run: uv tool install HyperMarkDown==0.5.1
+      - name: Lint the vault
+        working-directory: doc
+        run: hmd lint
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: hql-0.8.0
+      - name: Install hql
+        run: cargo install hql --version 0.8.0 --locked
+      - name: The generated views are current
+        run: |
+          hql render --in-place --emit after doc/status/kanban.hmd doc/status/proposals.hmd
+          git diff --exit-code -- doc/status/
