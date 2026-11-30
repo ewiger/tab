@@ -1,0 +1,18 @@
+[package]
+name = "tab-vault"
+description = "A project's HyperMarkDown vault: finding it, listing and resolving its cards, and contained writes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+hypermarkdown = "0.4.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"
