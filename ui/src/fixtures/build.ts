@@ -22,6 +22,33 @@ export interface FixtureDiscussion {
   events: Event[];
 }
 
+/**
+ * The items of a summary's *Waiting on* list: the list under any heading
+ * that starts with "Waiting on". The server reads it for the API; the
+ * fixtures read it the same way, so both clients answer alike.
+ */
+export function waitingOnList(summary: string | null): string[] {
+  if (summary === null) return [];
+  const items: string[] = [];
+  let inside = false;
+  for (const line of summary.split("\n")) {
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    if (heading !== null) {
+      inside = /^waiting on\b/i.test(heading[1]?.trim() ?? "");
+      continue;
+    }
+    if (!inside) continue;
+    const item = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
+    const last = items.length - 1;
+    if (item !== null) {
+      items.push(item[1]?.trim() ?? "");
+    } else if (last >= 0 && /^\s+\S/.test(line)) {
+      items[last] = `${items[last] ?? ""} ${line.trim()}`;
+    }
+  }
+  return items.filter((i) => i !== "");
+}
+
 /** The date a discussion opened, from its folder name. */
 export function discussionDate(id: string): string {
   return id.slice(0, 10);

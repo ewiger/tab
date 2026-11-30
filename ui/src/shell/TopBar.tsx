@@ -1,3 +1,4 @@
+import { LiveIndicator } from "../lib/live";
 import { hrefFor, type Route } from "../lib/router";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import { Search } from "./Search";
@@ -25,6 +26,7 @@ export function TopBar({ project, route }: { project: string | null; route: Rout
         <Search key={project ?? ""} project={project} />
       </div>
       <div className="topbar__right">
+        <LiveIndicator />
         <UserMenu />
       </div>
     </header>

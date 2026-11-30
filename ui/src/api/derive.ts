@@ -40,31 +40,12 @@ export function streamOrder(events: readonly Event[]): Event[] {
   return [...events].sort(compareStream);
 }
 
-/**
- * The items of a summary's *Waiting on* list, as the orchestrator wrote them:
- * the list under any heading that starts with "Waiting on". The API serves
- * the summary as text and not the list, so it is read here.
- */
-export function waitingOnList(summary: string | null): string[] {
-  if (summary === null) return [];
-  const items: string[] = [];
-  let inside = false;
-  for (const line of summary.split("\n")) {
-    const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    if (heading !== null) {
-      inside = /^waiting on\b/i.test(heading[1]?.trim() ?? "");
-      continue;
-    }
-    if (!inside) continue;
-    const item = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
-    const last = items.length - 1;
-    if (item !== null) {
-      items.push(item[1]?.trim() ?? "");
-    } else if (last >= 0 && /^\s+\S/.test(line)) {
-      items[last] = `${items[last] ?? ""} ${line.trim()}`;
-    }
-  }
-  return items.filter((i) => i !== "");
+/** Merges new events into a list in stream order, once each. */
+export function mergeEvents(events: readonly Event[], more: readonly Event[]): Event[] {
+  if (more.length === 0) return [...events];
+  const seen = new Set(events.map((e) => e.id));
+  const fresh = more.filter((e) => !seen.has(e.id) && (seen.add(e.id), true));
+  return fresh.length === 0 ? [...events] : streamOrder([...events, ...fresh]);
 }
 
 /** A card's source split into its frontmatter, key by key, and the rest. */

@@ -1,61 +1,40 @@
 import { useState, type FormEvent } from "react";
-import type { TabClient } from "../api/client";
-import { addMinutes, localMinute, projectProblem } from "../api/derive";
+import { localMinute, projectProblem } from "../api/derive";
 import { errorMessage, isNameUnset } from "../api/errors";
-import type { DiscussionSummary, Project } from "../api/types";
+import type { Project } from "../api/types";
 import { useApp, useAsync } from "../lib/app";
 import { day, displayName, shortSession, when } from "../lib/format";
+import { usePoll } from "../lib/live";
 import { hrefFor } from "../lib/router";
 import { Loading, Failed, SetNamePrompt } from "./common";
 
-/** A project with what the hub shows of it beyond the registry: its sessions. */
-export interface HubProject {
-  project: Project;
-  /** The project's discussions, or why they could not be read. */
-  sessions: { ok: DiscussionSummary[] } | { error: string } | null;
-  last_entry_at: string | null;
-}
-
 /**
- * The API lists projects without their sessions, so the hub reads each open
- * project's discussions for the sessions of the last day and the last entry.
- * One project that fails to read does not hide the others.
+ * How often the hub reads `/api/projects` and `/api/inbox` again. The hub
+ * polls rather than opening each project's stream: one request answers
+ * every project's count, latest entry and recent sessions, while a stream
+ * per project would hold one of the browser's few connections to the
+ * server each (six over HTTP/1.1) and starve the hub's own requests once a
+ * handful of projects are registered.
  */
-async function hubProjects(client: TabClient): Promise<HubProject[]> {
-  const projects = await client.projects();
-  return Promise.all(
-    projects.map(async (project): Promise<HubProject> => {
-      if (project.status !== "ok") return { project, sessions: null, last_entry_at: null };
-      try {
-        const sessions = await client.discussions(project.name);
-        const last = sessions.reduce<string | null>((m, s) => (s.last_entry_at !== null && (m === null || s.last_entry_at > m) ? s.last_entry_at : m), null);
-        return { project, sessions: { ok: sessions }, last_entry_at: last };
-      } catch (error: unknown) {
-        return { project, sessions: { error: errorMessage(error) }, last_entry_at: null };
-      }
-    }),
-  );
-}
+export const HUB_POLL_MS = 5000;
 
 /** Waiting first, then by the time of the last entry. */
-export function hubOrder(projects: readonly HubProject[]): HubProject[] {
+export function hubOrder(projects: readonly Project[]): Project[] {
   return [...projects].sort((a, b) => {
-    const wa = (a.project.waiting ?? 0) > 0 ? 1 : 0;
-    const wb = (b.project.waiting ?? 0) > 0 ? 1 : 0;
+    const wa = (a.waiting ?? 0) > 0 ? 1 : 0;
+    const wb = (b.waiting ?? 0) > 0 ? 1 : 0;
     if (wa !== wb) return wb - wa;
     return (b.last_entry_at ?? "").localeCompare(a.last_entry_at ?? "");
   });
 }
 
-function ProjectCard({ item, now }: { item: HubProject; now: string }) {
+function ProjectCard({ project, now }: { project: Project; now: string }) {
   const { client, changed } = useApp();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { project, sessions } = item;
   const problem = projectProblem(project.status);
   const waiting = project.waiting ?? 0;
-  const dayAgo = addMinutes(now, -24 * 60);
-  const recent = sessions !== null && "ok" in sessions ? sessions.ok.filter((s) => s.last_entry_at !== null && s.last_entry_at >= dayAgo) : [];
+  const recent = project.recent_sessions;
 
   const body = (
     <>
@@ -72,27 +51,20 @@ function ProjectCard({ item, now }: { item: HubProject; now: string }) {
         <div className="project-card__problem" role="note">
           {problem}
         </div>
-      ) : sessions !== null && "error" in sessions ? (
-        <div className="project-card__problem" role="note">
-          {sessions.error}
-        </div>
       ) : recent.length > 0 ? (
         <ul className="project-card__sessions">
-          {recent.map((s) => {
-            const agents = s.participants.filter((p) => p.kind === "agent").length;
-            return (
-              <li key={s.id}>
-                {shortSession(s.id)} · {agents} {agents === 1 ? "agent" : "agents"}
-              </li>
-            );
-          })}
+          {recent.map((s) => (
+            <li key={s.id} title={s.title ?? undefined}>
+              {shortSession(s.id)} · {s.agents} {s.agents === 1 ? "agent" : "agents"}
+            </li>
+          ))}
         </ul>
       ) : (
         <div className="project-card__quiet muted">{waiting === 0 ? "nothing waiting, no session today" : "no session today"}</div>
       )}
       {problem === null && (
         <div className="project-card__last muted">
-          {item.last_entry_at === null ? "no entries yet" : `last entry ${when(item.last_entry_at, day(now))}`}
+          {project.last_entry_at === null ? "no entries yet" : `last entry ${when(project.last_entry_at, day(now))}`}
         </div>
       )}
     </>
@@ -198,8 +170,10 @@ function AddProject({ startOpen = false }: { startOpen?: boolean }) {
 /** The first screen: every project, and every inbox at once above them. */
 export function Hub() {
   const { now } = useApp();
-  const projects = useAsync(hubProjects, []);
-  const inbox = useAsync((c) => c.inbox(), []);
+  const tick = usePoll(HUB_POLL_MS);
+  const projects = useAsync((c) => c.projects(), [tick]);
+  const inbox = useAsync((c) => c.inbox(), [tick]);
+  const lists = useAsync((c) => c.waiting(), [tick]);
 
   if (projects.state === "loading") return <Loading />;
   if (projects.state === "error") return <Failed error={projects.error} />;
@@ -248,6 +222,25 @@ export function Hub() {
             ))}
           </ul>
         )}
+        {lists.state === "ok" && lists.value.length > 0 && (
+          <div className="waiting-strip__summaries">
+            <h3 className="panel-heading">From the summaries</h3>
+            <ul className="summary-waiting summary-waiting--compact">
+              {lists.value.map((w) => (
+                <li key={`${w.project}/${w.discussion}`}>
+                  <a href={hrefFor({ screen: "session", project: w.project, id: w.discussion, entry: null, tab: "summary" })} className="summary-waiting__source">
+                    {w.project} · {shortSession(w.discussion)}
+                  </a>
+                  <ol>
+                    {w.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ol>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="projects-heading">
@@ -267,7 +260,7 @@ export function Hub() {
         ) : (
           <ul className="project-grid">
             {ordered.map((p) => (
-              <ProjectCard key={p.project.name} item={p} now={current} />
+              <ProjectCard key={p.name} project={p} now={current} />
             ))}
           </ul>
         )}

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import type { DiscussionDetail, Event, Participant } from "../api/types";
-import { addressedTo, orchestratorOf, waitingOn, waitingOnList } from "../api/derive";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Diagnostic, DiscussionDetail, Event, Participant } from "../api/types";
+import { addressedTo, mergeEvents, orchestratorOf, waitingOn } from "../api/derive";
 import { Composer, emptyDraft, type Draft } from "../components/Composer";
 import { EntryCard, whoClass } from "../components/EntryCard";
+import { InviteAgent } from "../components/InviteAgent";
 import { Markdown } from "../components/Markdown";
 import { useApp, useAsync } from "../lib/app";
+import { useLive } from "../lib/live";
 import { day, displayName, hhmm } from "../lib/format";
 import { hrefFor, type SessionTab } from "../lib/router";
 import { Workspace } from "../shell/ContextPanel";
@@ -27,13 +29,32 @@ function applyFilter(events: Event[], filter: Filter, person: string | null): Ev
   return events.filter((e) => e.author === who);
 }
 
+/** Within a few lines of the end of the scrolled area. */
+function nearBottom(el: HTMLElement): boolean {
+  return el.scrollHeight - el.scrollTop - el.clientHeight <= 80;
+}
+
+/** The detail's diagnostics, then those the stream reported that the detail does not carry yet. */
+function mergeDiagnostics(read: readonly Diagnostic[], streamed: readonly Diagnostic[]): Diagnostic[] {
+  const key = (x: Diagnostic) => `${x.kind}|${x.path ?? ""}|${x.line ?? ""}|${x.event ?? ""}|${x.message}`;
+  const seen = new Set(read.map(key));
+  const out = [...read];
+  for (const x of streamed) {
+    if (!seen.has(key(x))) {
+      seen.add(key(x));
+      out.push(x);
+    }
+  }
+  return out;
+}
+
 /** The roster member an author is, matching the file name to the name. */
 function memberName(roster: Participant[], author: string): string {
   return roster.find((m) => m.name.toLowerCase() === author.toLowerCase())?.name ?? displayName(author);
 }
 
-function Roster({ discussion, events, person }: { discussion: DiscussionDetail; events: Event[]; person: string | null }) {
-  const waitingList = waitingOnList(discussion.summary);
+function Roster({ project, discussion, events, person }: { project: string; discussion: DiscussionDetail; events: Event[]; person: string | null }) {
+  const waitingList = discussion.waiting_on;
   const lastOf = (name: string) => {
     const mine = events.filter((e) => e.author.toLowerCase() === name.toLowerCase());
     const last = mine[mine.length - 1];
@@ -62,6 +83,7 @@ function Roster({ discussion, events, person }: { discussion: DiscussionDetail; 
           );
         })}
       </ul>
+      {discussion.layout === "current" && <InviteAgent key={discussion.id} project={project} id={discussion.id} />}
       {waitingList.length > 0 && (
         <>
           <h3 className="panel-heading">Waiting on {person === null ? "you" : displayName(person)}</h3>
@@ -86,13 +108,48 @@ interface Props {
 /** A session: its conversation, summary and plan, the roster beside them. */
 export function Session({ project, id, entry, tab }: Props) {
   const { client, person, changed } = useApp();
-  const discussion = useAsync((c) => c.discussion(project, id), [project, id]);
-  const events = useAsync((c) => c.events(project, id), [project, id]);
+  const live = useLive();
+  // The detail (roster, summary, diagnostics with the rewrites seen) is one
+  // read, taken again whenever the stream reports something. The events
+  // are read once; after that the stream appends them, and they are read
+  // again only after the stream was down.
+  const discussion = useAsync((c) => c.discussion(project, id), [project, id, live.revision]);
+  const events = useAsync((c) => c.events(project, id), [project, id, live.resync]);
+  const [arrived, setArrived] = useState<Event[]>([]);
+  const [liveDiagnostics, setLiveDiagnostics] = useState<Diagnostic[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [focus, setFocus] = useState<string | null>(entry);
+  const [unseen, setUnseen] = useState(0);
+  const atBottom = useRef(true);
 
   useEffect(() => setFocus(entry), [entry]);
+
+  useEffect(
+    () =>
+      live.listen((m) => {
+        if (m.type === "entry" && m.event.discussion === id) {
+          setArrived((a) => [...a, m.event]);
+        } else if (m.type === "diagnostic" && m.diagnostic.discussion === id) {
+          const { discussion: _, ...diagnostic } = m.diagnostic;
+          setLiveDiagnostics((ds) => [...ds, diagnostic]);
+        }
+      }),
+    [live.listen, id],
+  );
+
+  // Whether the person is reading the end of the conversation: new entries
+  // then scroll into view; otherwise a pill says they are there.
+  useEffect(() => {
+    const main = document.getElementById("main");
+    if (main === null) return;
+    const onScroll = () => {
+      atBottom.current = nearBottom(main);
+      if (atBottom.current) setUnseen(0);
+    };
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
+  }, []);
 
   const orchestrator = discussion.state === "ok" ? (orchestratorOf(discussion.value.roster)?.name ?? "all") : "all";
   const current = draft ?? emptyDraft(orchestrator);
@@ -103,7 +160,27 @@ export function Session({ project, id, entry, tab }: Props) {
     if (el !== null && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focus, events.state, tab]);
 
-  const byId = useMemo(() => new Map((events.state === "ok" ? events.value : []).map((e) => [e.id, e])), [events]);
+  const all = useMemo(() => mergeEvents(events.state === "ok" ? events.value : [], arrived), [events, arrived]);
+  const byId = useMemo(() => new Map(all.map((e) => [e.id, e])), [all]);
+
+  // When the stream appends, follow the end if the person was at it.
+  const count = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (events.state !== "ok") return;
+    const before = count.current;
+    count.current = all.length;
+    const main = document.getElementById("main");
+    if (before === null) {
+      if (main !== null) atBottom.current = nearBottom(main);
+      return;
+    }
+    if (all.length <= before) return;
+    if (atBottom.current && main !== null) {
+      main.scrollTop = main.scrollHeight;
+    } else {
+      setUnseen((n) => n + all.length - before);
+    }
+  }, [all.length, events.state]);
 
   if (discussion.state === "loading" || events.state === "loading") {
     return <Workspace title="Roster"><Loading /></Workspace>;
@@ -112,7 +189,17 @@ export function Session({ project, id, entry, tab }: Props) {
   if (events.state === "error") return <Workspace title="Roster"><Failed error={events.error} /></Workspace>;
 
   const d = discussion.value;
-  const all = events.value;
+  const diagnostics = mergeDiagnostics(d.diagnostics, liveDiagnostics);
+  const streamError = live.errors.find((e) => e.discussion === id || e.discussion === null);
+
+  function toEnd() {
+    const main = document.getElementById("main");
+    if (main !== null) {
+      if (typeof main.scrollTo === "function") main.scrollTo({ top: main.scrollHeight, behavior: "smooth" });
+      else main.scrollTop = main.scrollHeight;
+    }
+    setUnseen(0);
+  }
   const shown = applyFilter(all, filter, person);
   const last = all[all.length - 1];
   const today = last === undefined ? null : day(last.at);
@@ -142,7 +229,7 @@ export function Session({ project, id, entry, tab }: Props) {
   const tabHref = (t: SessionTab) => hrefFor({ screen: "session", project, id, entry: null, tab: t });
 
   return (
-    <Workspace title="Roster" panel={<Roster discussion={d} events={all} person={person} />}>
+    <Workspace title="Roster" panel={<Roster project={project} discussion={d} events={all} person={person} />}>
       <div className="session">
         <header className="session__head">
           <div className="session__title">
@@ -157,13 +244,14 @@ export function Session({ project, id, entry, tab }: Props) {
               <span className="muted">Goal:</span> {d.goal}
             </p>
           )}
-          {d.diagnostics.length > 0 && (
-            <div className="banner banner--warning" role="status">
+          {(diagnostics.length > 0 || streamError !== undefined) && (
+            <div className="banner banner--warning" role="status" aria-label="Protocol">
               <strong>Protocol</strong>
               <ul>
-                {d.diagnostics.map((x, i) => (
+                {diagnostics.map((x, i) => (
                   <li key={i}>{x.message}</li>
                 ))}
+                {streamError !== undefined && <li>The session cannot be read: {streamError.error}</li>}
               </ul>
             </div>
           )}
@@ -217,6 +305,11 @@ export function Session({ project, id, entry, tab }: Props) {
               ))}
             </ol>
             <div className="session__composer">
+              {unseen > 0 && (
+                <button type="button" className="new-entries" onClick={toEnd}>
+                  {unseen === 1 ? "1 new entry" : `${unseen} new entries`} ↓
+                </button>
+              )}
               {d.layout === "legacy" ? (
                 <p className="muted">This session is in the older layout, without feedback/, so feedback cannot be written to it.</p>
               ) : person === null ? (

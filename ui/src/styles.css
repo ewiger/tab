@@ -374,6 +374,8 @@ select:disabled {
 .topbar__right {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 0.8rem;
 }
 
 .brand {
@@ -1883,4 +1885,190 @@ select:disabled {
   border: 1px dashed var(--rule-strong);
   border-radius: var(--radius);
   color: var(--ink-2);
+}
+
+.set-name-form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.set-name-form input {
+  width: 9rem;
+  font-family: var(--mono);
+}
+
+.status-banner__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.status-banner__items {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* Live updates */
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.live__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.live--live .live__dot {
+  background: var(--k-approval);
+}
+
+.live--reconnecting {
+  color: var(--human);
+}
+
+.live--reconnecting .live__dot {
+  background: var(--human-rule);
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.new-entries {
+  display: block;
+  margin: 0 auto 0.5rem;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+/* New session */
+
+.screen__head--actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.new-session {
+  margin: 0 0 1.4rem;
+  padding: 1rem 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-width: 44rem;
+}
+
+.new-session .section-title {
+  margin: 0;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-row--pair {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.form-row--pair label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 14rem;
+}
+
+.form-row textarea {
+  resize: vertical;
+  font-family: var(--serif);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Invite agent */
+
+.invite__open {
+  margin-top: 0.6rem;
+}
+
+.invite {
+  margin-top: 0.4rem;
+}
+
+.invite__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.invite__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.invite__prompt {
+  margin-top: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.invite__prompt p {
+  margin: 0;
+}
+
+.invite__prompt textarea {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  resize: vertical;
+  background: var(--surface-2);
+}
+
+.waiting-strip__summaries {
+  margin: 0.4rem 0 0.4rem;
+}
+
+.summary-waiting--compact {
+  padding: 0.5rem 0.8rem;
+  font-size: 0.9rem;
 }

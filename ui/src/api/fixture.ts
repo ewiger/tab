@@ -1,22 +1,28 @@
-import type { TabClient } from "./client";
+import type { StreamHandlers, StreamScope, TabClient } from "./client";
 import { addMinutes, streamOrder, waitingOn } from "./derive";
 import { ApiError, SET_NAME_COMMAND } from "./errors";
 import type {
   AddProjectRequest,
   Card,
   CardListItem,
+  CreatedDiscussion,
+  Diagnostic,
   DiscussionDetail,
   DiscussionSummary,
   Event,
   FeedbackRequest,
   Health,
   InboxItem,
+  JoinPrompt,
   Line,
+  NewDiscussionRequest,
   Project,
-  RegisteredProject,
+  RecentSession,
   Settings,
+  SettingsRequest,
+  WaitingList,
 } from "./types";
-import type { FixtureDiscussion } from "../fixtures/build";
+import { waitingOnList, type FixtureDiscussion } from "../fixtures/build";
 import { fixtureDiscussions } from "../fixtures/discussions";
 import { FIXTURE_NAME, FIXTURE_NOW, FIXTURE_VERSION, fixtureProjects, type FixtureCard, type FixtureProject } from "../fixtures/projects";
 import { linksIn, resolveCardLink } from "../lib/paths";
@@ -29,9 +35,13 @@ function latest(events: readonly Event[]): string | null {
   return events.reduce<string | null>((max, e) => (max === null || e.at > max ? e.at : max), null);
 }
 
+function capitalised(name: string): string {
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+
 /** "Alice 22:31": how an entry is named in a `Re:` line. */
 function reText(event: Event): string {
-  return `${event.author.charAt(0).toUpperCase()}${event.author.slice(1)} ${event.at.slice(11, 16)}`;
+  return `${capitalised(event.author)} ${event.at.slice(11, 16)}`;
 }
 
 /** A fixture card's file: its frontmatter, when it has one, then its body. */
@@ -43,6 +53,36 @@ function sourceOf(card: FixtureCard): string {
 
 function nameOf(path: string): string {
   return (path.split("/").pop() ?? path).replace(/\.[^.]*$/, "");
+}
+
+/** The server's rule for a person's or an agent's name (`PersonName`). */
+function validName(name: string): boolean {
+  return name.length <= 64 && /^[a-z][a-z0-9_-]*$/.test(name) && name !== "all";
+}
+
+/** As the server's `slugify`. */
+function slugify(text: string): string {
+  let slug = "";
+  for (const c of text.trim()) {
+    if (/^[A-Za-z0-9]$/.test(c)) slug += c.toLowerCase();
+    else if (slug !== "" && !slug.endsWith("-")) slug += "-";
+  }
+  slug = slug.replace(/-+$/, "");
+  if (slug === "") throw new ApiError(400, `${JSON.stringify(text)} has no letters or digits to make a slug of`);
+  if (slug.length > 60) throw new ApiError(400, "the slug is longer than 60 characters");
+  return slug;
+}
+
+/** As the server's `agent_name`. */
+function agentName(text: string): string {
+  const name = text.trim().toLowerCase();
+  if (!validName(name)) {
+    throw new ApiError(
+      400,
+      `${JSON.stringify(text)} is not a participant name: it must start with a letter, hold only letters, digits, \`-\` and \`_\`, be at most 64 characters, and not be \`all\``,
+    );
+  }
+  return name;
 }
 
 interface StoredCard {
@@ -57,33 +97,51 @@ interface StoredProject {
   path: string;
   status: FixtureProject["status"];
   cards: StoredCard[];
+  /** Whether the repository's ignore files ignore `doc/discussion/`. */
+  ignoresDiscussions: boolean;
+}
+
+interface Subscriber {
+  scope: StreamScope;
+  handlers: StreamHandlers;
 }
 
 export interface FixtureOptions {
   /** The person's name in the settings; null to see the UI before it is set. Defaults to `jo`. */
   name?: string | null;
+  /** The fixture clock, `YYYY-MM-DDTHH:MM`, for "the last day" and new sessions. Defaults to `FIXTURE_NOW`. */
+  now?: string;
+  /** Projects whose `discussion/` Git does not ignore, so creating a session there warns. */
+  unignored?: string[];
 }
 
 /**
  * The client over in-memory fixture data, answering as the server does,
  * errors included. Writes change that data, so the composer and the editor
- * visibly work, and nothing needs a server.
+ * visibly work, and nothing needs a server. Its streams are simulated:
+ * `push` writes an entry as an agent would, and every subscriber of the
+ * project or the session receives it.
  */
 export class FixtureClient implements TabClient {
   readonly source = "fixtures";
   private projectList: StoredProject[];
   private readonly discussionList: FixtureDiscussion[];
-  private readonly name: string | null;
+  private name: string | null;
+  private readonly now: string;
+  private subscribers = new Set<Subscriber>();
 
   constructor(options: FixtureOptions = {}) {
+    const unignored = options.unignored ?? [];
     this.projectList = clone(fixtureProjects()).map((p) => ({
       name: p.name,
       path: p.path,
       status: p.status,
       cards: p.vault.map((c) => ({ path: c.path, title: c.title, source: sourceOf(c), git: c.git })),
+      ignoresDiscussions: !unignored.includes(p.name),
     }));
     this.discussionList = clone(fixtureDiscussions());
     this.name = options.name === undefined ? FIXTURE_NAME : options.name;
+    this.now = options.now ?? FIXTURE_NOW;
   }
 
   private person(): string {
@@ -127,13 +185,54 @@ export class FixtureClient implements TabClient {
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? -1 : 1));
   }
 
-  private registeredView(p: StoredProject): RegisteredProject {
-    return { name: p.name, path: p.path, vault: p.status === "ok" ? `${p.path}/doc` : null, status: p.status };
+  /** The discussions with an entry in the last day by the fixture clock, newest first, as the server's `activity`. */
+  private recentOf(project: string): RecentSession[] {
+    const since = addMinutes(this.now, -24 * 60);
+    return this.sessionsOf(project)
+      .map((d) => ({ d, last: latest(d.events) }))
+      .filter((x): x is { d: FixtureDiscussion; last: string } => x.last !== null && x.last >= since)
+      .sort((a, b) => (a.last !== b.last ? (a.last < b.last ? 1 : -1) : a.d.discussion.id < b.d.discussion.id ? -1 : 1))
+      .map(({ d }) => ({ id: d.discussion.id, title: d.discussion.title, agents: d.discussion.roster.filter((m) => m.kind === "agent").length }));
   }
 
   private toProject(p: StoredProject): Project {
-    const waiting = p.status === "ok" && this.name !== null ? this.inboxOf(p.name, this.name).length : null;
-    return { ...this.registeredView(p), waiting };
+    const base = { name: p.name, path: p.path, vault: p.status === "ok" ? `${p.path}/doc` : null, status: p.status };
+    if (p.status !== "ok") return { ...base, waiting: null, last_entry_at: null, recent_sessions: [] };
+    return {
+      ...base,
+      waiting: this.name === null ? null : this.inboxOf(p.name, this.name).length,
+      last_entry_at: latest(this.sessionsOf(p.name).flatMap((d) => d.events)),
+      recent_sessions: this.recentOf(p.name),
+    };
+  }
+
+  private detailOf(d: FixtureDiscussion): DiscussionDetail {
+    const files = [...new Set(d.events.map((e) => e.source.path))].map((path) => {
+      const mine = d.events.filter((e) => e.source.path === path);
+      const first = mine[0];
+      return { path, line: first?.line ?? "agent", author: first?.author ?? "", bytes: 0, read: true, entries: mine.length };
+    });
+    return clone({
+      ...d.discussion,
+      layout: "current" as const,
+      waiting_on: waitingOnList(d.discussion.summary),
+      files,
+      events: d.events.length,
+      last_entry_at: latest(d.events),
+      waiting: this.waitingIn(d),
+    });
+  }
+
+  /** Delivers to every subscriber whose scope covers the session and the line. */
+  private emit(project: string, discussion: string, line: Line | null, deliver: (h: StreamHandlers) => void) {
+    for (const s of [...this.subscribers]) {
+      if (s.scope.project !== project) continue;
+      if ("discussion" in s.scope) {
+        if (s.scope.discussion !== discussion) continue;
+        if (line !== null && s.scope.line !== undefined && s.scope.line !== line) continue;
+      }
+      deliver(s.handlers);
+    }
   }
 
   async health(): Promise<Health> {
@@ -141,6 +240,17 @@ export class FixtureClient implements TabClient {
   }
 
   async settings(): Promise<Settings> {
+    return { name: this.name };
+  }
+
+  async saveSettings(request: SettingsRequest): Promise<Settings> {
+    if (!validName(request.name)) {
+      throw new ApiError(
+        400,
+        `${JSON.stringify(request.name)} is not a valid person name: it must start with a lowercase letter, hold only lowercase letters, digits, \`-\` and \`_\`, be at most 64 characters, and not be \`all\``,
+      );
+    }
+    this.name = request.name;
     return { name: this.name };
   }
 
@@ -159,15 +269,17 @@ export class FixtureClient implements TabClient {
       path,
       status: "ok",
       cards: [{ path: "index.hmd", title: name, git: "new", source: `# ${name}\n` }],
+      ignoresDiscussions: true,
     };
     this.projectList.push(project);
     return this.toProject(project);
   }
 
-  async removeProject(project: string): Promise<RegisteredProject> {
+  async removeProject(project: string): Promise<Project> {
     const p = this.registered(project);
+    const view = this.toProject(p);
     this.projectList = this.projectList.filter((x) => x !== p);
-    return this.registeredView(p);
+    return view;
   }
 
   async inbox(): Promise<InboxItem[]> {
@@ -181,6 +293,20 @@ export class FixtureClient implements TabClient {
   async projectInbox(project: string): Promise<InboxItem[]> {
     const p = this.open(project);
     return clone(this.inboxOf(p.name, this.person()));
+  }
+
+  private waitingOf(project: string): WaitingList[] {
+    return this.sessionsOf(project)
+      .map((d) => ({ project, discussion: d.discussion.id, discussion_title: d.discussion.title, items: waitingOnList(d.discussion.summary) }))
+      .filter((w) => w.items.length > 0);
+  }
+
+  async waiting(): Promise<WaitingList[]> {
+    return this.projectList.filter((p) => p.status === "ok").flatMap((p) => this.waitingOf(p.name));
+  }
+
+  async projectWaiting(project: string): Promise<WaitingList[]> {
+    return this.waitingOf(this.open(project).name);
   }
 
   async discussions(project: string): Promise<DiscussionSummary[]> {
@@ -197,21 +323,62 @@ export class FixtureClient implements TabClient {
     }));
   }
 
+  async createDiscussion(project: string, request: NewDiscussionRequest): Promise<CreatedDiscussion> {
+    const p = this.open(project);
+    const person = this.person();
+    const slug = slugify(request.slug);
+    const goal = request.goal.split(/\s+/).filter((w) => w !== "").join(" ");
+    if (goal === "") throw new ApiError(400, "`goal` must not be empty");
+    if (/^[#|`~\-*>]/.test(goal)) throw new ApiError(400, "`goal` must be a paragraph of text, not a heading, a table, a list or code");
+    let title = capitalised(slug.replaceAll("-", " "));
+    if (request.title !== undefined) {
+      title = request.title.trim();
+      if (title === "") throw new ApiError(400, "`title` must not be empty");
+      if (/[\r\n]/.test(title)) throw new ApiError(400, "`title` must be one line");
+    }
+    const orchestrator = request.orchestrator === undefined ? null : agentName(request.orchestrator);
+    if (orchestrator === person) throw new ApiError(400, `${person} is the person; the orchestrator is an agent with a name of its own`);
+
+    const today = this.now.slice(0, 10);
+    const prefix = `${today}-${slug}-`;
+    const used = this.sessionsOf(p.name)
+      .map((d) => d.discussion.id)
+      .filter((id) => id.startsWith(prefix) && /^\d{2}$/.test(id.slice(prefix.length)))
+      .map((id) => Number(id.slice(prefix.length)));
+    const counter = Math.max(0, ...used) + 1;
+    if (counter > 99) throw new ApiError(409, `${today} already has 99 discussions on ${slug}; pick another slug`);
+    const id = `${prefix}${String(counter).padStart(2, "0")}`;
+
+    const created: FixtureDiscussion = {
+      project: p.name,
+      discussion: {
+        id,
+        title,
+        goal,
+        roster: [
+          { name: capitalised(person), kind: "human", role: "decides", session: null },
+          ...(orchestrator === null
+            ? []
+            : [{ name: capitalised(orchestrator), kind: "agent" as const, role: "orchestrator: assigns work, keeps the summary and the plan", session: null }]),
+        ],
+        summary: `# Summary\n\n## Current state\n\n${goal}\n\nNobody holds any paths yet.\n\n### Waiting on\n\nNothing yet.\n\n## Log\n`,
+        plan: null,
+        diagnostics: [],
+      },
+      events: [],
+    };
+    this.discussionList.push(created);
+    const warnings = p.ignoresDiscussions
+      ? []
+      : ["doc/discussion/ is not ignored by Git: discussions must never be committed; add `doc/discussion/` to the repository's .gitignore"];
+    for (const s of [...this.subscribers]) {
+      if (s.scope.project === p.name && !("discussion" in s.scope)) s.handlers.onDiscussion?.(id);
+    }
+    return { ...this.detailOf(created), folder: `doc/discussion/${id}`, warnings };
+  }
+
   async discussion(project: string, id: string): Promise<DiscussionDetail> {
-    const d = this.session(project, id);
-    const files = [...new Set(d.events.map((e) => e.source.path))].map((path) => {
-      const mine = d.events.filter((e) => e.source.path === path);
-      const first = mine[0];
-      return { path, line: first?.line ?? "agent", author: first?.author ?? "", bytes: 0, read: true, entries: mine.length };
-    });
-    return clone({
-      ...d.discussion,
-      layout: "current" as const,
-      files,
-      events: d.events.length,
-      last_entry_at: latest(d.events),
-      waiting: this.waitingIn(d),
-    });
+    return this.detailOf(this.session(project, id));
   }
 
   async events(project: string, id: string, line?: Line): Promise<Event[]> {
@@ -240,7 +407,7 @@ export class FixtureClient implements TabClient {
       line: "human",
       author,
       ordinal,
-      at: last === null ? FIXTURE_NOW : addMinutes(last, 1),
+      at: last === null ? this.now : addMinutes(last, 1),
       subject,
       to,
       re: answered?.id ?? null,
@@ -250,7 +417,86 @@ export class FixtureClient implements TabClient {
       source: { path: `feedback/${author}.hmd`, first_line: 0, last_line: 0 },
     };
     session.events.push(event);
+    // The server's stream sees the person's file grow like any other.
+    this.emit(project, id, "human", (h) => h.onEntry?.(clone(event)));
     return clone(event);
+  }
+
+  async joinPrompt(project: string, id: string, name: string, role: string): Promise<JoinPrompt> {
+    const agent = agentName(name);
+    const r = role.split(/\s+/).filter((w) => w !== "").join(" ");
+    if (r === "") throw new ApiError(400, "`role` must not be empty");
+    const d = this.session(project, id).discussion;
+    const listed = d.roster.find((m) => m.name.toLowerCase() === agent);
+    if (listed?.kind === "human") throw new ApiError(400, `${agent} is a person in the roster of ${id}; an agent needs a name of its own`);
+    const shown = listed?.name ?? capitalised(agent);
+    const folder = `doc/discussion/${id}`;
+    const prompt = [
+      `You are joining a discussion in the repository at ${this.open(project).path}, as the agent ${shown}, with the role: ${r}.`,
+      `The discussion is "${d.title ?? id}", in the folder \`${folder}/\` (from the repository root).`,
+      `Your name in it is \`${agent}\`. You write only in \`${folder}/${agent}.hmd\`.`,
+      `Before writing anything, read \`${folder}/index.hmd\` and \`${folder}/summary.hmd\`, then the entries addressed to you, \`${shown}\`, or to \`all\`.`,
+      `Decisions come only from the human line: the files under \`${folder}/feedback/\`.`,
+      "Then write your first entry in your own file, addressed to the orchestrator: who you are, your role, and the runtime session you run in.",
+    ].join("\n\n");
+    return { prompt: `${prompt}\n` };
+  }
+
+  subscribe(scope: StreamScope, handlers: StreamHandlers): () => void {
+    const subscriber: Subscriber = { scope, handlers };
+    this.subscribers.add(subscriber);
+    handlers.onStatus?.("connecting", false);
+    queueMicrotask(() => {
+      if (this.subscribers.has(subscriber)) handlers.onStatus?.("live", false);
+    });
+    return () => {
+      this.subscribers.delete(subscriber);
+    };
+  }
+
+  /**
+   * Writes an agent's entry into a session, as an agent appending to its
+   * file would, and delivers it to the streams. The fields left out are
+   * filled as the reader would fill them.
+   */
+  push(project: string, discussion: string, entry: { author: string; subject: string; to: string[]; body?: string; at?: string }): Event {
+    const session = this.session(project, discussion);
+    const author = entry.author.toLowerCase();
+    const ordinal = session.events.filter((e) => e.author === author).length + 1;
+    const last = latest(session.events);
+    const event: Event = {
+      id: `${discussion}/${author}/${ordinal}`,
+      discussion,
+      line: "agent",
+      author,
+      ordinal,
+      at: entry.at ?? (last === null ? this.now : addMinutes(last, 1)),
+      subject: entry.subject,
+      to: entry.to,
+      re: null,
+      re_text: null,
+      kind: null,
+      body: entry.body ?? "",
+      source: { path: `${author}.hmd`, first_line: 0, last_line: 0 },
+    };
+    session.events.push(event);
+    this.emit(project, discussion, "agent", (h) => h.onEntry?.(clone(event)));
+    return clone(event);
+  }
+
+  /** Reports a diagnostic on a session's streams, as when an agent rewrites an entry. */
+  pushDiagnostic(project: string, discussion: string, diagnostic: Diagnostic): void {
+    this.session(project, discussion).discussion.diagnostics.push(clone(diagnostic));
+    this.emit(project, discussion, null, (h) => h.onDiagnostic?.({ discussion, ...clone(diagnostic) }));
+  }
+
+  /** Drops every stream and opens them again, as after the server restarts. */
+  dropStreams(): void {
+    const all = [...this.subscribers];
+    for (const s of all) s.handlers.onStatus?.("reconnecting", false);
+    queueMicrotask(() => {
+      for (const s of all) if (this.subscribers.has(s)) s.handlers.onStatus?.("live", true);
+    });
   }
 
   async cards(project: string): Promise<CardListItem[]> {

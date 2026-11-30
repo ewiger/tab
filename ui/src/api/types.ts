@@ -61,10 +61,19 @@ export interface Project {
   status: ProjectStatus;
   /** Agent events waiting on the person; null when the name is not set or the project cannot be read. */
   waiting: number | null;
+  /** The time of the latest entry in any of its discussions; null when there is none or it cannot be read. */
+  last_entry_at: string | null;
+  /** The discussions with an entry in the last day, newest first. */
+  recent_sessions: RecentSession[];
 }
 
-/** A project as `POST` and `DELETE` answer it: without the waiting count. */
-export type RegisteredProject = Omit<Project, "waiting">;
+/** A discussion with an entry in the last day, as the hub shows it. */
+export interface RecentSession {
+  id: string;
+  title: string | null;
+  /** The number of agents in the roster. */
+  agents: number;
+}
 
 /** The body of `POST /api/projects`. */
 export interface AddProjectRequest {
@@ -135,11 +144,58 @@ export interface DiscussionDetail {
   summary: string | null;
   /** `plan.hmd` as written, or null. */
   plan: string | null;
+  /** The items of the summary's *Waiting on* list. */
+  waiting_on: string[];
   files: FileRead[];
+  /** The reader's diagnostics, then the rewrites the server has seen since it started. */
   diagnostics: Diagnostic[];
   events: number;
   last_entry_at: string | null;
   waiting: number | null;
+}
+
+/** A summary's *Waiting on* list (`GET /api/waiting`, `GET /api/projects/{p}/waiting`). */
+export interface WaitingList {
+  project: string;
+  discussion: string;
+  discussion_title: string | null;
+  items: string[];
+}
+
+/** The body of `POST /api/projects/{p}/discussions`. */
+export interface NewDiscussionRequest {
+  /** The subject's slug; the server normalises it. */
+  slug: string;
+  /** One paragraph. */
+  goal: string;
+  /** The orchestrating agent's name, when there is one yet. */
+  orchestrator?: string;
+  /** From the slug when left out. */
+  title?: string;
+}
+
+/** A discussion just created: its detail, with where it is and what the person should know. */
+export interface CreatedDiscussion extends DiscussionDetail {
+  /** The folder, relative to the repository root. */
+  folder: string;
+  /** Such as a `discussion/` that Git does not ignore. */
+  warnings: string[];
+}
+
+/** `GET /api/projects/{p}/discussions/{id}/join` */
+export interface JoinPrompt {
+  prompt: string;
+}
+
+/** The data of a stream's `diagnostic` event. */
+export interface StreamDiagnostic extends Diagnostic {
+  discussion: string;
+}
+
+/** The data of a stream's `error` event; `discussion` is null for the project's own folder. */
+export interface StreamError {
+  discussion: string | null;
+  error: string;
 }
 
 /**
@@ -217,6 +273,11 @@ export interface Card {
   backlinks: Backlink[];
   /** Only the fixtures carry it; absent over HTTP. */
   git?: GitState;
+}
+
+/** The body of `PUT /api/settings`. */
+export interface SettingsRequest {
+  name: string;
 }
 
 /** `GET /api/settings`. */
