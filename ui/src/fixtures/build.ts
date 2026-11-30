@@ -1,0 +1,80 @@
+import type { Discussion, Event, FeedbackKind } from "../api/types";
+
+/** One entry as a fixture writes it: the way it reads in the file. */
+export interface EntrySpec {
+  author: string;
+  /** `HH:MM`, on the discussion's date. */
+  time: string;
+  subject: string;
+  to: string[];
+  /** The answered entry, as `Name HH:MM`. */
+  re?: string;
+  kind?: FeedbackKind;
+  body: string;
+}
+
+export interface FixtureDiscussion {
+  project: string;
+  discussion: Discussion;
+  events: Event[];
+}
+
+/** The date a discussion opened, from its folder name. */
+export function discussionDate(id: string): string {
+  return id.slice(0, 10);
+}
+
+/**
+ * Turns entries into events the way the reader would: the line from who
+ * wrote it, ordinals per author, and `Re` resolved when exactly one entry
+ * matches.
+ */
+export function buildEvents(
+  id: string,
+  humans: readonly string[],
+  entries: readonly EntrySpec[],
+): Event[] {
+  const date = discussionDate(id);
+  const ordinals = new Map<string, number>();
+  const lines = new Map<string, number>();
+  const events: Event[] = [];
+  for (const spec of entries) {
+    const author = spec.author.toLowerCase();
+    const ordinal = (ordinals.get(author) ?? 0) + 1;
+    ordinals.set(author, ordinal);
+    const human = humans.includes(author);
+    const path = human ? `discussion/${id}/feedback/${author}.hmd` : `discussion/${id}/${author}.hmd`;
+    const first = (lines.get(author) ?? 2) + 1;
+    const last = first + 3 + spec.body.split("\n").length;
+    lines.set(author, last + 1);
+
+    let re: string | null = null;
+    if (spec.re !== undefined) {
+      const [name, time] = spec.re.split(" ");
+      const matches = events.filter(
+        (e) => e.author === name?.toLowerCase() && e.at === `${date}T${time ?? ""}`,
+      );
+      const only = matches[0];
+      if (matches.length === 1 && only !== undefined) {
+        re = only.id;
+      }
+    }
+
+    events.push({
+      id: `${id}/${author}/${ordinal}`,
+      discussion: id,
+      line: human ? "human" : "agent",
+      author,
+      ordinal,
+      at: `${date}T${spec.time}`,
+      subject: spec.subject,
+      to: spec.to,
+      re,
+      re_text: spec.re ?? null,
+      kind: human ? (spec.kind ?? "note") : null,
+      body: spec.body,
+      source: { path, first_line: first, last_line: last },
+    });
+  }
+  return events;
+}

@@ -1,0 +1,110 @@
+import { useSyncExternalStore } from "react";
+
+/** The sections of the project menu. */
+export type Section = "inbox" | "sessions" | "knowledge" | "activity";
+/** The sections that arrive in later phases. */
+export type LaterSection = "boards" | "discussions" | "agents" | "team";
+
+export const LATER_SECTIONS: readonly LaterSection[] = ["boards", "discussions", "agents", "team"];
+
+export type Route =
+  | { screen: "hub" }
+  | { screen: "inbox"; project: string }
+  | { screen: "sessions"; project: string }
+  | { screen: "session"; project: string; id: string; entry: string | null; tab: SessionTab }
+  | { screen: "knowledge"; project: string; path: string | null }
+  | { screen: "activity"; project: string }
+  | { screen: "later"; project: string; section: LaterSection }
+  | { screen: "missing"; hash: string };
+
+export type SessionTab = "conversation" | "summary" | "plan";
+
+function isLater(s: string): s is LaterSection {
+  return (LATER_SECTIONS as readonly string[]).includes(s);
+}
+
+function isTab(s: string | null): s is SessionTab {
+  return s === "conversation" || s === "summary" || s === "plan";
+}
+
+/** Reads a route from a location hash such as `#/p/tab/inbox`. */
+export function parseRoute(hash: string): Route {
+  const raw = hash.replace(/^#/, "");
+  const [pathPart = "", queryPart = ""] = raw.split("?", 2);
+  const query = new URLSearchParams(queryPart);
+  const segments = pathPart.split("/").filter((s) => s !== "").map(decodeURIComponent);
+  const [first, project, section, ...rest] = segments;
+
+  if (first === undefined) return { screen: "hub" };
+  if (first !== "p" || project === undefined) return { screen: "missing", hash };
+
+  switch (section) {
+    case undefined:
+    case "inbox":
+      return { screen: "inbox", project };
+    case "sessions": {
+      const id = rest[0];
+      if (id === undefined) return { screen: "sessions", project };
+      const tab = query.get("tab");
+      return { screen: "session", project, id, entry: query.get("entry"), tab: isTab(tab) ? tab : "conversation" };
+    }
+    case "knowledge":
+      return { screen: "knowledge", project, path: rest.length === 0 ? null : rest.join("/") };
+    case "activity":
+      return { screen: "activity", project };
+    case "later": {
+      const which = rest[0];
+      return which !== undefined && isLater(which) ? { screen: "later", project, section: which } : { screen: "missing", hash };
+    }
+    default:
+      return { screen: "missing", hash };
+  }
+}
+
+const enc = encodeURIComponent;
+
+/** The hash for a route, the inverse of `parseRoute`. */
+export function hrefFor(route: Route): string {
+  switch (route.screen) {
+    case "hub":
+      return "#/";
+    case "inbox":
+      return `#/p/${enc(route.project)}/inbox`;
+    case "sessions":
+      return `#/p/${enc(route.project)}/sessions`;
+    case "session": {
+      const query = new URLSearchParams();
+      if (route.tab !== "conversation") query.set("tab", route.tab);
+      if (route.entry !== null) query.set("entry", route.entry);
+      const q = query.toString();
+      return `#/p/${enc(route.project)}/sessions/${enc(route.id)}${q === "" ? "" : `?${q}`}`;
+    }
+    case "knowledge":
+      return `#/p/${enc(route.project)}/knowledge${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
+    case "activity":
+      return `#/p/${enc(route.project)}/activity`;
+    case "later":
+      return `#/p/${enc(route.project)}/later/${route.section}`;
+    case "missing":
+      return route.hash;
+  }
+}
+
+export function navigate(route: Route): void {
+  window.location.hash = hrefFor(route);
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  return parseRoute(hash);
+}
+
+/** The project a route belongs to, or null on the hub view. */
+export function projectOf(route: Route): string | null {
+  return "project" in route ? route.project : null;
+}

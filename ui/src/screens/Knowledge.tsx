@@ -1,0 +1,256 @@
+import { useEffect, useState } from "react";
+import type { Card, CardListItem, GitState } from "../api/types";
+import { Markdown } from "../components/Markdown";
+import { useApp, useAsync } from "../lib/app";
+import { dirname } from "../lib/paths";
+import { hrefFor } from "../lib/router";
+import { Workspace } from "../shell/ContextPanel";
+import { Failed, Loading } from "./common";
+
+interface Folder {
+  name: string;
+  path: string;
+  folders: Folder[];
+  cards: CardListItem[];
+}
+
+/** The vault's folders and cards, as a tree. */
+export function buildTree(cards: readonly CardListItem[]): Folder {
+  const root: Folder = { name: "", path: "", folders: [], cards: [] };
+  for (const card of cards) {
+    const parts = card.path.split("/");
+    parts.pop();
+    let node = root;
+    for (const part of parts) {
+      const path = node.path === "" ? part : `${node.path}/${part}`;
+      let next = node.folders.find((f) => f.name === part);
+      if (next === undefined) {
+        next = { name: part, path, folders: [], cards: [] };
+        node.folders.push(next);
+      }
+      node = next;
+    }
+    node.cards.push(card);
+  }
+  const sort = (f: Folder) => {
+    f.folders.sort((a, b) => a.name.localeCompare(b.name));
+    f.cards.sort((a, b) => a.path.localeCompare(b.path));
+    f.folders.forEach(sort);
+  };
+  sort(root);
+  return root;
+}
+
+function changedIn(folder: Folder): boolean {
+  return folder.cards.some((c) => c.git !== "clean") || folder.folders.some(changedIn);
+}
+
+function fileName(path: string): string {
+  return (path.split("/").pop() ?? path).replace(/\.hmd$/, "");
+}
+
+const GIT_LABEL: Record<GitState, string> = { clean: "clean", modified: "modified", new: "new, not committed" };
+
+function Tree({ folder, project, selected, open, toggle }: { folder: Folder; project: string; selected: string; open: Set<string>; toggle: (path: string) => void }) {
+  return (
+    <ul className="tree__list">
+      {folder.folders.map((f) => {
+        const isOpen = open.has(f.path);
+        return (
+          <li key={f.path} className="tree__folder">
+            <button type="button" className="tree__toggle" aria-expanded={isOpen} onClick={() => toggle(f.path)}>
+              <span className="tree__caret" aria-hidden="true">
+                {isOpen ? "▾" : "▸"}
+              </span>
+              {f.name}
+              {!isOpen && changedIn(f) && <span className="git-dot" aria-label="has changes" />}
+            </button>
+            {isOpen && <Tree folder={f} project={project} selected={selected} open={open} toggle={toggle} />}
+          </li>
+        );
+      })}
+      {folder.cards.map((c) => (
+        <li key={c.path}>
+          <a
+            className={`tree__card${c.path === selected ? " is-current" : ""}`}
+            href={hrefFor({ screen: "knowledge", project, path: c.path })}
+            aria-current={c.path === selected ? "page" : undefined}
+            title={c.title}
+          >
+            {c.git !== "clean" ? <span className={`git-dot git-dot--${c.git}`} aria-label={GIT_LABEL[c.git]} /> : <span className="git-dot git-dot--none" aria-hidden="true" />}
+            {fileName(c.path)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CardPanel({ card, project }: { card: Card; project: string }) {
+  const entries = Object.entries(card.frontmatter);
+  return (
+    <div className="card-panel">
+      <h3 className="panel-heading">Backlinks</h3>
+      {card.backlinks.length === 0 ? (
+        <p className="muted small">No card links here.</p>
+      ) : (
+        <ul className="backlinks">
+          {card.backlinks.map((b) => (
+            <li key={b.path}>
+              <a href={hrefFor({ screen: "knowledge", project, path: b.path })}>{b.title}</a>
+              <span className="muted small"> {b.path}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3 className="panel-heading">Frontmatter</h3>
+      {entries.length === 0 ? (
+        <p className="muted small">—</p>
+      ) : (
+        <dl className="frontmatter">
+          {entries.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <h3 className="panel-heading">Git</h3>
+      <p className={`git-state git-state--${card.git}`}>
+        <span className={`git-dot git-dot--${card.git}`} aria-hidden="true" /> {GIT_LABEL[card.git]}
+      </p>
+    </div>
+  );
+}
+
+function CardView({ project, path }: { project: string; path: string }) {
+  const { client, changed } = useApp();
+  const card = useAsync((c) => c.card(project, path), [project, path]);
+  const [editing, setEditing] = useState(false);
+  const [source, setSource] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditing(false);
+    setError(null);
+  }, [path]);
+
+  if (card.state === "loading") return <Workspace title="Card"><Loading /></Workspace>;
+  if (card.state === "error") return <Workspace title="Card"><Failed error={card.error} /></Workspace>;
+  const c = card.value;
+
+  async function save() {
+    setError(null);
+    try {
+      await client.saveCard(project, path, source);
+      setEditing(false);
+      changed();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <Workspace title="Card" panel={<CardPanel card={c} project={project} />}>
+      <article className="card-view">
+        <header className="card-view__head">
+          <div>
+            <p className="card-view__path muted">{c.path}</p>
+            {(editing || !/^#\s/m.test(c.body)) && <h1 className="card-view__title">{c.title}</h1>}
+          </div>
+          <div className="card-view__actions">
+            {editing ? (
+              <>
+                <button type="button" className="button button--quiet" onClick={() => setEditing(false)}>
+                  Cancel
+                </button>
+                <button type="button" className="button button--primary" onClick={() => void save()}>
+                  Save
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="button"
+                aria-pressed={editing}
+                onClick={() => {
+                  setSource(c.body);
+                  setEditing(true);
+                }}
+              >
+                Edit
+              </button>
+            )}
+          </div>
+        </header>
+        {error !== null && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {editing ? (
+          <textarea className="card-editor" aria-label="Card source" value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
+        ) : (
+          <div className="card-view__body">
+            <Markdown source={c.body} cardPath={c.path} cardHref={(p) => hrefFor({ screen: "knowledge", project, path: p })} />
+          </div>
+        )}
+      </article>
+    </Workspace>
+  );
+}
+
+/** The project's vault: the tree, a card, and its backlinks. */
+export function Knowledge({ project, path }: { project: string; path: string | null }) {
+  const cards = useAsync((c) => c.cards(project), [project]);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+
+  const list = cards.state === "ok" ? cards.value : [];
+  const selected = path ?? list.find((c) => c.path === "index.hmd")?.path ?? list[0]?.path ?? null;
+
+  useEffect(() => {
+    if (selected === null) return;
+    setOpen((prev) => {
+      const next = new Set(prev);
+      let dir = dirname(selected);
+      while (dir !== "") {
+        next.add(dir);
+        dir = dirname(dir);
+      }
+      return next;
+    });
+  }, [selected]);
+
+  const toggle = (p: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+
+  return (
+    <div className="knowledge">
+      <nav className="tree" aria-label="Vault">
+        {cards.state === "loading" && <Loading />}
+        {cards.state === "error" && <Failed error={cards.error} />}
+        {cards.state === "ok" && (
+          <>
+            <Tree folder={buildTree(list)} project={project} selected={selected ?? ""} open={open} toggle={toggle} />
+            <p className="tree__legend muted small">
+              <span className="git-dot git-dot--modified" aria-hidden="true" /> changed since the last commit
+            </p>
+          </>
+        )}
+      </nav>
+      {selected === null ? (
+        <Workspace title="Card">
+          <p className="muted">This vault has no cards.</p>
+        </Workspace>
+      ) : (
+        <CardView project={project} path={selected} />
+      )}
+    </div>
+  );
+}
