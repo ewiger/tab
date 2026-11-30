@@ -180,6 +180,11 @@ One crate parses, and the binary and the API expose the result.
   GET  /api/projects/{p}/discussions/{id}/join            the join prompt for a new agent
   ```
 
+- A stream opens with a `: connected` comment, sends nothing that came before
+  it, and then sends `entry` (an event), `diagnostic` (a rewrite or a shrunk
+  file), `discussion` (a new folder, on the project stream) and `read_error`
+  (a read that failed), with keep-alive comments between them. The name
+  `error` is left to the browser's own event for a dropped connection.
 - `POST .../feedback` MUST append to the person's own file under
   `feedback/`, creating it with a preamble if it is missing, and MUST write
   the heading, `To`, `Re` and `Kind` lines itself from the request's fields.

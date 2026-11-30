@@ -281,7 +281,7 @@ describe("the HTTP client's streams", () => {
     source.send("entry", event);
     source.send("diagnostic", { discussion: D, kind: "entry_rewritten", path: "a.hmd", line: 3, event: null, message: "m" });
     source.send("discussion", { discussion: "2026-11-30-new-01" });
-    source.send("error", { discussion: null, error: "cannot list the discussions" });
+    source.send("read_error", { discussion: null, error: "cannot list the discussions" });
     expect(seen).toEqual([
       "status connecting",
       "status live",

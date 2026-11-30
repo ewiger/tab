@@ -24,18 +24,17 @@ sections marked. It runs with `npm run dev` and no server. The components read
 through one client interface, with a fixture implementation and an HTTP one
 that has been driven against `tab serve` on every screen, writes included.
 
-The next step is to agree the design, and to follow discussions live.
+Sessions, the Inbox and Activity follow discussions live, a person can start a
+session and invite an agent into it, and the name can be set from the UI. The
+next step is to agree the design.
 
 ## Open
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
 | todo | **Agree the design on the prototype.** Walk the screens, and write every change back into the UI shell record and its wireframes | The wireframes' counts disagreed with each other; the prototype's data is consistent and the wireframes need to follow | [[tab-0002#prototyping]] |
-| todo | **Follow discussions live.** Use the server-sent event streams in the conversation, the inbox counts and Activity | The server's streams are being built | [[tab-0004#the-tools]] |
-| backlog | **Fewer requests for the hub and the inbox.** The hub reads each project's discussions for its recent sessions and last entry, and the inbox reads every discussion to parse its *Waiting on* list | The server does not serve these yet | [[tab-0002#the-hub-view]], [[tab-0004#the-inbox]] |
 | backlog | **Open on one project** when started for one, as `tab open` in a repository does | — | [[tab-0002#two-levels]] |
 | backlog | **Hide the later sections in a release build** | The prototype shows them marked as later | [[tab-0002#the-project-menu]] |
-| backlog | **The join prompt.** Copyable text that brings a new agent session into a discussion | With the session screen | [[tab-0005#joining-an-agent]] |
 | backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
 
 ## Broken
@@ -49,6 +48,8 @@ The next step is to agree the design, and to follow discussions live.
 | Limitation | Why it stands | References |
 | --- | --- | --- |
 | A project opens on its Inbox, and the waiting count counts only entries addressed to the person and unanswered | The record does not say which screen a project opens on; the summaries' waiting lists are shown but not counted, since they are prose | [[tab-0002#the-hub-view]] |
+| A person's own feedback can count toward the new-entries pill when they send it while scrolled up | Harmless, and the pill clears on scrolling down | [[tab-0002#sessions]] |
+| Activity's first load reads every session's events | There is no project-wide events route yet; after that it is live | [[tab-0002#activity]] |
 | Knowledge shows no Git state over the real API | The server does not provide it yet; the fixtures still show it | [[tab-0002#knowledge]] |
 | Backlinks count only `[[…]]` references, not Markdown links between cards | That is how `hypermarkdown` resolves; the UI shows what it resolves | [[tab-0002#knowledge]] |
 
@@ -63,9 +64,19 @@ The next step is to agree the design, and to follow discussions live.
   fixture data with 27 component tests [[tab-0002#the-hub-view]],
   [[tab-0002#the-project-view]], [[tab-0002#sessions]], [[tab-0002#inbox]],
   [[tab-0002#knowledge]], [[tab-0002#activity]].
+- **Live discussions** — one project stream for every screen of a project:
+  new entries appended to the conversation, with a pill when the person has
+  scrolled up; diagnostics in the session's banner; the Inbox, its count and
+  Activity updated; reconnecting with backoff, and a live mark in the top bar.
+  The hub polls every five seconds instead, so it holds no stream per project
+  [[tab-0004#the-tools]].
+- **New session and Invite agent** — a session created from the Sessions list
+  with the server's warnings shown, and the join prompt for a new agent with a
+  Copy button [[tab-0005#joining-an-agent]].
+- **Setting the name** — from the banner that says it is unset.
 - **The real API** — every route through one HTTP client, with the server's
   errors shown to the person; banners for an unset name and an unreachable
-  server; empty, missing and vault-less projects; 70 tests
+  server; empty, missing and vault-less projects; 92 tests
   [[tab-0002#prototyping]].
 - **The health page** — reports whether the server is reachable, and its
   version [[tab-0001#the-stack]].
@@ -85,6 +96,8 @@ None.
 
 ## Changelog
 
+- 2026-11-30: live discussions, New session, Invite agent and setting the name
+  are done.
 - 2026-11-30: the UI runs on the real API, and the build `tab` serves uses it
   by default.
 - 2026-11-30: the prototype is done; agreeing the design and the HTTP client are

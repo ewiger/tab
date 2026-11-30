@@ -74,7 +74,7 @@ fn update_events(id: &DiscussionId, update: &Update, line: Option<Line>) -> Vec<
 
 fn error_event(discussion: Option<&DiscussionId>, error: &Error) -> Option<SseEvent> {
     sse(
-        "error",
+        "read_error",
         &StreamError {
             discussion,
             error: &error.message,
@@ -83,11 +83,17 @@ fn error_event(discussion: Option<&DiscussionId>, error: &Error) -> Option<SseEv
 }
 
 fn respond(rx: mpsc::Receiver<SseEvent>) -> Response {
-    let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+    // A comment first, so a proxy that holds the headers until the first byte
+    // of the body opens the stream at once rather than at the first event.
+    let opened = futures_util::stream::once(async {
+        Ok::<_, Infallible>(SseEvent::default().comment("connected"))
+    });
+    let events = futures_util::stream::unfold(rx, |mut rx| async move {
         rx.recv()
             .await
             .map(|event| (Ok::<_, Infallible>(event), rx))
     });
+    let stream = futures_util::StreamExt::chain(opened, events);
     Sse::new(stream)
         .keep_alive(KeepAlive::new().interval(KEEP_ALIVE).text("keep-alive"))
         .into_response()

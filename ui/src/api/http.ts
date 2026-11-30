@@ -225,13 +225,13 @@ export class HttpClient implements TabClient {
         const d = data(m);
         if (isObject(d) && typeof d.discussion === "string") handlers.onDiscussion?.(d.discussion);
       });
-      es.addEventListener("error", (e: globalThis.Event) => {
-        const d = e instanceof MessageEvent ? data(e) : null;
-        if (isObject(d) && typeof d.error === "string") {
-          handlers.onError?.(d as unknown as StreamError);
-          return;
-        }
-        // The connection failed or dropped.
+      es.addEventListener("read_error", (m: MessageEvent) => {
+        const d = data(m);
+        if (isObject(d) && typeof d.error === "string") handlers.onError?.(d as unknown as StreamError);
+      });
+      es.addEventListener("error", () => {
+        // EventSource's own event: the connection failed or dropped. The
+        // server's read errors come as `read_error`.
         es.close();
         if (source === es) source = null;
         if (stopped) return;
