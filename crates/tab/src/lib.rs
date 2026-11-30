@@ -3,7 +3,13 @@
 
 #![forbid(unsafe_code)]
 
+pub mod cards;
 pub mod cli;
 pub mod config;
+pub mod discussions;
+pub mod error;
+pub mod feedback;
 pub mod projects;
 pub mod server;
+pub mod settings;
+pub mod workspace;

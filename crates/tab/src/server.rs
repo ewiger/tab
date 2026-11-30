@@ -1,23 +1,38 @@
 //! The local server: the HTTP API under `/api`.
+//!
+//! Every answer is JSON, errors included, as `{"error": "..."}`. The
+//! registry and the settings are read again on every request, so a change
+//! from the command line shows without a restart, and the file work runs on
+//! the blocking pool.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use axum::extract::{Request, State};
+use axum::body::Bytes;
+use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::{Json, Router, routing::get};
+use axum::routing::{delete, get};
+use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::projects::{Project, Registry};
+use crate::error::{self, Error, ErrorKind};
+use crate::feedback::FeedbackRequest;
+use crate::projects::{Project, ProjectName, RegistryError};
+use crate::settings::SettingsView;
+use crate::workspace::Workspace;
+use crate::{cards, discussions, feedback};
 
 /// The address the server binds when neither `--addr` nor `TAB_ADDR` names
 /// one. Loopback only: the local application is not reachable from other
 /// machines.
 pub const DEFAULT_ADDR: &str = "127.0.0.1:7340";
+
+/// The origins of the UI's development server, Vite, allowed with `--dev`.
+pub const DEV_ORIGINS: [&str; 2] = ["http://localhost:5173", "http://127.0.0.1:5173"];
 
 /// The body of `GET /api/health`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,8 +41,15 @@ pub struct Health {
     pub version: String,
 }
 
+/// How the server runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Options {
+    /// Also allow the UI's development origins, [`DEV_ORIGINS`].
+    pub dev: bool,
+}
+
 /// The `Host` values and origins the server answers: its bound address, and
-/// `localhost` on the same port.
+/// `localhost` on the same port; with `--dev`, the development origins too.
 #[derive(Debug)]
 struct Allowed {
     hosts: Vec<String>,
@@ -35,9 +57,12 @@ struct Allowed {
 }
 
 impl Allowed {
-    fn for_addr(addr: SocketAddr) -> Self {
+    fn for_addr(addr: SocketAddr, options: Options) -> Self {
         let hosts = vec![addr.to_string(), format!("localhost:{}", addr.port())];
-        let origins = hosts.iter().map(|h| format!("http://{h}")).collect();
+        let mut origins: Vec<String> = hosts.iter().map(|h| format!("http://{h}")).collect();
+        if options.dev {
+            origins.extend(DEV_ORIGINS.iter().map(|o| (*o).to_owned()));
+        }
         Self { hosts, origins }
     }
 
@@ -62,12 +87,46 @@ impl Allowed {
 
 #[derive(Debug, Clone)]
 struct AppState {
-    config_dir: Arc<PathBuf>,
+    workspace: Workspace,
     allowed: Arc<Allowed>,
 }
 
-fn error(status: StatusCode, message: impl Into<String>) -> Response {
+fn error_body(status: StatusCode, message: impl Into<String>) -> Response {
     (status, Json(json!({ "error": message.into() }))).into_response()
+}
+
+fn error_response(e: &Error) -> Response {
+    let status = match e.kind {
+        ErrorKind::BadRequest => StatusCode::BAD_REQUEST,
+        ErrorKind::Forbidden => StatusCode::FORBIDDEN,
+        ErrorKind::NotFound => StatusCode::NOT_FOUND,
+        ErrorKind::Conflict => StatusCode::CONFLICT,
+        ErrorKind::Internal => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    let body = match e.reason {
+        Some(reason) => json!({ "error": e.message, "reason": reason }),
+        None => json!({ "error": e.message }),
+    };
+    (status, Json(body)).into_response()
+}
+
+/// Runs file work on the blocking pool and answers its result as JSON.
+async fn blocking<T, F>(status: StatusCode, work: F) -> Response
+where
+    T: Serialize + Send + 'static,
+    F: FnOnce() -> error::Result<T> + Send + 'static,
+{
+    match tokio::task::spawn_blocking(work).await {
+        Ok(Ok(value)) => (status, Json(value)).into_response(),
+        Ok(Err(e)) => error_response(&e),
+        Err(e) => error_body(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
+}
+
+/// Parses a JSON request body, with a JSON error when it does not parse.
+fn parse_body<T: for<'de> Deserialize<'de>>(body: &[u8]) -> error::Result<T> {
+    serde_json::from_slice(body)
+        .map_err(|e| Error::bad_request(format!("invalid request body: {e}")))
 }
 
 /// Refuses requests that do not name this server in `Host`, against DNS
@@ -75,7 +134,7 @@ fn error(status: StatusCode, message: impl Into<String>) -> Response {
 async fn guard(State(state): State<AppState>, request: Request, next: Next) -> Response {
     match state.allowed.check(request.headers()) {
         Ok(()) => next.run(request).await,
-        Err(why) => error(StatusCode::FORBIDDEN, why),
+        Err(why) => error_body(StatusCode::FORBIDDEN, why),
     }
 }
 
@@ -86,33 +145,258 @@ async fn health() -> Json<Health> {
     })
 }
 
-/// The registered projects. The registry is read on every request, so a
-/// project added or removed from the command line shows without a restart.
-async fn projects(State(state): State<AppState>) -> Response {
-    let dir = Arc::clone(&state.config_dir);
-    let read = tokio::task::spawn_blocking(move || Registry::load(&dir).map(|r| r.projects()));
-    match read.await {
-        Ok(Ok(projects)) => Json::<Vec<Project>>(projects).into_response(),
-        Ok(Err(e)) => error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
-        Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+/// A registered project as `/api/projects` lists it: with the number of
+/// agent events waiting on the person, null when the name is not set or the
+/// project cannot be read.
+#[derive(Debug, Clone, Serialize)]
+pub struct ProjectView {
+    #[serde(flatten)]
+    pub project: Project,
+    pub waiting: Option<usize>,
+}
+
+fn project_view(workspace: &Workspace, project: Project) -> ProjectView {
+    let waiting = workspace.person().ok().and_then(|person| {
+        workspace
+            .project(project.name.as_str())
+            .and_then(|open| discussions::waiting_count(&open, &person))
+            .ok()
+    });
+    ProjectView { project, waiting }
+}
+
+fn registry_error(e: RegistryError) -> Error {
+    match e {
+        RegistryError::UnknownProject(_) => Error::not_found(e.to_string()),
+        RegistryError::NoSuchDirectory { .. }
+        | RegistryError::NotARepository(_)
+        | RegistryError::NoDefaultName(_)
+        | RegistryError::InvalidName(_)
+        | RegistryError::DuplicateName(_)
+        | RegistryError::DuplicatePath { .. } => Error::bad_request(e.to_string()),
+        RegistryError::Read { .. }
+        | RegistryError::Parse { .. }
+        | RegistryError::Write { .. }
+        | RegistryError::Serialise(_) => Error::internal(e.to_string()),
     }
+}
+
+/// The registered projects.
+async fn projects(State(state): State<AppState>) -> Response {
+    blocking(StatusCode::OK, move || {
+        let workspace = state.workspace;
+        let projects = workspace.registry()?.projects();
+        Ok(projects
+            .into_iter()
+            .map(|p| project_view(&workspace, p))
+            .collect::<Vec<_>>())
+    })
+    .await
+}
+
+/// The body of `POST /api/projects`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AddProject {
+    path: PathBuf,
+    #[serde(default)]
+    name: Option<String>,
+}
+
+/// Registers a project, as `tab project add` does.
+async fn add_project(State(state): State<AppState>, body: Bytes) -> Response {
+    blocking(StatusCode::CREATED, move || {
+        let request: AddProject = parse_body(&body)?;
+        if !request.path.is_absolute() {
+            return Err(Error::bad_request("`path` must be absolute"));
+        }
+        let name = request
+            .name
+            .map(|n| n.parse::<ProjectName>())
+            .transpose()
+            .map_err(|e| Error::bad_request(e.to_string()))?;
+        let mut registry = state.workspace.registry()?;
+        let project = registry.add(&request.path, name).map_err(registry_error)?;
+        registry.save().map_err(registry_error)?;
+        Ok(project_view(&state.workspace, project))
+    })
+    .await
+}
+
+/// Forgets a project. Its files are not touched.
+async fn remove_project(State(state): State<AppState>, Path(name): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        let mut registry = state.workspace.registry()?;
+        let project = registry.remove(&name).map_err(registry_error)?;
+        registry.save().map_err(registry_error)?;
+        Ok(project)
+    })
+    .await
+}
+
+async fn settings(State(state): State<AppState>) -> Response {
+    blocking(StatusCode::OK, move || {
+        Ok(SettingsView::from(state.workspace.settings()?))
+    })
+    .await
+}
+
+async fn discussion_list(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        let project = state.workspace.project(&p)?;
+        let person = state.workspace.settings()?.name;
+        discussions::list(&project, person.as_ref())
+    })
+    .await
+}
+
+async fn discussion_detail(
+    State(state): State<AppState>,
+    Path((p, id)): Path<(String, String)>,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        let project = state.workspace.project(&p)?;
+        let person = state.workspace.settings()?.name;
+        discussions::detail(&project, &id, person.as_ref())
+    })
+    .await
+}
+
+#[derive(Debug, Deserialize)]
+struct EventsQuery {
+    line: Option<String>,
+}
+
+async fn discussion_events(
+    State(state): State<AppState>,
+    Path((p, id)): Path<(String, String)>,
+    Query(query): Query<EventsQuery>,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        let line = query
+            .line
+            .as_deref()
+            .map(discussions::parse_line)
+            .transpose()?;
+        let project = state.workspace.project(&p)?;
+        discussions::events(&project, &id, false, line)
+    })
+    .await
+}
+
+async fn post_feedback(
+    State(state): State<AppState>,
+    Path((p, id)): Path<(String, String)>,
+    body: Bytes,
+) -> Response {
+    blocking(StatusCode::CREATED, move || {
+        let request: FeedbackRequest = parse_body(&body)?;
+        let project = state.workspace.project(&p)?;
+        let person = state.workspace.person()?;
+        feedback::append(&project, &id, false, &person, &request, feedback::now()?)
+    })
+    .await
+}
+
+async fn project_inbox(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        let project = state.workspace.project(&p)?;
+        let person = state.workspace.person()?;
+        discussions::inbox(&project, &person)
+    })
+    .await
+}
+
+async fn inbox(State(state): State<AppState>) -> Response {
+    blocking(StatusCode::OK, move || {
+        let person = state.workspace.person()?;
+        discussions::inbox_all(&state.workspace, &person)
+    })
+    .await
+}
+
+async fn card_list(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        cards::list(&state.workspace.project(&p)?)
+    })
+    .await
+}
+
+async fn card_detail(
+    State(state): State<AppState>,
+    Path((p, path)): Path<(String, String)>,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        cards::detail(&state.workspace.project(&p)?, &path)
+    })
+    .await
+}
+
+async fn card_save(
+    State(state): State<AppState>,
+    Path((p, path)): Path<(String, String)>,
+    body: Bytes,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        let source = std::str::from_utf8(&body)
+            .map_err(|_| Error::bad_request("the card's source must be UTF-8 text"))?;
+        cards::save(&state.workspace.project(&p)?, &path, source)
+    })
+    .await
+}
+
+async fn not_found() -> Response {
+    error_body(StatusCode::NOT_FOUND, "no such endpoint")
+}
+
+async fn method_not_allowed() -> Response {
+    error_body(
+        StatusCode::METHOD_NOT_ALLOWED,
+        "the endpoint does not take this method",
+    )
 }
 
 /// The API, for a server bound at `addr` and a registry in `config_dir`.
 pub fn app(config_dir: PathBuf, addr: SocketAddr) -> Router {
+    app_with(config_dir, addr, Options::default())
+}
+
+/// The API, with options.
+pub fn app_with(config_dir: PathBuf, addr: SocketAddr, options: Options) -> Router {
     let state = AppState {
-        config_dir: Arc::new(config_dir),
-        allowed: Arc::new(Allowed::for_addr(addr)),
+        workspace: Workspace::new(config_dir),
+        allowed: Arc::new(Allowed::for_addr(addr, options)),
     };
     Router::new()
         .route("/api/health", get(health))
-        .route("/api/projects", get(projects))
+        .route("/api/settings", get(settings))
+        .route("/api/inbox", get(inbox))
+        .route("/api/projects", get(projects).post(add_project))
+        .route("/api/projects/{p}", delete(remove_project))
+        .route("/api/projects/{p}/inbox", get(project_inbox))
+        .route("/api/projects/{p}/discussions", get(discussion_list))
+        .route("/api/projects/{p}/discussions/{id}", get(discussion_detail))
+        .route(
+            "/api/projects/{p}/discussions/{id}/events",
+            get(discussion_events),
+        )
+        .route(
+            "/api/projects/{p}/discussions/{id}/feedback",
+            axum::routing::post(post_feedback),
+        )
+        .route("/api/projects/{p}/cards", get(card_list))
+        .route(
+            "/api/projects/{p}/cards/{*path}",
+            get(card_detail).put(card_save),
+        )
+        .fallback(not_found)
+        .method_not_allowed_fallback(method_not_allowed)
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
 }
 
 /// Binds `addr` and serves the API until the process ends.
-pub async fn serve(addr: SocketAddr, config_dir: PathBuf) -> std::io::Result<()> {
+pub async fn serve(addr: SocketAddr, config_dir: PathBuf, options: Options) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let addr = listener.local_addr()?;
     if !addr.ip().is_loopback() {
@@ -122,7 +406,13 @@ pub async fn serve(addr: SocketAddr, config_dir: PathBuf) -> std::io::Result<()>
         );
     }
     println!("tab {} listening on http://{addr}", tab_core::VERSION);
-    axum::serve(listener, app(config_dir, addr)).await
+    if options.dev {
+        eprintln!(
+            "tab: development mode: also allowing the origins {}",
+            DEV_ORIGINS.join(" and ")
+        );
+    }
+    axum::serve(listener, app_with(config_dir, addr, options)).await
 }
 
 /// Asks the server at `addr` for its health, with a short timeout. `None`

@@ -5,8 +5,10 @@
 //! when the command failed, and `2` when it was called wrongly. Errors go to
 //! standard error only.
 
+mod discussion;
 mod project;
 mod serve;
+mod settings;
 mod status;
 
 use std::io::{self, Write};
@@ -42,6 +44,10 @@ enum Command {
         /// without authentication.
         #[arg(long, env = "TAB_ADDR", default_value = DEFAULT_ADDR)]
         addr: SocketAddr,
+        /// Also allow the UI's development server (Vite, on port 5173) as an
+        /// origin.
+        #[arg(long)]
+        dev: bool,
     },
     /// Whether the server runs, where, and the registered projects.
     Status {
@@ -52,6 +58,111 @@ enum Command {
     /// Register, list, and forget projects.
     #[command(subcommand)]
     Project(ProjectCommand),
+    /// Show and change the person's settings.
+    #[command(subcommand)]
+    Settings(SettingsCommand),
+    /// The current project's discussions.
+    #[command(subcommand)]
+    Discussion(DiscussionCommand),
+    /// Print a discussion's events, in stream order.
+    Events {
+        /// The discussion's folder name, or a unique prefix of it.
+        discussion: String,
+        /// Print one line only.
+        #[arg(long, value_enum)]
+        line: Option<LineArg>,
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Append the person's feedback to a discussion; the body is read from
+    /// standard input.
+    Feedback {
+        /// The discussion's folder name, or a unique prefix of it.
+        discussion: String,
+        /// The participants it is addressed to, comma-separated, or `all`.
+        #[arg(long, required = true, value_delimiter = ',')]
+        to: Vec<String>,
+        /// The identifier of the event it answers, `<discussion>/<author>/<n>`.
+        #[arg(long)]
+        re: Option<String>,
+        /// The kind of feedback; `note` when left out.
+        #[arg(long, value_enum)]
+        kind: Option<KindArg>,
+        /// The entry's subject, the text of its heading.
+        #[arg(long)]
+        subject: String,
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum SettingsCommand {
+    /// The settings.
+    Show,
+    /// Change one setting.
+    Set {
+        /// The setting.
+        #[arg(value_enum)]
+        key: SettingKey,
+        /// Its new value.
+        value: String,
+    },
+}
+
+/// The settings that can be set.
+#[derive(Debug, Clone, Copy, clap::ValueEnum)]
+enum SettingKey {
+    /// The lowercase name the person writes feedback as.
+    Name,
+}
+
+#[derive(Debug, Subcommand)]
+enum DiscussionCommand {
+    /// The project's discussions, newest first.
+    List {
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, clap::ValueEnum)]
+enum LineArg {
+    Agent,
+    Human,
+}
+
+impl From<LineArg> for tab_discussion::Line {
+    fn from(line: LineArg) -> Self {
+        match line {
+            LineArg::Agent => Self::Agent,
+            LineArg::Human => Self::Human,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, clap::ValueEnum)]
+enum KindArg {
+    Decision,
+    Correction,
+    Approval,
+    Question,
+    Note,
+}
+
+impl From<KindArg> for tab_discussion::FeedbackKind {
+    fn from(kind: KindArg) -> Self {
+        match kind {
+            KindArg::Decision => Self::Decision,
+            KindArg::Correction => Self::Correction,
+            KindArg::Approval => Self::Approval,
+            KindArg::Question => Self::Question,
+            KindArg::Note => Self::Note,
+        }
+    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -80,9 +191,43 @@ pub fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
         None => print_help(),
-        Some(Command::Serve { addr }) => serve::run(addr),
+        Some(Command::Serve { addr, dev }) => serve::run(addr, dev),
         Some(Command::Status { addr }) => status::run(addr, cli.json),
         Some(Command::Project(command)) => project::run(command, cli.json),
+        Some(Command::Settings(command)) => settings::run(command, cli.json),
+        Some(Command::Discussion(DiscussionCommand::List { project })) => {
+            discussion::list(project.as_deref(), cli.json)
+        }
+        Some(Command::Events {
+            discussion,
+            line,
+            project,
+        }) => discussion::events(
+            &discussion,
+            line.map(Into::into),
+            project.as_deref(),
+            cli.json,
+        ),
+        Some(Command::Feedback {
+            discussion,
+            to,
+            re,
+            kind,
+            subject,
+            project,
+        }) => discussion::feedback(
+            &discussion,
+            crate::feedback::FeedbackRequest {
+                to,
+                re,
+                kind: kind.map(Into::into),
+                subject,
+                body: String::new(),
+                author: None,
+            },
+            project.as_deref(),
+            cli.json,
+        ),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
