@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { splitFrontmatter } from "../api/derive";
 import type { Card, CardListItem, GitState } from "../api/types";
 import { Markdown } from "../components/Markdown";
 import { useApp, useAsync } from "../lib/app";
@@ -42,7 +43,7 @@ export function buildTree(cards: readonly CardListItem[]): Folder {
 }
 
 function changedIn(folder: Folder): boolean {
-  return folder.cards.some((c) => c.git !== "clean") || folder.folders.some(changedIn);
+  return folder.cards.some((c) => c.git !== undefined && c.git !== "clean") || folder.folders.some(changedIn);
 }
 
 function fileName(path: string): string {
@@ -77,7 +78,11 @@ function Tree({ folder, project, selected, open, toggle }: { folder: Folder; pro
             aria-current={c.path === selected ? "page" : undefined}
             title={c.title}
           >
-            {c.git !== "clean" ? <span className={`git-dot git-dot--${c.git}`} aria-label={GIT_LABEL[c.git]} /> : <span className="git-dot git-dot--none" aria-hidden="true" />}
+            {c.git !== undefined && c.git !== "clean" ? (
+              <span className={`git-dot git-dot--${c.git}`} aria-label={GIT_LABEL[c.git]} />
+            ) : (
+              <span className="git-dot git-dot--none" aria-hidden="true" />
+            )}
             {fileName(c.path)}
           </a>
         </li>
@@ -86,19 +91,20 @@ function Tree({ folder, project, selected, open, toggle }: { folder: Folder; pro
   );
 }
 
-function CardPanel({ card, project }: { card: Card; project: string }) {
-  const entries = Object.entries(card.frontmatter);
+function CardPanel({ card, project, titles }: { card: Card; project: string; titles: Map<string, string> }) {
+  const entries = splitFrontmatter(card.source).frontmatter;
+  const sources = [...new Set(card.backlinks.map((b) => b.source))];
   return (
     <div className="card-panel">
       <h3 className="panel-heading">Backlinks</h3>
-      {card.backlinks.length === 0 ? (
+      {sources.length === 0 ? (
         <p className="muted small">No card links here.</p>
       ) : (
         <ul className="backlinks">
-          {card.backlinks.map((b) => (
-            <li key={b.path}>
-              <a href={hrefFor({ screen: "knowledge", project, path: b.path })}>{b.title}</a>
-              <span className="muted small"> {b.path}</span>
+          {sources.map((source) => (
+            <li key={source}>
+              <a href={hrefFor({ screen: "knowledge", project, path: source })}>{titles.get(source) ?? source}</a>
+              <span className="muted small"> {source}</span>
             </li>
           ))}
         </ul>
@@ -108,23 +114,27 @@ function CardPanel({ card, project }: { card: Card; project: string }) {
         <p className="muted small">—</p>
       ) : (
         <dl className="frontmatter">
-          {entries.map(([k, v]) => (
-            <div key={k}>
+          {entries.map(([k, v], i) => (
+            <div key={`${i}:${k}`}>
               <dt>{k}</dt>
-              <dd>{v}</dd>
+              <dd className="frontmatter__value">{v}</dd>
             </div>
           ))}
         </dl>
       )}
-      <h3 className="panel-heading">Git</h3>
-      <p className={`git-state git-state--${card.git}`}>
-        <span className={`git-dot git-dot--${card.git}`} aria-hidden="true" /> {GIT_LABEL[card.git]}
-      </p>
+      {card.git !== undefined && (
+        <>
+          <h3 className="panel-heading">Git</h3>
+          <p className={`git-state git-state--${card.git}`}>
+            <span className={`git-dot git-dot--${card.git}`} aria-hidden="true" /> {GIT_LABEL[card.git]}
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
-function CardView({ project, path }: { project: string; path: string }) {
+function CardView({ project, path, titles }: { project: string; path: string; titles: Map<string, string> }) {
   const { client, changed } = useApp();
   const card = useAsync((c) => c.card(project, path), [project, path]);
   const [editing, setEditing] = useState(false);
@@ -139,6 +149,7 @@ function CardView({ project, path }: { project: string; path: string }) {
   if (card.state === "loading") return <Workspace title="Card"><Loading /></Workspace>;
   if (card.state === "error") return <Workspace title="Card"><Failed error={card.error} /></Workspace>;
   const c = card.value;
+  const body = splitFrontmatter(c.source).body;
 
   async function save() {
     setError(null);
@@ -152,12 +163,12 @@ function CardView({ project, path }: { project: string; path: string }) {
   }
 
   return (
-    <Workspace title="Card" panel={<CardPanel card={c} project={project} />}>
+    <Workspace title="Card" panel={<CardPanel card={c} project={project} titles={titles} />}>
       <article className="card-view">
         <header className="card-view__head">
           <div>
             <p className="card-view__path muted">{c.path}</p>
-            {(editing || !/^#\s/m.test(c.body)) && <h1 className="card-view__title">{c.title}</h1>}
+            {(editing || !/^#\s/m.test(body)) && <h1 className="card-view__title">{c.title}</h1>}
           </div>
           <div className="card-view__actions">
             {editing ? (
@@ -175,7 +186,7 @@ function CardView({ project, path }: { project: string; path: string }) {
                 className="button"
                 aria-pressed={editing}
                 onClick={() => {
-                  setSource(c.body);
+                  setSource(c.source);
                   setEditing(true);
                 }}
               >
@@ -193,7 +204,7 @@ function CardView({ project, path }: { project: string; path: string }) {
           <textarea className="card-editor" aria-label="Card source" value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
         ) : (
           <div className="card-view__body">
-            <Markdown source={c.body} cardPath={c.path} cardHref={(p) => hrefFor({ screen: "knowledge", project, path: p })} />
+            <Markdown source={body} cardPath={c.path} references={c.references} cardHref={(p) => hrefFor({ screen: "knowledge", project, path: p })} />
           </div>
         )}
       </article>
@@ -206,7 +217,9 @@ export function Knowledge({ project, path }: { project: string; path: string | n
   const cards = useAsync((c) => c.cards(project), [project]);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
-  const list = cards.state === "ok" ? cards.value : [];
+  const list = useMemo(() => (cards.state === "ok" ? cards.value : []), [cards]);
+  const titles = useMemo(() => new Map(list.map((c) => [c.path, c.title])), [list]);
+  const anyGit = list.some((c) => c.git !== undefined);
   const selected = path ?? list.find((c) => c.path === "index.hmd")?.path ?? list[0]?.path ?? null;
 
   useEffect(() => {
@@ -238,9 +251,11 @@ export function Knowledge({ project, path }: { project: string; path: string | n
         {cards.state === "ok" && (
           <>
             <Tree folder={buildTree(list)} project={project} selected={selected ?? ""} open={open} toggle={toggle} />
-            <p className="tree__legend muted small">
-              <span className="git-dot git-dot--modified" aria-hidden="true" /> changed since the last commit
-            </p>
+            {anyGit && (
+              <p className="tree__legend muted small">
+                <span className="git-dot git-dot--modified" aria-hidden="true" /> changed since the last commit
+              </p>
+            )}
           </>
         )}
       </nav>
@@ -249,7 +264,7 @@ export function Knowledge({ project, path }: { project: string; path: string | n
           <p className="muted">This vault has no cards.</p>
         </Workspace>
       ) : (
-        <CardView project={project} path={selected} />
+        <CardView project={project} path={selected} titles={titles} />
       )}
     </div>
   );

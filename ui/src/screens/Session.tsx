@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Discussion, Event, Person, RosterMember } from "../api/types";
-import { addressedTo, waitingOn } from "../api/derive";
+import type { DiscussionDetail, Event, Participant } from "../api/types";
+import { addressedTo, orchestratorOf, waitingOn, waitingOnList } from "../api/derive";
 import { Composer, emptyDraft, type Draft } from "../components/Composer";
 import { EntryCard, whoClass } from "../components/EntryCard";
 import { Markdown } from "../components/Markdown";
@@ -8,7 +8,7 @@ import { useApp, useAsync } from "../lib/app";
 import { day, displayName, hhmm } from "../lib/format";
 import { hrefFor, type SessionTab } from "../lib/router";
 import { Workspace } from "../shell/ContextPanel";
-import { Failed, Loading } from "./common";
+import { Failed, Loading, SetNamePrompt } from "./common";
 
 type Filter = "all" | "line:agent" | "line:human" | "me" | `who:${string}`;
 
@@ -18,28 +18,24 @@ function parseFilter(value: string): Filter {
   return "all";
 }
 
-/** The agent who keeps the summary and the plan. */
-function orchestratorOf(roster: RosterMember[]): RosterMember | undefined {
-  return roster.find((m) => m.kind === "agent" && m.role.startsWith("orchestrator")) ?? roster.find((m) => m.kind === "agent");
-}
-
-function applyFilter(events: Event[], filter: Filter, person: Person): Event[] {
+function applyFilter(events: Event[], filter: Filter, person: string | null): Event[] {
   if (filter === "all") return events;
   if (filter === "line:agent") return events.filter((e) => e.line === "agent");
   if (filter === "line:human") return events.filter((e) => e.line === "human");
-  if (filter === "me") return events.filter((e) => e.line === "agent" && addressedTo(e, person.feedback_as));
+  if (filter === "me") return person === null ? [] : events.filter((e) => e.line === "agent" && addressedTo(e, person));
   const who = filter.slice(4);
   return events.filter((e) => e.author === who);
 }
 
 /** The roster member an author is, matching the file name to the name. */
-function memberName(roster: RosterMember[], author: string): string {
-  return roster.find((m) => m.name.toLowerCase() === author)?.name ?? displayName(author);
+function memberName(roster: Participant[], author: string): string {
+  return roster.find((m) => m.name.toLowerCase() === author.toLowerCase())?.name ?? displayName(author);
 }
 
-function Roster({ discussion, events, person }: { discussion: Discussion; events: Event[]; person: Person }) {
+function Roster({ discussion, events, person }: { discussion: DiscussionDetail; events: Event[]; person: string | null }) {
+  const waitingList = waitingOnList(discussion.summary);
   const lastOf = (name: string) => {
-    const mine = events.filter((e) => e.author === name.toLowerCase());
+    const mine = events.filter((e) => e.author.toLowerCase() === name.toLowerCase());
     const last = mine[mine.length - 1];
     return last === undefined ? null : hhmm(last.at);
   };
@@ -66,11 +62,11 @@ function Roster({ discussion, events, person }: { discussion: Discussion; events
           );
         })}
       </ul>
-      {discussion.waiting_on.length > 0 && (
+      {waitingList.length > 0 && (
         <>
-          <h3 className="panel-heading">Waiting on {person.name}</h3>
+          <h3 className="panel-heading">Waiting on {person === null ? "you" : displayName(person)}</h3>
           <ol className="waiting-on">
-            {discussion.waiting_on.map((item) => (
+            {waitingList.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ol>
@@ -109,7 +105,7 @@ export function Session({ project, id, entry, tab }: Props) {
 
   const byId = useMemo(() => new Map((events.state === "ok" ? events.value : []).map((e) => [e.id, e])), [events]);
 
-  if (discussion.state === "loading" || events.state === "loading" || person === null) {
+  if (discussion.state === "loading" || events.state === "loading") {
     return <Workspace title="Roster"><Loading /></Workspace>;
   }
   if (discussion.state === "error") return <Workspace title="Roster"><Failed error={discussion.error} /></Workspace>;
@@ -120,8 +116,8 @@ export function Session({ project, id, entry, tab }: Props) {
   const shown = applyFilter(all, filter, person);
   const last = all[all.length - 1];
   const today = last === undefined ? null : day(last.at);
-  const waiting = new Set(waitingOn(all, person.feedback_as).map((e) => e.id));
-  const addressees = [...d.roster.filter((m) => m.name.toLowerCase() !== person.feedback_as).map((m) => m.name), "all"];
+  const waiting = new Set(person === null ? [] : waitingOn(all, person).map((e) => e.id));
+  const addressees = [...d.roster.filter((m) => m.name.toLowerCase() !== person?.toLowerCase()).map((m) => m.name), "all"];
   const answerable = all.filter((e) => e.line === "agent").reverse();
 
   function reply(ev: Event) {
@@ -132,7 +128,7 @@ export function Session({ project, id, entry, tab }: Props) {
   async function send(dr: Draft) {
     if (person === null) return;
     await client.postFeedback(project, id, {
-      author: person.feedback_as,
+      author: person,
       to: [dr.to],
       re: dr.re,
       kind: dr.kind,
@@ -153,17 +149,20 @@ export function Session({ project, id, entry, tab }: Props) {
             <a className="session__crumb muted" href={hrefFor({ screen: "sessions", project })}>
               Sessions
             </a>
-            <h1>{d.id}</h1>
+            <h1>{d.title ?? d.id}</h1>
+            {d.title !== null && <span className="muted small">{d.id}</span>}
           </div>
-          <p className="session__goal">
-            <span className="muted">Goal:</span> {d.goal}
-          </p>
+          {d.goal !== null && (
+            <p className="session__goal">
+              <span className="muted">Goal:</span> {d.goal}
+            </p>
+          )}
           {d.diagnostics.length > 0 && (
             <div className="banner banner--warning" role="status">
               <strong>Protocol</strong>
               <ul>
-                {d.diagnostics.map((x) => (
-                  <li key={`${x.path}:${x.line}`}>{x.message}</li>
+                {d.diagnostics.map((x, i) => (
+                  <li key={i}>{x.message}</li>
                 ))}
               </ul>
             </div>
@@ -185,7 +184,7 @@ export function Session({ project, id, entry, tab }: Props) {
                 <span className="muted">filter</span>
                 <select aria-label="Filter entries" value={filter} onChange={(e) => setFilter(parseFilter(e.target.value))}>
                   <option value="all">all</option>
-                  <option value="me">addressed to me</option>
+                  {person !== null && <option value="me">addressed to me</option>}
                   <option value="line:agent">agent line</option>
                   <option value="line:human">human line</option>
                   {d.roster.map((m) => (
@@ -218,21 +217,20 @@ export function Session({ project, id, entry, tab }: Props) {
               ))}
             </ol>
             <div className="session__composer">
-              <Composer
-                draft={current}
-                onChange={setDraft}
-                onSend={send}
-                addressees={addressees}
-                answerable={answerable}
-                writesAs={person.feedback_as}
-              />
+              {d.layout === "legacy" ? (
+                <p className="muted">This session is in the older layout, without feedback/, so feedback cannot be written to it.</p>
+              ) : person === null ? (
+                <SetNamePrompt />
+              ) : (
+                <Composer draft={current} onChange={setDraft} onSend={send} addressees={addressees} answerable={answerable} writesAs={person} />
+              )}
             </div>
           </>
         )}
         {tab === "summary" && (
           <article className="document">
             <p className="document__path muted">summary.hmd · kept by {orchestratorOf(d.roster)?.name ?? "the orchestrator"}</p>
-            <Markdown source={d.summary} />
+            {d.summary === null ? <p className="muted">This session has no summary.hmd.</p> : <Markdown source={d.summary} />}
           </article>
         )}
         {tab === "plan" && (

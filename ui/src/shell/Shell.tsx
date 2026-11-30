@@ -4,6 +4,7 @@ import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
 import { Dialogs } from "./Dialogs";
 import { ProjectMenu } from "./ProjectMenu";
+import { StatusBanner } from "./StatusBanner";
 import { TopBar } from "./TopBar";
 
 function typing(target: EventTarget | null): boolean {
@@ -57,6 +58,9 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   return (
     <div className={`shell${project === null ? " shell--hub" : " shell--project"}`}>
       <TopBar project={project} route={route} />
+      <div className="shell__status">
+        <StatusBanner />
+      </div>
       {project === null ? (
         <div className="hub-frame">{children}</div>
       ) : (

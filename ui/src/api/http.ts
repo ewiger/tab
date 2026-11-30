@@ -1,28 +1,20 @@
 import type { TabClient } from "./client";
+import { ApiError } from "./errors";
 import type {
+  AddProjectRequest,
   Card,
   CardListItem,
-  Discussion,
-  DiscussionListItem,
+  DiscussionDetail,
+  DiscussionSummary,
   Event,
   FeedbackRequest,
   Health,
-  Inbox,
+  InboxItem,
   Line,
-  Person,
   Project,
+  RegisteredProject,
+  Settings,
 } from "./types";
-
-/** An error answer from the API, with its status. */
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-  }
-}
 
 const enc = encodeURIComponent;
 
@@ -31,10 +23,23 @@ function encodePath(path: string): string {
   return path.split("/").map(enc).join("/");
 }
 
+/** What nothing answering looks like to a person. */
+const UNREACHABLE = "Nothing answers at the API: start the server with `tab serve` (`tab serve --dev` beside the development UI).";
+
+/** The `{"error": ..., "reason"?: ...}` body every error answer of the server carries. */
+function errorBody(value: unknown): { error: string; reason: string | null } | null {
+  if (typeof value !== "object" || value === null || !("error" in value)) return null;
+  const { error } = value;
+  if (typeof error !== "string") return null;
+  const reason = "reason" in value && typeof value.reason === "string" ? value.reason : null;
+  return { error, reason };
+}
+
+type Body = { json: unknown } | { text: string };
+
 /**
- * The client over Tab's HTTP API. The discussion, event, feedback and inbox
- * paths are TAB-0004's. The person, project registration and card paths
- * are not specified yet, and are this client's assumption until they are.
+ * The client over Tab's HTTP API, `crates/tab/src/server.rs`. The server is
+ * the authority on the shapes; they are not re-checked here.
  */
 export class HttpClient implements TabClient {
   readonly source = "http";
@@ -44,56 +49,82 @@ export class HttpClient implements TabClient {
     this.base = base;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const init: RequestInit = { method, headers: { Accept: "application/json" } };
+  private async request<T>(method: string, path: string, body?: Body): Promise<T> {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    const init: RequestInit = { method, headers };
     if (body !== undefined) {
-      init.headers = { ...init.headers, "Content-Type": "application/json" };
-      init.body = JSON.stringify(body);
+      if ("json" in body) {
+        headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(body.json);
+      } else {
+        headers["Content-Type"] = "text/plain; charset=utf-8";
+        init.body = body.text;
+      }
     }
-    const response = await fetch(`${this.base}${path}`, init);
+
+    let response: Response;
+    try {
+      response = await fetch(`${this.base}${path}`, init);
+    } catch {
+      throw new ApiError(0, UNREACHABLE);
+    }
+
+    let parsed: unknown = undefined;
+    let isJson = false;
+    try {
+      parsed = await response.json();
+      isJson = true;
+    } catch {
+      // Not JSON: an empty body, or something other than the Tab server answered.
+    }
+
     if (!response.ok) {
-      throw new ApiError(response.status, `${method} ${path}: HTTP ${response.status}`);
+      const error = isJson ? errorBody(parsed) : null;
+      if (error !== null) throw new ApiError(response.status, error.error, error.reason);
+      // The Tab server answers every error in JSON. A bare 5xx comes from the
+      // development proxy when nothing listens behind it.
+      if (response.status >= 500) throw new ApiError(0, UNREACHABLE);
+      throw new ApiError(response.status, `${method} ${this.base}${path}: HTTP ${response.status}`);
     }
-    if (response.status === 204) {
-      return undefined as T;
+    if (!isJson) {
+      throw new ApiError(response.status, `${method} ${this.base}${path}: the answer is not JSON`);
     }
-    // The server is the authority on these shapes; they are not re-checked here.
-    return (await response.json()) as T;
+    return parsed as T;
   }
 
   health(): Promise<Health> {
     return this.request("GET", "/health");
   }
 
-  person(): Promise<Person> {
-    return this.request("GET", "/person");
+  settings(): Promise<Settings> {
+    return this.request("GET", "/settings");
   }
 
   projects(): Promise<Project[]> {
     return this.request("GET", "/projects");
   }
 
-  addProject(path: string): Promise<Project> {
-    return this.request("POST", "/projects", { path });
+  addProject(request: AddProjectRequest): Promise<Project> {
+    return this.request("POST", "/projects", { json: request });
   }
 
-  removeProject(project: string): Promise<void> {
+  removeProject(project: string): Promise<RegisteredProject> {
     return this.request("DELETE", `/projects/${enc(project)}`);
   }
 
-  inbox(): Promise<Inbox> {
+  inbox(): Promise<InboxItem[]> {
     return this.request("GET", "/inbox");
   }
 
-  projectInbox(project: string): Promise<Inbox> {
+  projectInbox(project: string): Promise<InboxItem[]> {
     return this.request("GET", `/projects/${enc(project)}/inbox`);
   }
 
-  discussions(project: string): Promise<DiscussionListItem[]> {
+  discussions(project: string): Promise<DiscussionSummary[]> {
     return this.request("GET", `/projects/${enc(project)}/discussions`);
   }
 
-  discussion(project: string, id: string): Promise<Discussion> {
+  discussion(project: string, id: string): Promise<DiscussionDetail> {
     return this.request("GET", `/projects/${enc(project)}/discussions/${enc(id)}`);
   }
 
@@ -103,7 +134,7 @@ export class HttpClient implements TabClient {
   }
 
   postFeedback(project: string, id: string, feedback: FeedbackRequest): Promise<Event> {
-    return this.request("POST", `/projects/${enc(project)}/discussions/${enc(id)}/feedback`, feedback);
+    return this.request("POST", `/projects/${enc(project)}/discussions/${enc(id)}/feedback`, { json: feedback });
   }
 
   cards(project: string): Promise<CardListItem[]> {
@@ -114,7 +145,7 @@ export class HttpClient implements TabClient {
     return this.request("GET", `/projects/${enc(project)}/cards/${encodePath(path)}`);
   }
 
-  saveCard(project: string, path: string, body: string): Promise<Card> {
-    return this.request("PUT", `/projects/${enc(project)}/cards/${encodePath(path)}`, { body });
+  saveCard(project: string, path: string, source: string): Promise<Card> {
+    return this.request("PUT", `/projects/${enc(project)}/cards/${encodePath(path)}`, { text: source });
   }
 }

@@ -1,3 +1,4 @@
+import { projectProblem } from "../api/derive";
 import { useAsync } from "../lib/app";
 import { hrefFor, type Route } from "../lib/router";
 import { usePopover } from "./usePopover";
@@ -35,19 +36,19 @@ export function ProjectSwitcher({ project, route }: { project: string; route: Ro
         <div className="popover" role="menu" aria-label="Switch project">
           <div className="popover__section">
             {list.map((p) =>
-              p.problem === null ? (
+              p.status === "ok" ? (
                 <a
-                  key={p.id}
+                  key={p.name}
                   role="menuitem"
-                  className={`popover__item switcher__item${p.id === project ? " is-current" : ""}`}
-                  href={hrefFor(sameSectionIn(route, p.id))}
+                  className={`popover__item switcher__item${p.name === project ? " is-current" : ""}`}
+                  href={hrefFor(sameSectionIn(route, p.name))}
                   onClick={() => setOpen(false)}
                 >
                   <span>{p.name}</span>
-                  {p.waiting > 0 && <span className="count">{p.waiting}</span>}
+                  {(p.waiting ?? 0) > 0 && <span className="count">{p.waiting}</span>}
                 </a>
               ) : (
-                <span key={p.id} className="popover__item is-disabled" title={p.problem}>
+                <span key={p.name} className="popover__item is-disabled" title={projectProblem(p.status) ?? undefined}>
                   {p.name} <span className="muted">unavailable</span>
                 </span>
               ),

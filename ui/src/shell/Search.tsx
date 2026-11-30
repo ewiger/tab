@@ -31,9 +31,9 @@ async function projectIndex(client: TabClient, project: string): Promise<Hit[]> 
       key: `s:${s.id}`,
       kind: "session" as const,
       label: shortSession(s.id),
-      detail: s.goal,
+      detail: s.goal ?? s.title ?? "",
       href: hrefFor({ screen: "session", project, id: s.id, entry: null, tab: "conversation" }),
-      text: `${s.id} ${s.goal}`,
+      text: `${s.id} ${s.title ?? ""} ${s.goal ?? ""}`,
     })),
     ...events.map((e) => ({
       key: `e:${e.id}`,
@@ -50,13 +50,13 @@ async function projectIndex(client: TabClient, project: string): Promise<Hit[]> 
 async function hubIndex(client: TabClient): Promise<Hit[]> {
   const projects = await client.projects();
   return projects
-    .filter((p) => p.problem === null)
+    .filter((p) => p.status === "ok")
     .map((p) => ({
-      key: `p:${p.id}`,
+      key: `p:${p.name}`,
       kind: "project" as const,
       label: p.name,
       detail: p.path,
-      href: hrefFor({ screen: "inbox", project: p.id }),
+      href: hrefFor({ screen: "inbox", project: p.name }),
       text: `${p.name} ${p.path}`,
     }));
 }

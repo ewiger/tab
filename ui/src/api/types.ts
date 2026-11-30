@@ -1,5 +1,6 @@
-// The shapes the HTTP API serves (TAB-0004, TAB-0003). Field names follow the
-// JSON the server writes, so the HTTP client can return these unchanged.
+// The shapes the HTTP API serves, field for field as `crates/tab` writes
+// them, so the HTTP client returns them unchanged. What the server does not
+// serve is derived in the UI (see `derive.ts`), never invented here.
 
 /** Which line an event belongs to, decided by where its file sits. */
 export type Line = "agent" | "human";
@@ -15,7 +16,7 @@ export const FEEDBACK_KINDS: readonly FeedbackKind[] = [
   "note",
 ];
 
-/** Where in the files an event was read from. */
+/** Where in the files an event was read from, relative to the discussion folder. */
 export interface EventSource {
   path: string;
   first_line: number;
@@ -28,13 +29,13 @@ export interface Event {
   id: string;
   discussion: string;
   line: Line;
-  /** The participant's file name without `.hmd`, in lowercase. */
+  /** The participant's file name without its extension. */
   author: string;
   ordinal: number;
   /** Local date and time to the minute, `YYYY-MM-DDTHH:MM`. */
   at: string;
   subject: string;
-  /** Participant names, or `["all"]`. */
+  /** Participant names, or `["all"]`; empty when the entry has no `To` line. */
   to: string[];
   /** The identifier of the entry this one answers, when it resolves. */
   re: string | null;
@@ -47,28 +48,35 @@ export interface Event {
   source: EventSource;
 }
 
-/** A session that had entries in the last day. */
-export interface RecentSession {
-  discussion: string;
-  agents: number;
+/** Where a registered project stands: there with a vault, gone, or without a vault. */
+export type ProjectStatus = "ok" | "missing" | "no-vault";
+
+/** A registered project (`GET /api/projects`). Its name addresses it in the API. */
+export interface Project {
+  name: string;
+  /** The repository's root. */
+  path: string;
+  /** The vault's root, the directory with `.hmd/`; null unless the status is `ok`. */
+  vault: string | null;
+  status: ProjectStatus;
+  /** Agent events waiting on the person; null when the name is not set or the project cannot be read. */
+  waiting: number | null;
 }
 
-/** A project registered with Tab, with its counts (`GET /api/projects`). */
-export interface Project {
-  /** The name the API addresses the project by. */
-  id: string;
-  name: string;
+/** A project as `POST` and `DELETE` answer it: without the waiting count. */
+export type RegisteredProject = Omit<Project, "waiting">;
+
+/** The body of `POST /api/projects`. */
+export interface AddProjectRequest {
+  /** An absolute path inside the repository. */
   path: string;
-  /** Items waiting on the person: the size of the project inbox. */
-  waiting: number;
-  recent_sessions: RecentSession[];
-  last_entry_at: string | null;
-  /** Why the project cannot be opened, such as a missing path or no vault. */
-  problem: string | null;
+  /** Defaults to the repository root's directory name. */
+  name?: string;
 }
 
 /** One member of a discussion's roster (TAB-0003, the folder note). */
-export interface RosterMember {
+export interface Participant {
+  /** As the roster writes it, such as `Alice`. */
   name: string;
   kind: "agent" | "human";
   role: string;
@@ -78,99 +86,143 @@ export interface RosterMember {
 
 /** A protocol problem the reader reported. */
 export interface Diagnostic {
+  /** A snake_case code, such as `malformed_heading`. */
+  kind: string;
+  path: string | null;
+  line: number | null;
+  event: string | null;
   message: string;
-  path: string;
-  line: number;
 }
 
+/** `index.hmd` with a human line, or the older `README.md` layout without one. */
+export type Layout = "current" | "legacy";
+
 /** A discussion as the list shows it (`GET /api/projects/{p}/discussions`). */
-export interface DiscussionListItem {
+export interface DiscussionSummary {
   id: string;
-  goal: string;
-  participants: string[];
+  title: string | null;
+  /** The first paragraph of the folder note after its title. */
+  goal: string | null;
+  layout: Layout;
+  participants: Participant[];
+  /** The number of events, on both lines. */
+  events: number;
+  /** The number of diagnostics. */
+  diagnostics: number;
   last_entry_at: string | null;
-  waiting: number;
+  /** Agent events waiting on the person; null when the name is not set. */
+  waiting: number | null;
+}
+
+/** What one read found in one participant file. */
+export interface FileRead {
+  path: string;
+  line: Line;
+  author: string;
+  bytes: number;
+  read: boolean;
+  entries: number;
 }
 
 /** One discussion's shared state (`GET /api/projects/{p}/discussions/{id}`). */
-export interface Discussion {
+export interface DiscussionDetail {
   id: string;
-  title: string;
-  goal: string;
-  roster: RosterMember[];
-  /** `summary.hmd`, as HyperMarkDown. */
-  summary: string;
-  /** `plan.hmd`, when the discussion has one. */
+  title: string | null;
+  goal: string | null;
+  layout: Layout;
+  roster: Participant[];
+  /** `summary.hmd` as written, or null. */
+  summary: string | null;
+  /** `plan.hmd` as written, or null. */
   plan: string | null;
-  /** The *Waiting on* list of the summary, as the orchestrator wrote it. */
-  waiting_on: string[];
+  files: FileRead[];
   diagnostics: Diagnostic[];
+  events: number;
+  last_entry_at: string | null;
+  waiting: number | null;
 }
 
-/** An agent event waiting on the person, labelled with its project. */
-export interface InboxEntry {
+/**
+ * An agent event waiting on the person, labelled with its project
+ * (`GET /api/inbox`, `GET /api/projects/{p}/inbox`): the event's fields
+ * with two more.
+ */
+export interface InboxItem extends Event {
   project: string;
-  event: Event;
+  discussion_title: string | null;
 }
 
-/** A session summary's *Waiting on* list. */
-export interface WaitingOnList {
-  project: string;
-  discussion: string;
-  /** The orchestrator who keeps the summary. */
-  author: string;
-  items: string[];
-}
-
-/** `GET /api/inbox` and `GET /api/projects/{p}/inbox`. */
-export interface Inbox {
-  entries: InboxEntry[];
-  waiting_on: WaitingOnList[];
-}
-
-/** `POST /api/projects/{p}/discussions/{id}/feedback`. */
+/** The body of `POST /api/projects/{p}/discussions/{id}/feedback`. */
 export interface FeedbackRequest {
-  /** The name the person writes feedback as; must match Tab's settings. */
-  author: string;
+  /** Participant names, or `["all"]`. */
   to: string[];
-  /** The identifier of the entry it answers, or null. */
-  re: string | null;
-  kind: FeedbackKind;
+  /** The identifier of the event it answers. */
+  re?: string | null;
+  /** `note` when left out. */
+  kind?: FeedbackKind | null;
   subject: string;
-  body: string;
+  body?: string;
+  /** When given, it must be the person's name in Tab's settings. */
+  author?: string;
 }
 
+/** Whether a card is changed since the last commit. The API does not serve it yet. */
 export type GitState = "clean" | "modified" | "new";
 
-/** A card in the vault's tree. */
+/** A card in the vault (`GET /api/projects/{p}/cards`). */
 export interface CardListItem {
+  /** Relative to the vault's namespace root. */
   path: string;
+  /** The file name without its extension. */
+  name: string;
   title: string;
-  git: GitState;
+  /** Only the fixtures carry it; absent over HTTP, where nothing is shown. */
+  git?: GitState;
 }
 
-export interface CardLink {
-  path: string;
-  title: string;
+/** Where a reference leads. */
+export type ReferenceTarget =
+  | { kind: "card"; path: string }
+  | { kind: "no-card" }
+  | { kind: "ambiguous"; candidates: string[] }
+  | { kind: "escapes" };
+
+/** One reference a card makes, such as `[[wiki/events]]`. */
+export interface Reference {
+  raw: string;
+  page: string;
+  embed: boolean;
+  line: number;
+  column: number;
+  target: ReferenceTarget;
 }
 
-/** One card with its references resolved. */
+/** A reference from another card to this one. */
+export interface Backlink {
+  /** The path of the card that makes the reference. */
+  source: string;
+  raw: string;
+  line: number;
+  column: number;
+}
+
+/** One card (`GET`/`PUT /api/projects/{p}/cards/{path}`). */
 export interface Card {
   path: string;
+  name: string;
   title: string;
-  /** The card's source, without the frontmatter. */
-  body: string;
-  frontmatter: Record<string, string>;
-  git: GitState;
-  backlinks: CardLink[];
+  /** The whole file, frontmatter included. A save sends it back whole. */
+  source: string;
+  references: Reference[];
+  backlinks: Backlink[];
+  /** Only the fixtures carry it; absent over HTTP. */
+  git?: GitState;
 }
 
-/** Who is using Tab, from its settings. */
-export interface Person {
-  /** The name shown to the person. */
-  name: string;
-  /** The name of their file under `feedback/`, and the name agents address. */
-  feedback_as: string;
+/** `GET /api/settings`. */
+export interface Settings {
+  /** The name the person writes feedback as, the stem of their file under `feedback/`; null until set. */
+  name: string | null;
 }
 
 /** `GET /api/health`. */
