@@ -110,6 +110,64 @@ async fn settings_show_the_name_or_null() {
 }
 
 #[tokio::test]
+async fn settings_put_sets_a_valid_name() {
+    let config = tempfile::tempdir().unwrap();
+    let (status, body) = Call::new("PUT", "/api/settings")
+        .json(&json!({ "name": "jo" }))
+        .send(config.path())
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "name": "jo" }));
+    let (_, body) = get(config.path(), "/api/settings").await;
+    assert_eq!(body, json!({ "name": "jo" }));
+    let saved = tab::settings::Settings::load(config.path()).unwrap();
+    assert_eq!(saved.name.unwrap().as_str(), "jo");
+
+    for bad in [
+        json!({ "name": "all" }),
+        json!({ "name": "Jo" }),
+        json!({ "name": "../jo" }),
+        json!({ "name": "" }),
+        json!({ "name": null }),
+        json!({}),
+        json!({ "name": "kim", "extra": 1 }),
+    ] {
+        let (status, body) = Call::new("PUT", "/api/settings")
+            .json(&bad)
+            .send(config.path())
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{bad}");
+        assert!(body["error"].is_string(), "{bad}");
+    }
+    let (_, body) = get(config.path(), "/api/settings").await;
+    assert_eq!(
+        body,
+        json!({ "name": "jo" }),
+        "a refused write changes nothing"
+    );
+}
+
+#[tokio::test]
+async fn settings_put_is_refused_from_another_origin_or_host() {
+    let config = tempfile::tempdir().unwrap();
+    let (status, _) = Call::new("PUT", "/api/settings")
+        .json(&json!({ "name": "eve" }))
+        .header("origin", "http://evil.example")
+        .send(config.path())
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let mut call = Call::new("PUT", "/api/settings").json(&json!({ "name": "eve" }));
+    call.headers.retain(|(n, _)| *n != "host");
+    let (status, _) = call
+        .header("host", "evil.example:7340")
+        .send(config.path())
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (_, body) = get(config.path(), "/api/settings").await;
+    assert_eq!(body, json!({ "name": null }));
+}
+
+#[tokio::test]
 async fn projects_count_what_waits_on_the_person() {
     let (config, _work, _root) = setup();
     let (status, body) = get(config.path(), "/api/projects").await;

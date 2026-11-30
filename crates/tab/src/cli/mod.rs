@@ -6,6 +6,7 @@
 //! standard error only.
 
 mod discussion;
+mod open;
 mod project;
 mod serve;
 mod settings;
@@ -48,6 +49,27 @@ enum Command {
         /// origin.
         #[arg(long)]
         dev: bool,
+    },
+    /// Open the UI on the project at PATH, or on the hub when PATH is in no
+    /// registered project; start the server in the background first if none
+    /// answers.
+    Open {
+        /// A directory inside a registered project; the innermost project
+        /// that holds it is opened.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// The address the server is looked for at, and started on.
+        #[arg(long, env = "TAB_ADDR", default_value = DEFAULT_ADDR)]
+        addr: SocketAddr,
+        /// Print the URL without opening a browser.
+        #[arg(long)]
+        no_browser: bool,
+    },
+    /// Stop the server `tab open` started in the background.
+    Stop {
+        /// The address of the server to stop.
+        #[arg(long, env = "TAB_ADDR", default_value = DEFAULT_ADDR)]
+        addr: SocketAddr,
     },
     /// Whether the server runs, where, and the registered projects.
     Status {
@@ -192,6 +214,12 @@ pub fn main() -> ExitCode {
     let result = match cli.command {
         None => print_help(),
         Some(Command::Serve { addr, dev }) => serve::run(addr, dev),
+        Some(Command::Open {
+            path,
+            addr,
+            no_browser,
+        }) => open::open(&path, addr, no_browser, cli.json),
+        Some(Command::Stop { addr }) => open::stop(addr, cli.json),
         Some(Command::Status { addr }) => status::run(addr, cli.json),
         Some(Command::Project(command)) => project::run(command, cli.json),
         Some(Command::Settings(command)) => settings::run(command, cli.json),

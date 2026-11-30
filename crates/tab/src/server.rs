@@ -1,6 +1,8 @@
-//! The local server: the HTTP API under `/api`.
+//! The local server: the HTTP API under `/api`, and the web UI from `/`.
 //!
-//! Every answer is JSON, errors included, as `{"error": "..."}`. The
+//! Every answer under `/api` is JSON, errors included, as
+//! `{"error": "..."}`; any other path gets the UI, [`crate::ui`]. The `Host`
+//! and `Origin` checks apply to every route. The
 //! registry and the settings are read again on every request, so a change
 //! from the command line shows without a restart, and the file work runs on
 //! the blocking pool.
@@ -11,7 +13,7 @@ use std::sync::Arc;
 
 use axum::body::Bytes;
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get};
@@ -22,7 +24,8 @@ use serde_json::json;
 use crate::error::{self, Error, ErrorKind};
 use crate::feedback::FeedbackRequest;
 use crate::projects::{Project, ProjectName, RegistryError};
-use crate::settings::SettingsView;
+use crate::settings::{PersonName, SettingsView};
+use crate::ui::Ui;
 use crate::workspace::Workspace;
 use crate::{cards, discussions, feedback};
 
@@ -39,6 +42,10 @@ pub const DEV_ORIGINS: [&str; 2] = ["http://localhost:5173", "http://127.0.0.1:5
 pub struct Health {
     pub name: String,
     pub version: String,
+    /// The server's process id, so `tab stop` stops only the process it
+    /// started.
+    #[serde(default)]
+    pub pid: Option<u32>,
 }
 
 /// How the server runs.
@@ -89,6 +96,7 @@ impl Allowed {
 struct AppState {
     workspace: Workspace,
     allowed: Arc<Allowed>,
+    ui: Ui,
 }
 
 fn error_body(status: StatusCode, message: impl Into<String>) -> Response {
@@ -142,6 +150,7 @@ async fn health() -> Json<Health> {
     Json(Health {
         name: "tab".to_owned(),
         version: tab_core::VERSION.to_owned(),
+        pid: Some(std::process::id()),
     })
 }
 
@@ -237,6 +246,29 @@ async fn remove_project(State(state): State<AppState>, Path(name): Path<String>)
 async fn settings(State(state): State<AppState>) -> Response {
     blocking(StatusCode::OK, move || {
         Ok(SettingsView::from(state.workspace.settings()?))
+    })
+    .await
+}
+
+/// The body of `PUT /api/settings`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PutSettings {
+    name: String,
+}
+
+/// Changes the person's name, as `tab settings set name` does.
+async fn put_settings(State(state): State<AppState>, body: Bytes) -> Response {
+    blocking(StatusCode::OK, move || {
+        let request: PutSettings = parse_body(&body)?;
+        let name = request
+            .name
+            .parse::<PersonName>()
+            .map_err(|e| Error::bad_request(e.to_string()))?;
+        let mut settings = state.workspace.settings()?;
+        settings.name = Some(name);
+        settings.save(state.workspace.config_dir())?;
+        Ok(SettingsView::from(settings))
     })
     .await
 }
@@ -345,8 +377,28 @@ async fn card_save(
     .await
 }
 
-async fn not_found() -> Response {
-    error_body(StatusCode::NOT_FOUND, "no such endpoint")
+/// Every path no route takes: a JSON 404 under `/api`, the UI elsewhere.
+async fn fallback(State(state): State<AppState>, method: Method, uri: Uri) -> Response {
+    let path = uri.path();
+    if path == "/api" || path.starts_with("/api/") {
+        return error_body(StatusCode::NOT_FOUND, "no such endpoint");
+    }
+    if method != Method::GET && method != Method::HEAD {
+        return error_body(
+            StatusCode::METHOD_NOT_ALLOWED,
+            "the UI answers only GET and HEAD",
+        );
+    }
+    let page = state.ui.page(path);
+    (
+        [
+            (header::CONTENT_TYPE, page.content_type),
+            (header::CACHE_CONTROL, page.cache_control),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        ],
+        page.body,
+    )
+        .into_response()
 }
 
 async fn method_not_allowed() -> Response {
@@ -361,15 +413,21 @@ pub fn app(config_dir: PathBuf, addr: SocketAddr) -> Router {
     app_with(config_dir, addr, Options::default())
 }
 
-/// The API, with options.
+/// The API, with options, and the UI built into the binary.
 pub fn app_with(config_dir: PathBuf, addr: SocketAddr, options: Options) -> Router {
+    app_with_ui(config_dir, addr, options, Ui::embedded())
+}
+
+/// The API, with options, serving `ui` outside `/api`.
+pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: Ui) -> Router {
     let state = AppState {
         workspace: Workspace::new(config_dir),
         allowed: Arc::new(Allowed::for_addr(addr, options)),
+        ui,
     };
     Router::new()
         .route("/api/health", get(health))
-        .route("/api/settings", get(settings))
+        .route("/api/settings", get(settings).put(put_settings))
         .route("/api/inbox", get(inbox))
         .route("/api/projects", get(projects).post(add_project))
         .route("/api/projects/{p}", delete(remove_project))
@@ -389,7 +447,7 @@ pub fn app_with(config_dir: PathBuf, addr: SocketAddr, options: Options) -> Rout
             "/api/projects/{p}/cards/{*path}",
             get(card_detail).put(card_save),
         )
-        .fallback(not_found)
+        .fallback(fallback)
         .method_not_allowed_fallback(method_not_allowed)
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
@@ -406,6 +464,12 @@ pub async fn serve(addr: SocketAddr, config_dir: PathBuf, options: Options) -> s
         );
     }
     println!("tab {} listening on http://{addr}", tab_core::VERSION);
+    if !Ui::embedded().is_built() {
+        eprintln!(
+            "tab: this binary carries no web UI; build it with `npm run build` in ui/, \
+             then build tab again"
+        );
+    }
     if options.dev {
         eprintln!(
             "tab: development mode: also allowing the origins {}",

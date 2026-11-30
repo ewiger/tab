@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::error::{Error, Result};
-use crate::projects::{Project, ProjectName, ProjectStatus, Registry};
+use crate::projects::{Project, ProjectEntry, ProjectName, ProjectStatus, Registry};
 use crate::settings::{PersonName, Settings};
 
 /// Tab's configuration, read afresh for every request or command, so a
@@ -89,23 +89,30 @@ impl Workspace {
         if let Some(name) = name {
             return self.project(name);
         }
+        let entry = self.registered_at(dir)?.ok_or_else(|| {
+            Error::not_found(format!(
+                "{} is not inside a registered project; give one with --project NAME, \
+                 or register it with `tab project add`",
+                dir.display()
+            ))
+        })?;
+        OpenProject::from_project(Project::inspect(&entry))
+    }
+
+    /// The registered project whose repository holds `dir`, the innermost
+    /// when they nest, whether or not it has a vault; `None` when `dir` is in
+    /// none.
+    pub fn registered_at(&self, dir: &Path) -> Result<Option<ProjectEntry>> {
         let dir = dir
             .canonicalize()
             .map_err(|e| Error::internal(format!("cannot open {}: {e}", dir.display())))?;
-        let registry = self.registry()?;
-        let entry = registry
+        Ok(self
+            .registry()?
             .entries()
             .iter()
             .filter(|e| dir.starts_with(&e.path))
             .max_by_key(|e| e.path.components().count())
-            .ok_or_else(|| {
-                Error::not_found(format!(
-                    "{} is not inside a registered project; give one with --project NAME, \
-                     or register it with `tab project add`",
-                    dir.display()
-                ))
-            })?;
-        OpenProject::from_project(Project::inspect(entry))
+            .cloned())
     }
 
     /// Every registered project with a vault, in the registry's order. The
