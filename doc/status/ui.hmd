@@ -2,6 +2,7 @@
 import:
   - from /proposals/TAB-0001 import index as tab-0001
   - from /proposals/TAB-0002 import index as tab-0002
+  - from /proposals/TAB-0004 import index as tab-0004
   - from /proposals/TAB-0005 import index as tab-0005
 ---
 
