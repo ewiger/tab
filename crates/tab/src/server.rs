@@ -21,13 +21,15 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::create::NewDiscussion;
 use crate::error::{self, Error, ErrorKind};
 use crate::feedback::FeedbackRequest;
+use crate::index::EventIndex;
 use crate::projects::{Project, ProjectName, RegistryError};
 use crate::settings::{PersonName, SettingsView};
 use crate::ui::Ui;
-use crate::workspace::Workspace;
-use crate::{cards, discussions, feedback};
+use crate::workspace::{OpenProject, Workspace};
+use crate::{cards, create, discussions, feedback, join, stream};
 
 /// The address the server binds when neither `--addr` nor `TAB_ADDR` names
 /// one. Loopback only: the local application is not reachable from other
@@ -95,6 +97,8 @@ impl Allowed {
 #[derive(Debug, Clone)]
 struct AppState {
     workspace: Workspace,
+    /// The last read of every discussion the server has read.
+    index: EventIndex,
     allowed: Arc<Allowed>,
     ui: Ui,
 }
@@ -156,22 +160,39 @@ async fn health() -> Json<Health> {
 
 /// A registered project as `/api/projects` lists it: with the number of
 /// agent events waiting on the person, null when the name is not set or the
-/// project cannot be read.
+/// project cannot be read; the time of its latest entry; and the
+/// discussions with an entry in the last day.
 #[derive(Debug, Clone, Serialize)]
 pub struct ProjectView {
     #[serde(flatten)]
     pub project: Project,
     pub waiting: Option<usize>,
+    pub last_entry_at: Option<tab_discussion::LocalDateTime>,
+    pub recent_sessions: Vec<discussions::RecentSession>,
 }
 
+/// How far back a discussion counts as recent on the hub.
+const RECENT_HOURS: i64 = 24;
+
 fn project_view(workspace: &Workspace, project: Project) -> ProjectView {
-    let waiting = workspace.person().ok().and_then(|person| {
-        workspace
-            .project(project.name.as_str())
-            .and_then(|open| discussions::waiting_count(&open, &person))
-            .ok()
+    let person = workspace.settings().ok().and_then(|s| s.name);
+    let activity = OpenProject::from_project(project.clone()).and_then(|open| {
+        discussions::activity(&open, person.as_ref(), feedback::hours_ago(RECENT_HOURS)?)
     });
-    ProjectView { project, waiting }
+    match activity {
+        Ok(activity) => ProjectView {
+            project,
+            waiting: activity.waiting,
+            last_entry_at: activity.last_entry_at,
+            recent_sessions: activity.recent_sessions,
+        },
+        Err(_) => ProjectView {
+            project,
+            waiting: None,
+            last_entry_at: None,
+            recent_sessions: Vec::new(),
+        },
+    }
 }
 
 fn registry_error(e: RegistryError) -> Error {
@@ -232,13 +253,14 @@ async fn add_project(State(state): State<AppState>, body: Bytes) -> Response {
     .await
 }
 
-/// Forgets a project. Its files are not touched.
+/// Forgets a project. Its files are not touched. Answers the project as it
+/// was listed.
 async fn remove_project(State(state): State<AppState>, Path(name): Path<String>) -> Response {
     blocking(StatusCode::OK, move || {
         let mut registry = state.workspace.registry()?;
         let project = registry.remove(&name).map_err(registry_error)?;
         registry.save().map_err(registry_error)?;
-        Ok(project)
+        Ok(project_view(&state.workspace, project))
     })
     .await
 }
@@ -277,7 +299,84 @@ async fn discussion_list(State(state): State<AppState>, Path(p): Path<String>) -
     blocking(StatusCode::OK, move || {
         let project = state.workspace.project(&p)?;
         let person = state.workspace.settings()?.name;
-        discussions::list(&project, person.as_ref())
+        discussions::list(&project, person.as_ref(), Some(&state.index))
+    })
+    .await
+}
+
+/// Creates a discussion, as `tab discussion new` does.
+async fn discussion_new(
+    State(state): State<AppState>,
+    Path(p): Path<String>,
+    body: Bytes,
+) -> Response {
+    blocking(StatusCode::CREATED, move || {
+        let request: NewDiscussion = parse_body(&body)?;
+        let project = state.workspace.project(&p)?;
+        let person = state.workspace.person()?;
+        create::create(&project, &person, &request, feedback::now()?.date())
+    })
+    .await
+}
+
+#[derive(Debug, Deserialize)]
+struct JoinQuery {
+    name: String,
+    role: String,
+}
+
+/// The join prompt for a new agent; writes nothing.
+async fn discussion_join(
+    State(state): State<AppState>,
+    Path((p, id)): Path<(String, String)>,
+    Query(query): Query<JoinQuery>,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        let project = state.workspace.project(&p)?;
+        join::prompt(&project, &id, false, &query.name, &query.role)
+    })
+    .await
+}
+
+/// New events of one discussion, as server-sent events.
+async fn discussion_stream(
+    State(state): State<AppState>,
+    Path((p, id)): Path<(String, String)>,
+    Query(query): Query<EventsQuery>,
+) -> Response {
+    let line = match query
+        .line
+        .as_deref()
+        .map(discussions::parse_line)
+        .transpose()
+    {
+        Ok(line) => line,
+        Err(e) => return error_response(&e),
+    };
+    stream::discussion(state.workspace, state.index, p, id, line)
+        .await
+        .unwrap_or_else(|e| error_response(&e))
+}
+
+/// New events of every discussion of a project, as server-sent events.
+async fn project_stream(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    stream::project(state.workspace, state.index, p)
+        .await
+        .unwrap_or_else(|e| error_response(&e))
+}
+
+/// The summaries' *Waiting on* lists of one project.
+async fn project_waiting(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        discussions::waiting_lists(&state.workspace.project(&p)?)
+    })
+    .await
+}
+
+/// The summaries' *Waiting on* lists of every project.
+async fn waiting(State(state): State<AppState>) -> Response {
+    blocking(StatusCode::OK, move || {
+        discussions::waiting_lists_all(&state.workspace)
     })
     .await
 }
@@ -289,7 +388,7 @@ async fn discussion_detail(
     blocking(StatusCode::OK, move || {
         let project = state.workspace.project(&p)?;
         let person = state.workspace.settings()?.name;
-        discussions::detail(&project, &id, person.as_ref())
+        discussions::detail(&project, &id, false, person.as_ref(), Some(&state.index))
     })
     .await
 }
@@ -422,6 +521,7 @@ pub fn app_with(config_dir: PathBuf, addr: SocketAddr, options: Options) -> Rout
 pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: Ui) -> Router {
     let state = AppState {
         workspace: Workspace::new(config_dir),
+        index: EventIndex::new(),
         allowed: Arc::new(Allowed::for_addr(addr, options)),
         ui,
     };
@@ -429,14 +529,28 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
         .route("/api/health", get(health))
         .route("/api/settings", get(settings).put(put_settings))
         .route("/api/inbox", get(inbox))
+        .route("/api/waiting", get(waiting))
         .route("/api/projects", get(projects).post(add_project))
         .route("/api/projects/{p}", delete(remove_project))
         .route("/api/projects/{p}/inbox", get(project_inbox))
-        .route("/api/projects/{p}/discussions", get(discussion_list))
+        .route("/api/projects/{p}/waiting", get(project_waiting))
+        .route("/api/projects/{p}/events/stream", get(project_stream))
+        .route(
+            "/api/projects/{p}/discussions",
+            get(discussion_list).post(discussion_new),
+        )
         .route("/api/projects/{p}/discussions/{id}", get(discussion_detail))
         .route(
             "/api/projects/{p}/discussions/{id}/events",
             get(discussion_events),
+        )
+        .route(
+            "/api/projects/{p}/discussions/{id}/events/stream",
+            get(discussion_stream),
+        )
+        .route(
+            "/api/projects/{p}/discussions/{id}/join",
+            get(discussion_join),
         )
         .route(
             "/api/projects/{p}/discussions/{id}/feedback",

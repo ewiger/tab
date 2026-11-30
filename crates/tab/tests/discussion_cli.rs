@@ -1,5 +1,5 @@
-//! `tab settings`, `tab discussion list`, `tab events` and `tab feedback`,
-//! run as a program over a temporary repository built from the fixtures.
+//! `tab settings`, `tab discussion list`, `new` and `join`, `tab events`
+//! with and without `--follow`, and `tab feedback`, run as a program over a temporary repository built from the fixtures.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -276,4 +276,176 @@ fn serve_dev_allows_the_vite_origin() {
             std::panic::resume_unwind(panic);
         }
     }
+}
+
+/// Kills the child when dropped, so a failing test leaves no process behind.
+struct Running(std::process::Child);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[test]
+fn events_follow_prints_new_entries_as_they_are_appended() {
+    let (config, _work, root) = setup();
+    let folder = root.join("doc/discussion").join(SHELL);
+    let existing = load_discussion(&folder).unwrap().events.len();
+    let mut child = Running(
+        Command::new(env!("CARGO_BIN_EXE_tab"))
+            .args(["events", "2026-11-29-ui", "--follow", "--json"])
+            .current_dir(&root)
+            .env("TAB_CONFIG_DIR", config.path())
+            .env_remove("TAB_ADDR")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let out = child.0.stdout.take().unwrap();
+    std::thread::spawn(move || {
+        for line in BufReader::new(out).lines() {
+            let Ok(line) = line else { return };
+            if tx.send(line).is_err() {
+                return;
+            }
+        }
+    });
+    let wait = std::time::Duration::from_secs(10);
+    for _ in 0..existing {
+        rx.recv_timeout(wait).expect("the existing events");
+    }
+
+    let mut bob = std::fs::OpenOptions::new()
+        .append(true)
+        .open(folder.join("bob.hmd"))
+        .unwrap();
+    write!(
+        bob,
+        "\n## 23:30 \u{2014} followed\n\n**To:** all\n\nSeen live.\n"
+    )
+    .unwrap();
+    drop(bob);
+    let line = rx.recv_timeout(wait).expect("the new event");
+    let event: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(event["id"], format!("{SHELL}/bob/3"));
+    assert_eq!(event["subject"], "followed");
+    // Still running until interrupted.
+    assert!(child.0.try_wait().unwrap().is_none());
+}
+
+#[test]
+fn discussion_new_creates_the_folder_with_the_next_counter() {
+    let (config, _work, root) = setup();
+    set_name(config.path(), "jo");
+    let args = [
+        "discussion",
+        "new",
+        "release-notes",
+        "--goal",
+        "Write the release notes.",
+        "--orchestrator",
+        "alice",
+    ];
+    let out = tab(config.path(), &root, &args);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("tab: warning: doc/discussion/ is not ignored by Git"),
+        "{}",
+        stderr(&out)
+    );
+    let today = tab::feedback::now().unwrap().date();
+    let first = format!("{today}-release-notes-01");
+    assert!(stdout(&out).contains(&first), "{}", stdout(&out));
+    let folder = root.join("doc/discussion").join(&first);
+    let index = std::fs::read_to_string(folder.join("index.hmd")).unwrap();
+    assert!(index.starts_with("# Release notes\n\nWrite the release notes.\n"));
+    assert!(index.contains("| **Jo** | human | decides |"));
+    assert!(index.contains("| **Alice** | agent | orchestrator"));
+    assert!(index.contains("feedback/"));
+    let summary = std::fs::read_to_string(folder.join("summary.hmd")).unwrap();
+    assert!(summary.contains("## Current state") && summary.contains("## Log"));
+    assert!(folder.join("feedback").is_dir());
+    let read = load_discussion(&folder).unwrap();
+    assert!(read.diagnostics.is_empty(), "{:?}", read.diagnostics);
+    assert_eq!(read.roster.len(), 2);
+
+    // With the folder ignored, no warning, and the next counter.
+    std::fs::write(root.join(".gitignore"), "target/\ndoc/discussion/\n").unwrap();
+    let out = tab(config.path(), &root, &[&args[..], &["--json"]].concat());
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(!stderr(&out).contains("warning"), "{}", stderr(&out));
+    let created = &json_lines(&out)[0];
+    assert_eq!(created["id"], format!("{today}-release-notes-02"));
+    assert_eq!(created["warnings"], serde_json::json!([]));
+
+    // The vault's own ignore file counts too.
+    std::fs::remove_file(root.join(".gitignore")).unwrap();
+    std::fs::write(root.join("doc/.gitignore"), "discussion/\n").unwrap();
+    let out = tab(config.path(), &root, &args);
+    assert!(!stderr(&out).contains("warning"), "{}", stderr(&out));
+}
+
+#[test]
+fn discussion_join_prints_the_prompt() {
+    let (config, _work, root) = setup();
+    let out = tab(
+        config.path(),
+        &root,
+        &[
+            "discussion",
+            "join",
+            "2026-11-29-ui",
+            "--name",
+            "Dave",
+            "--role",
+            "worker: the inbox",
+        ],
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let prompt = stdout(&out);
+    assert!(prompt.contains("as the agent Dave"), "{prompt}");
+    assert!(prompt.contains("`dave`"));
+    assert!(prompt.contains("worker: the inbox"));
+    assert!(prompt.contains(&format!("doc/discussion/{SHELL}/dave.hmd")));
+    assert!(prompt.contains("doc/memory/"));
+    assert!(prompt.contains("index.hmd"));
+    assert!(prompt.contains("summary.hmd"));
+    assert!(prompt.contains("Decisions come only from the human line"));
+    assert!(prompt.contains(&format!("doc/discussion/{SHELL}/feedback/")));
+    assert!(prompt.contains("addressed to Alice"), "{prompt}");
+    assert!(
+        !root
+            .join("doc/discussion")
+            .join(SHELL)
+            .join("dave.hmd")
+            .exists()
+    );
+
+    let out = tab(
+        config.path(),
+        &root,
+        &[
+            "discussion",
+            "join",
+            SHELL,
+            "--name",
+            "dave",
+            "--role",
+            "reviewer",
+            "--json",
+        ],
+    );
+    let body = &json_lines(&out)[0];
+    assert!(body["prompt"].as_str().unwrap().contains("reviewer"));
+
+    let out = tab(
+        config.path(),
+        &root,
+        &["discussion", "join", SHELL, "--name", "all", "--role", "x"],
+    );
+    assert_eq!(out.status.code(), Some(1));
 }

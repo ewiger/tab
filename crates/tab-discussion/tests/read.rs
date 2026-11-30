@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use tab_discussion::{
     DiagnosticKind, Discussion, DiscussionId, FeedbackKind, Layout, Line, ParticipantKind, compare,
-    list_discussions, load_discussion, read_plan, read_summary,
+    list_discussions, load_discussion, read_plan, read_summary, waiting_on,
 };
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -466,5 +466,14 @@ fn a_vault_lists_its_discussions_newest_first() -> TestResult {
 fn a_discussion_is_a_collaboration_session() -> TestResult {
     let id = DiscussionId::parse("2026-11-29-ui-shell-01")?;
     assert_eq!(id.session_id().as_str(), "2026-11-29-ui-shell-01");
+    Ok(())
+}
+
+#[test]
+fn the_summaries_waiting_lists_are_read() -> TestResult {
+    let summary = read_summary(&fixture("2026-11-29-ui-shell-01"))?.ok_or("no summary")?;
+    assert_eq!(waiting_on(&summary), ["Jo: the menu depth."]);
+    let older = read_summary(&fixture("2026-10-02-release-plan-01"))?.ok_or("no summary")?;
+    assert!(waiting_on(&older).is_empty());
     Ok(())
 }

@@ -1,12 +1,15 @@
-//! `tab discussion list`, `tab events` and `tab feedback`.
+//! `tab discussion list`, `new` and `join`, `tab events` and
+//! `tab feedback`.
 
 use std::io::{self, Read, Write};
 
-use tab_discussion::{Event, Line};
+use tab_discussion::{Diagnostic, Event, Line};
 
 use super::{CliResult, print_json};
+use crate::create::{self, NewDiscussion};
 use crate::discussions;
 use crate::feedback::{self, FeedbackRequest};
+use crate::follow::{DiscussionWatcher, POLL_INTERVAL};
 use crate::workspace::{OpenProject, Workspace};
 
 fn project(workspace: &Workspace, name: Option<&str>) -> Result<OpenProject, crate::error::Error> {
@@ -22,7 +25,7 @@ pub(super) fn list(project_name: Option<&str>, json: bool) -> CliResult {
     let workspace = Workspace::from_env()?;
     let project = project(&workspace, project_name)?;
     let person = workspace.settings()?.name;
-    let list = discussions::list(&project, person.as_ref())?;
+    let list = discussions::list(&project, person.as_ref(), None)?;
     if json {
         for discussion in &list {
             print_json(discussion)?;
@@ -85,25 +88,106 @@ fn write_event(out: &mut impl Write, event: &Event) -> io::Result<()> {
     writeln!(out)
 }
 
+fn print_events<'a>(
+    events: impl IntoIterator<Item = &'a Event>,
+    line: Option<Line>,
+    json: bool,
+) -> CliResult {
+    let events = events
+        .into_iter()
+        .filter(|e| line.is_none_or(|l| e.line == l));
+    if json {
+        for event in events {
+            print_json(event)?;
+        }
+    } else {
+        let mut out = io::stdout().lock();
+        for event in events {
+            write_event(&mut out, event)?;
+        }
+    }
+    io::stdout().lock().flush()?;
+    Ok(())
+}
+
+fn print_diagnostic(d: &Diagnostic) {
+    let place = match (&d.path, d.line) {
+        (Some(path), Some(line)) => format!("{path}:{line}: "),
+        (Some(path), None) => format!("{path}: "),
+        _ => String::new(),
+    };
+    eprintln!("tab: diagnostic: {place}{}", d.message);
+}
+
 pub(super) fn events(
     discussion: &str,
     line: Option<Line>,
+    follow: bool,
     project_name: Option<&str>,
     json: bool,
 ) -> CliResult {
     let workspace = Workspace::from_env()?;
     let project = project(&workspace, project_name)?;
-    let events = discussions::events(&project, discussion, true, line)?;
-    if json {
-        for event in &events {
-            print_json(event)?;
+    if !follow {
+        let events = discussions::events(&project, discussion, true, line)?;
+        return print_events(&events, line, json);
+    }
+    let (_, folder) = discussions::resolve(&project.vault, discussion, true)?;
+    let (mut watcher, first) = DiscussionWatcher::start(&folder)?;
+    print_events(&first.events, line, json)?;
+    let mut failing = false;
+    loop {
+        std::thread::sleep(POLL_INTERVAL);
+        match watcher.poll() {
+            Ok(None) => {}
+            Ok(Some(polled)) => {
+                failing = false;
+                print_events(&polled.update.new_events, line, json)?;
+                polled.update.diagnostics.iter().for_each(print_diagnostic);
+            }
+            Err(e) if !failing => {
+                failing = true;
+                eprintln!("tab: error: {e}");
+            }
+            Err(_) => {}
         }
-        return Ok(());
     }
-    let mut out = io::stdout().lock();
-    for event in &events {
-        write_event(&mut out, event)?;
+}
+
+pub(super) fn new(request: NewDiscussion, project_name: Option<&str>, json: bool) -> CliResult {
+    let workspace = Workspace::from_env()?;
+    let person = workspace.person()?;
+    let project = project(&workspace, project_name)?;
+    let created = create::create(&project, &person, &request, feedback::now()?.date())?;
+    for warning in &created.warnings {
+        eprintln!("tab: warning: {warning}");
     }
+    if json {
+        return print_json(&created);
+    }
+    writeln!(
+        io::stdout().lock(),
+        "created {} in {}/",
+        created.discussion.id,
+        created.folder
+    )?;
+    Ok(())
+}
+
+pub(super) fn join(
+    discussion: &str,
+    name: &str,
+    role: &str,
+    project_name: Option<&str>,
+    json: bool,
+) -> CliResult {
+    let workspace = Workspace::from_env()?;
+    let project = project(&workspace, project_name)?;
+    let prompt = crate::join::prompt(&project, discussion, true, name, role)?;
+    if json {
+        return print_json(&prompt);
+    }
+    write!(io::stdout().lock(), "{}", prompt.prompt)?;
     Ok(())
 }
 
