@@ -15,36 +15,57 @@ Tab is not an agent runtime and not an orchestration framework: agents run
 wherever they run, and Tab is the workspace around them. Agent Relay, for live
 delivery between agents, comes in a later version.
 
-> **Status: pre-alpha.** The repository holds the design and a walking
-> skeleton, and nothing here is usable yet. The initial version is specified
-> in [TAB-0001](doc/proposals/TAB-0001/index.hmd).
+> **Status: pre-alpha.** The local server, the command line and the web UI
+> work end to end on real projects. Nothing is released yet, and the formats
+> may still change. The initial version is specified in
+> [TAB-0001](doc/proposals/TAB-0001/index.hmd).
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `crates/tab-core/` | The domain model, in Rust. No dependency on any runtime, transport, or storage backend |
-| `crates/tab/` | The `tab` command line, which also runs the local server the UI talks to |
+| `crates/tab/` | The `tab` command line, which also runs the local server and serves the web UI built into it |
+| `crates/tab-core/` | The domain model. No dependency on any runtime, transport, or storage backend |
+| `crates/tab-discussion/` | Reads a discussion folder into its roster and its events, on the agent line and the human line |
+| `crates/tab-vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
 
 ## Building
 
 You need [rustup](https://rustup.rs), which picks up the pinned toolchain from
-`rust-toolchain.toml`, and Node.js 24 or later.
+`rust-toolchain.toml`, and Node.js 24 or later. Build the UI first, so the
+binary carries it:
 
 ```sh
-cargo build
-cargo test
-cargo run -p tab          # the local server, on http://127.0.0.1:7340
+(cd ui && npm ci && npm run build)
+cargo build --release
 ```
 
+## Using it
+
 ```sh
-cd ui
-npm ci
-npm run dev               # the UI on http://localhost:5173, /api forwarded to `tab`
-npm run build
+tab settings set name jo      # the name you write feedback as
+tab project add .             # register the repository you are in
+tab open                      # start the local server and open the browser
+tab stop                      # stop it
 ```
+
+The browser opens on the hub view of every registered project. Inside a
+project: the inbox of what is waiting on you, the sessions with the agents,
+the knowledge in the vault, and the activity of both. A session is a folder
+under the vault's `discussion/`, which is never committed:
+
+```sh
+tab discussion new ui-shell --goal "Agree the menu" --orchestrator alice
+tab discussion join ui-shell --name bob --role worker   # the prompt to give a new agent
+tab events ui-shell --follow                             # follow it in the terminal
+echo "Keep it flat." | tab feedback ui-shell --to alice --kind decision --subject menu
+```
+
+Every command takes `--json`, so agents can read discussions too. For
+development, `tab serve --dev` with `npm run dev` in `ui/` serves the UI with
+hot reload; `npm run dev` alone shows the prototype on example data.
 
 ## Documentation
 
