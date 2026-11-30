@@ -25,7 +25,9 @@ pub struct OpenProject {
 }
 
 impl OpenProject {
-    fn from_project(project: Project) -> Result<Self> {
+    /// The project, ready to be read, or why it cannot be: it is missing or
+    /// has no vault.
+    pub fn from_project(project: Project) -> Result<Self> {
         match (project.status, project.vault) {
             (ProjectStatus::Ok, Some(vault)) => Ok(Self {
                 name: project.name,

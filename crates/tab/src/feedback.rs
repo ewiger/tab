@@ -47,7 +47,19 @@ pub struct FeedbackRequest {
 
 /// The current local date and time, to the minute.
 pub fn now() -> Result<LocalDateTime> {
-    let now = jiff::ZonedDateTime::now().datetime();
+    local(jiff::ZonedDateTime::now().datetime())
+}
+
+/// The local date and time `hours` hours ago, to the minute.
+pub fn hours_ago(hours: i64) -> Result<LocalDateTime> {
+    local(
+        jiff::ZonedDateTime::now()
+            .saturating_sub(jiff::SignedDuration::from_hours(hours))
+            .datetime(),
+    )
+}
+
+fn local(now: jiff::civil::DateTime) -> Result<LocalDateTime> {
     let date = u16::try_from(now.year())
         .ok()
         .zip(u8::try_from(now.month()).ok())

@@ -93,6 +93,11 @@ enum Command {
         /// Print one line only.
         #[arg(long, value_enum)]
         line: Option<LineArg>,
+        /// Keep running, and print new events as the files grow, until
+        /// interrupted. Diagnostics, such as a rewritten entry, go to
+        /// standard error.
+        #[arg(long)]
+        follow: bool,
         /// The project; defaults to the one that holds the current directory.
         #[arg(long)]
         project: Option<String>,
@@ -145,6 +150,41 @@ enum SettingKey {
 enum DiscussionCommand {
     /// The project's discussions, newest first.
     List {
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Create a discussion folder from the template: `index.hmd` with the
+    /// goal, the roster and the protocol, an empty `summary.hmd`, and
+    /// `feedback/`.
+    New {
+        /// The subject's slug, such as `ui-shell`.
+        slug: String,
+        /// The discussion's goal, one paragraph.
+        #[arg(long)]
+        goal: String,
+        /// The orchestrating agent's name, added to the roster.
+        #[arg(long)]
+        orchestrator: Option<String>,
+        /// The title; from the slug when left out.
+        #[arg(long)]
+        title: Option<String>,
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Print the prompt that brings a new agent into a discussion. Writes
+    /// nothing.
+    Join {
+        /// The discussion's folder name, or a unique prefix of it.
+        discussion: String,
+        /// The name the agent takes: the stem of its file.
+        #[arg(long)]
+        name: String,
+        /// The agent's role, such as `orchestrator`, `worker: the parser` or
+        /// `reviewer`.
+        #[arg(long)]
+        role: String,
         /// The project; defaults to the one that holds the current directory.
         #[arg(long)]
         project: Option<String>,
@@ -226,13 +266,37 @@ pub fn main() -> ExitCode {
         Some(Command::Discussion(DiscussionCommand::List { project })) => {
             discussion::list(project.as_deref(), cli.json)
         }
+        Some(Command::Discussion(DiscussionCommand::New {
+            slug,
+            goal,
+            orchestrator,
+            title,
+            project,
+        })) => discussion::new(
+            crate::create::NewDiscussion {
+                slug,
+                goal,
+                orchestrator,
+                title,
+            },
+            project.as_deref(),
+            cli.json,
+        ),
+        Some(Command::Discussion(DiscussionCommand::Join {
+            discussion,
+            name,
+            role,
+            project,
+        })) => discussion::join(&discussion, &name, &role, project.as_deref(), cli.json),
         Some(Command::Events {
             discussion,
             line,
+            follow,
             project,
         }) => discussion::events(
             &discussion,
             line.map(Into::into),
+            follow,
             project.as_deref(),
             cli.json,
         ),

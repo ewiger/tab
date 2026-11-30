@@ -11,6 +11,7 @@
 //! texts, and [`parse_entries`] and [`parse_folder_note`] take one file each.
 //! [`load_discussion`] is the thin loader that gathers the texts from disk.
 //! [`compare`] tells what is new and what was rewritten between two reads.
+//! [`waiting_on`] reads the *Waiting on* list of a summary.
 
 #![forbid(unsafe_code)]
 
@@ -23,6 +24,7 @@ mod fs;
 mod id;
 mod markdown;
 mod roster;
+mod summary;
 mod time;
 
 pub use compare::{Comparison, compare};
@@ -39,6 +41,7 @@ pub use fs::{
 };
 pub use id::{DiscussionId, EventId, InvalidDiscussionName, ParticipantName};
 pub use roster::{FolderNote, Participant, ParticipantKind, parse_folder_note};
+pub use summary::waiting_on;
 pub use time::{Date, InvalidDateTime, LocalDateTime, Time};
 
 /// The largest file the reader reads: 8 MiB. A larger file is reported and

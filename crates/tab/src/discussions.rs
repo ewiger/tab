@@ -9,10 +9,11 @@ use serde::Serialize;
 use tab_discussion::{
     DISCUSSIONS_DIR, Diagnostic, Discussion, DiscussionId, Event, EventId, FileRead, Layout, Line,
     LocalDateTime, MAX_FILE_BYTES, Participant, discussion_folder, list_discussions,
-    load_discussion, read_plan, read_summary,
+    load_discussion, read_plan, read_summary, waiting_on as summary_waiting_on,
 };
 
 use crate::error::{Error, Result};
+use crate::index::EventIndex;
 use crate::projects::ProjectName;
 use crate::settings::PersonName;
 use crate::workspace::{OpenProject, Workspace};
@@ -49,7 +50,11 @@ pub struct DiscussionDetail {
     pub summary: Option<String>,
     /// `plan.hmd` as written, or null.
     pub plan: Option<String>,
+    /// The items of the summary's *Waiting on* list.
+    pub waiting_on: Vec<String>,
     pub files: Vec<FileRead>,
+    /// The reader's diagnostics, then the rewrites the server's event index
+    /// found since it started.
     pub diagnostics: Vec<Diagnostic>,
     pub events: usize,
     pub last_entry_at: Option<LocalDateTime>,
@@ -63,6 +68,37 @@ pub struct InboxItem {
     pub discussion_title: Option<String>,
     #[serde(flatten)]
     pub event: Event,
+}
+
+/// A summary's *Waiting on* list: the orchestrator's open questions for the
+/// person.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WaitingList {
+    pub project: ProjectName,
+    pub discussion: DiscussionId,
+    pub discussion_title: Option<String>,
+    pub items: Vec<String>,
+}
+
+/// A discussion with an entry in the last day, as the hub shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RecentSession {
+    pub id: DiscussionId,
+    pub title: Option<String>,
+    /// The number of agents in the roster.
+    pub agents: usize,
+}
+
+/// What the hub shows of one project, from one read of its discussions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Activity {
+    /// The number of agent events waiting on the person; null when the
+    /// person's name is not set.
+    pub waiting: Option<usize>,
+    /// The time of the latest entry in any discussion.
+    pub last_entry_at: Option<LocalDateTime>,
+    /// The discussions with an entry at or after the cutoff, newest first.
+    pub recent_sessions: Vec<RecentSession>,
 }
 
 /// A discussion, read, with where its folder is.
@@ -165,8 +201,13 @@ fn goal(folder: &Path, layout: Layout) -> Option<String> {
     Some(paragraph.join(" "))
 }
 
-fn summary_of(loaded: &LoadedDiscussion, person: Option<&PersonName>) -> DiscussionSummary {
+fn summary_of(
+    loaded: &LoadedDiscussion,
+    person: Option<&PersonName>,
+    index: Option<&EventIndex>,
+) -> DiscussionSummary {
     let d = &loaded.discussion;
+    let rewrites = index.map_or(0, |i| i.observe(&loaded.folder, d).len());
     DiscussionSummary {
         id: d.id.clone(),
         title: d.title.clone(),
@@ -174,7 +215,7 @@ fn summary_of(loaded: &LoadedDiscussion, person: Option<&PersonName>) -> Discuss
         layout: d.layout,
         participants: d.roster.clone(),
         events: d.events.len(),
-        diagnostics: d.diagnostics.len(),
+        diagnostics: d.diagnostics.len() + rewrites,
         last_entry_at: last_entry_at(d),
         waiting: person.map(|p| waiting_on(d, p).count()),
     }
@@ -193,25 +234,36 @@ fn load_all(project: &OpenProject) -> Result<Vec<LoadedDiscussion>> {
     Ok(out)
 }
 
-/// A project's discussions, newest first.
-pub fn list(project: &OpenProject, person: Option<&PersonName>) -> Result<Vec<DiscussionSummary>> {
+/// A project's discussions, newest first. With the server's event index,
+/// each read is recorded there and its rewrites are counted.
+pub fn list(
+    project: &OpenProject,
+    person: Option<&PersonName>,
+    index: Option<&EventIndex>,
+) -> Result<Vec<DiscussionSummary>> {
     Ok(load_all(project)?
         .iter()
-        .map(|loaded| summary_of(loaded, person))
+        .map(|loaded| summary_of(loaded, person, index))
         .collect())
 }
 
-/// One discussion of a project, by its exact name.
+/// One discussion of a project, by its exact name, or with `allow_prefix`
+/// a unique prefix of one. With the server's event index, the read is
+/// recorded there and the rewrites it knows join the diagnostics.
 pub fn detail(
     project: &OpenProject,
     name: &str,
+    allow_prefix: bool,
     person: Option<&PersonName>,
+    index: Option<&EventIndex>,
 ) -> Result<DiscussionDetail> {
-    let loaded = load(project, name, false)?;
+    let loaded = load(project, name, allow_prefix)?;
     let summary = read_summary(&loaded.folder)?;
     let plan = read_plan(&loaded.folder)?;
     let goal = goal(&loaded.folder, loaded.discussion.layout);
-    let d = loaded.discussion;
+    let rewrites = index.map_or_else(Vec::new, |i| i.observe(&loaded.folder, &loaded.discussion));
+    let mut d = loaded.discussion;
+    d.diagnostics.extend(rewrites);
     Ok(DiscussionDetail {
         waiting: person.map(|p| waiting_on(&d, p).count()),
         last_entry_at: last_entry_at(&d),
@@ -221,6 +273,10 @@ pub fn detail(
         goal,
         layout: d.layout,
         roster: d.roster,
+        waiting_on: summary
+            .as_deref()
+            .map(summary_waiting_on)
+            .unwrap_or_default(),
         summary,
         plan,
         files: d.files,
@@ -278,6 +334,43 @@ pub fn inbox_all(workspace: &Workspace, person: &PersonName) -> Result<Vec<Inbox
     Ok(items)
 }
 
+/// The non-empty *Waiting on* lists of a project's summaries, newest
+/// discussion first.
+pub fn waiting_lists(project: &OpenProject) -> Result<Vec<WaitingList>> {
+    let mut out = Vec::new();
+    for id in list_discussions(&project.vault)? {
+        let folder = discussion_folder(&project.vault, &id);
+        // A summary that cannot be read has no list to show; the discussion's
+        // own page reports why.
+        let items = read_summary(&folder)
+            .ok()
+            .flatten()
+            .map(|summary| summary_waiting_on(&summary))
+            .unwrap_or_default();
+        if items.is_empty() {
+            continue;
+        }
+        let title = load_discussion(&folder).ok().and_then(|d| d.title);
+        out.push(WaitingList {
+            project: project.name.clone(),
+            discussion: id,
+            discussion_title: title,
+            items,
+        });
+    }
+    Ok(out)
+}
+
+/// The *Waiting on* lists of every project with a vault, project by
+/// project.
+pub fn waiting_lists_all(workspace: &Workspace) -> Result<Vec<WaitingList>> {
+    let mut out = Vec::new();
+    for project in workspace.open_projects()? {
+        out.extend(waiting_lists(&project)?);
+    }
+    Ok(out)
+}
+
 fn sort_newest_first(items: &mut [InboxItem]) {
     items.sort_by(|a, b| {
         b.event
@@ -288,10 +381,50 @@ fn sort_newest_first(items: &mut [InboxItem]) {
     });
 }
 
-/// The number of agent events waiting on the person in a project.
-pub fn waiting_count(project: &OpenProject, person: &PersonName) -> Result<usize> {
-    Ok(load_all(project)?
+/// What the hub shows of a project: the waiting count, the latest entry,
+/// and the discussions with an entry at or after `since`.
+pub fn activity(
+    project: &OpenProject,
+    person: Option<&PersonName>,
+    since: LocalDateTime,
+) -> Result<Activity> {
+    let all = load_all(project)?;
+    let waiting = person.map(|p| {
+        all.iter()
+            .map(|l| waiting_on(&l.discussion, p).count())
+            .sum()
+    });
+    let mut recent: Vec<(LocalDateTime, RecentSession)> = all
         .iter()
-        .map(|l| waiting_on(&l.discussion, person).count())
-        .sum())
+        .filter_map(|l| {
+            let d = &l.discussion;
+            let last = last_entry_at(d)?;
+            (last >= since).then(|| {
+                (
+                    last,
+                    RecentSession {
+                        id: d.id.clone(),
+                        title: d.title.clone(),
+                        agents: d
+                            .roster
+                            .iter()
+                            .filter(|p| p.kind == tab_discussion::ParticipantKind::Agent)
+                            .count(),
+                    },
+                )
+            })
+        })
+        .collect();
+    recent.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| a.1.id.as_str().cmp(b.1.id.as_str()))
+    });
+    Ok(Activity {
+        waiting,
+        last_entry_at: all
+            .iter()
+            .filter_map(|l| last_entry_at(&l.discussion))
+            .max(),
+        recent_sessions: recent.into_iter().map(|(_, r)| r).collect(),
+    })
 }
