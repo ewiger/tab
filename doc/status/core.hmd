@@ -1,6 +1,7 @@
 ---
 import:
   - from /proposals/TAB-0001 import index as tab-0001
+  - from /proposals/TAB-0002 import index as tab-0002
   - from /proposals/TAB-0003 import index as tab-0003
   - from /proposals/TAB-0004 import index as tab-0004
   - from /proposals/TAB-0005 import index as tab-0005
@@ -39,10 +40,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
-| todo | **Following a discussion live.** `tab events --follow`, and new events streamed as server-sent events, reading each file from past its last entry | The reads are done; nothing watches the files yet | [[tab-0004#the-tools]], [[tab-0004#the-event-index]] |
-| backlog | **The event index and accepted rewrites.** Keep the last read so the comparison can report rewritten entries, and record which rewrites a person accepted | `tab-discussion` compares two reads; nothing stores one | [[tab-0004#the-event-index]], [[tab-0004#diagnostics]] |
-| backlog | **`tab discussion new` and `join`.** Create a discussion from the template, and print the join prompt for a new agent | — | [[tab-0007#the-commands]], [[tab-0005#joining-an-agent]] |
-| backlog | **The summaries' waiting lists in the inbox.** Show each session's *Waiting on* list beside the entries | A SHOULD in the event record | [[tab-0004#the-inbox]] |
+| backlog | **Persist the event index, and accepted rewrites.** Keep the last read across restarts, serve a rewritten entry's earlier text, and let a person accept a rewrite | The index lives in memory and starts empty with each server | [[tab-0004#the-event-index]], [[tab-0004#diagnostics]] |
+| backlog | **Read only what was appended.** Read a changed file from past its last entry, not whole | Whole re-reads are fast at today's sizes | [[tab-0004#the-event-index]] |
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 ## Broken
@@ -59,6 +58,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
 | `tab-vault` hides `discussion/`, `notes/` and `memory/` from the card list, but refuses writes only into `discussion/` | Discussions are the one folder the specification protects; notes and memory are a person's own | [[tab-0003#the-discussion-folder]] |
 | Saving a card reloads the whole vault, and never creates a missing folder | Simple and correct at today's sizes. A large vault may later want an incremental reload | — |
+| A changed `Re` target is not streamed | When a new entry changes which earlier entry a `Re` points to, only a re-read shows it | [[tab-0004#the-event]] |
+| "Recent" sessions compare local clock times | Entries carry local times with no zone; a discussion's time zone is an open question | [[tab-0004#open-questions]] |
 | `tab stop` ends the server with a signal, and the server has no graceful shutdown | Nothing it holds needs flushing: every write is atomic and finished before it answers | [[tab-0007#the-server]] |
 | The Windows paths of `tab open` and `tab stop` are written and not tested | No Windows runner in CI yet | — |
 | A registered repository that lost its `.git` still shows as `ok` | Status checks only that the path is a directory and where the vault is | [[tab-0007#projects]] |
@@ -92,6 +93,22 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   outside the vault, into `discussion/`, a hidden folder or a nested vault, or
   through a symbolic link, and writing atomically
   [[tab-0001#the-project-vault]], [[tab-0001#security-considerations]].
+- **Following discussions live** — server-sent event streams for one
+  discussion and for a whole project, with new entries, rewrites and new
+  discussions, from polling the folder every 500 ms; and `tab events --follow`
+  [[tab-0004#the-tools]].
+- **The event index, in memory** — the last read of each discussion, so an
+  entry rewritten while the server runs is reported once and kept in the
+  discussion's diagnostics [[tab-0004#the-event-index]].
+- **The summaries' waiting lists** — parsed from each summary's *Current
+  state*, served with a discussion and on `/api/waiting`
+  [[tab-0004#the-inbox]].
+- **`tab discussion new` and `join`** — a discussion created from the template
+  with the next free counter and a warning when `discussion/` is not ignored,
+  and the join prompt for a new agent, from the command line and the API
+  [[tab-0007#the-commands]], [[tab-0005#joining-an-agent]].
+- **The hub's fields** — each project's last entry and its sessions of the
+  last day on `/api/projects` [[tab-0002#the-hub-view]].
 - **The UI in the binary** — the built UI embedded at compile time by a build
   script, served from `/` with its content types, `index.html` for other
   paths, a placeholder page when built without the UI, and the request checks
@@ -138,6 +155,8 @@ cargo test
 
 ## Changelog
 
+- 2026-11-30: following live, the in-memory event index, the waiting lists,
+  `tab discussion new` and `join`, and the hub's fields are done.
 - 2026-11-30: the UI in the binary, `tab open`, `tab stop` and setting the name
   from the UI are done.
 - 2026-11-30: the per-project API, the feedback writer, the card endpoints, the

@@ -174,6 +174,10 @@ One crate parses, and the binary and the API expose the result.
   GET  /api/projects/{p}/discussions/{id}/events/stream   new events, as server-sent events
   POST /api/projects/{p}/discussions/{id}/feedback        append a person's feedback entry
   GET  /api/projects/{p}/inbox                            agent events addressed to the person, unanswered
+  GET  /api/projects/{p}/waiting                          the summaries' Waiting on lists; /api/waiting for all
+  GET  /api/projects/{p}/events/stream                    new events of every discussion, as server-sent events
+  POST /api/projects/{p}/discussions                      create a discussion from the template
+  GET  /api/projects/{p}/discussions/{id}/join            the join prompt for a new agent
   ```
 
 - `POST .../feedback` MUST append to the person's own file under
