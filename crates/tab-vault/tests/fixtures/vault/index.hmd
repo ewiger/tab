@@ -1,0 +1,8 @@
+# Fixture vault
+
+The vault's folder note. It names [[alpha]], [[guides/beta|the beta guide]],
+a card that does not exist, [[missing]], and a name two cards share,
+[[overview]].
+
+It also names [[raw]] and [[session]], which live in the local folders and
+must not resolve.
