@@ -1,0 +1,195 @@
+//! A project's cards as the API serves them, read and saved through
+//! `tab-vault`, which does every resolution and every write check.
+
+use serde::Serialize;
+use tab_vault::{
+    Backlink, CardPath, CardSummary, OutgoingReference, Refusal, Target, Vault, VaultError,
+};
+
+use crate::error::{Error, Result};
+use crate::workspace::OpenProject;
+
+/// One card in the list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CardItem {
+    pub path: String,
+    pub name: String,
+    pub title: String,
+}
+
+impl From<CardSummary> for CardItem {
+    fn from(card: CardSummary) -> Self {
+        Self {
+            path: card.path.as_str().to_owned(),
+            name: card.name,
+            title: card.title,
+        }
+    }
+}
+
+/// Where a reference leads.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum TargetView {
+    Card { path: String },
+    NoCard,
+    Ambiguous { candidates: Vec<String> },
+    Escapes,
+}
+
+impl From<Target> for TargetView {
+    fn from(target: Target) -> Self {
+        match target {
+            Target::Card(path) => Self::Card {
+                path: path.as_str().to_owned(),
+            },
+            Target::NoCard => Self::NoCard,
+            Target::Ambiguous(paths) => Self::Ambiguous {
+                candidates: paths.iter().map(|p| p.as_str().to_owned()).collect(),
+            },
+            Target::Escapes => Self::Escapes,
+        }
+    }
+}
+
+/// One reference a card makes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReferenceView {
+    pub raw: String,
+    pub page: String,
+    pub embed: bool,
+    pub line: usize,
+    pub column: usize,
+    pub target: TargetView,
+}
+
+impl From<OutgoingReference> for ReferenceView {
+    fn from(r: OutgoingReference) -> Self {
+        Self {
+            raw: r.raw,
+            page: r.page,
+            embed: r.embed,
+            line: r.line,
+            column: r.column,
+            target: r.target.into(),
+        }
+    }
+}
+
+/// A reference from a card to this one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BacklinkView {
+    pub source: String,
+    pub raw: String,
+    pub line: usize,
+    pub column: usize,
+}
+
+impl From<Backlink> for BacklinkView {
+    fn from(b: Backlink) -> Self {
+        Self {
+            source: b.source.as_str().to_owned(),
+            raw: b.raw,
+            line: b.line,
+            column: b.column,
+        }
+    }
+}
+
+/// One card, with its source, its references resolved, and its backlinks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CardDetail {
+    pub path: String,
+    pub name: String,
+    pub title: String,
+    pub source: String,
+    pub references: Vec<ReferenceView>,
+    pub backlinks: Vec<BacklinkView>,
+}
+
+/// The short code of a refusal, and whether it is a refusal to escape (403)
+/// rather than a malformed request (400).
+fn refusal(reason: Refusal) -> (&'static str, bool) {
+    match reason {
+        Refusal::Empty => ("empty", false),
+        Refusal::Absolute => ("absolute", true),
+        Refusal::ParentComponent => ("parent-component", true),
+        Refusal::Malformed => ("malformed", false),
+        Refusal::Hidden => ("hidden", true),
+        Refusal::Discussion => ("discussion", true),
+        Refusal::NotACardExtension => ("not-a-card-extension", false),
+        Refusal::EscapesVault => ("escapes-vault", true),
+        Refusal::NestedVault => ("nested-vault", true),
+        Refusal::NoDirectory => ("no-directory", false),
+        Refusal::Symlink => ("symlink", true),
+        Refusal::NotAFile => ("not-a-file", false),
+    }
+}
+
+fn refused(path: &str, reason: Refusal) -> Error {
+    let (code, forbidden) = refusal(reason);
+    let message = format!("refused {path:?}: {reason}");
+    let error = if forbidden {
+        Error::forbidden(message)
+    } else {
+        Error::bad_request(message)
+    };
+    error.with_reason(code)
+}
+
+impl From<VaultError> for Error {
+    fn from(e: VaultError) -> Self {
+        match &e {
+            VaultError::Refused { path, reason } => refused(path, *reason),
+            VaultError::NotACard(path) => Error::not_found(format!("no card {path}")),
+            _ => Error::internal(e.to_string()),
+        }
+    }
+}
+
+fn open(project: &OpenProject) -> Result<Vault> {
+    Ok(Vault::open(&project.vault)?)
+}
+
+fn parse(path: &str) -> Result<CardPath> {
+    CardPath::parse(path).map_err(|reason| refused(path, reason))
+}
+
+/// A project's cards, ordered by path.
+pub fn list(project: &OpenProject) -> Result<Vec<CardItem>> {
+    Ok(open(project)?.cards().into_iter().map(Into::into).collect())
+}
+
+fn detail_in(vault: &Vault, path: &CardPath) -> Result<CardDetail> {
+    let summary = vault
+        .cards()
+        .into_iter()
+        .find(|c| &c.path == path)
+        .ok_or_else(|| Error::not_found(format!("no card {path}")))?;
+    Ok(CardDetail {
+        source: vault.card_source(path)?,
+        references: vault
+            .references(path)?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+        backlinks: vault.backlinks(path)?.into_iter().map(Into::into).collect(),
+        path: summary.path.as_str().to_owned(),
+        name: summary.name,
+        title: summary.title,
+    })
+}
+
+/// One card, by its path relative to the vault's namespace root.
+pub fn detail(project: &OpenProject, path: &str) -> Result<CardDetail> {
+    let path = parse(path)?;
+    detail_in(&open(project)?, &path)
+}
+
+/// Saves a card's new source, creating it if it does not exist, and returns
+/// it as read back.
+pub fn save(project: &OpenProject, path: &str, source: &str) -> Result<CardDetail> {
+    let mut vault = open(project)?;
+    let saved = vault.save_card(path, source)?;
+    detail_in(&vault, &saved)
+}
