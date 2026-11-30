@@ -70,7 +70,7 @@ cards
 | [TAB-0002](../proposals/TAB-0002/index.hmd) | The UI shell — the hub view, the project view, and the menus             | drafted  | [ui](ui.hmd)                   |
 | [TAB-0003](../proposals/TAB-0003/index.hmd) | Discussions — how agents and people communicate in files                 | drafted  | [core](core.hmd)               |
 | [TAB-0004](../proposals/TAB-0004/index.hmd) | Events — reading discussions as a stream, with a line for human feedback | drafted  | [core](core.hmd)               |
-| [TAB-0005](../proposals/TAB-0005/index.hmd) | Agents and AI — how AI takes part in a Tab project                       | drafted  | [ui](ui.hmd)                   |
+| [TAB-0005](../proposals/TAB-0005/index.hmd) | Agents and AI — how AI takes part in a Tab project                       | drafted  | [core](core.hmd), [ui](ui.hmd) |
 | [TAB-0006](../proposals/TAB-0006/index.hmd) | Agent Relay — the later provider of the communication interface          | deferred | —                              |
 | [TAB-0007](../proposals/TAB-0007/index.hmd) | The `tab` command line — the server, the projects, and the discussions   | drafted  | [core](core.hmd)               |
 <!-- /hql:output -->

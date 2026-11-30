@@ -3,6 +3,7 @@ import:
   - from /proposals/TAB-0001 import index as tab-0001
   - from /proposals/TAB-0003 import index as tab-0003
   - from /proposals/TAB-0004 import index as tab-0004
+  - from /proposals/TAB-0005 import index as tab-0005
   - from /proposals/TAB-0007 import index as tab-0007
 ---
 
@@ -16,8 +17,12 @@ Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
 
-**The command line and the project registry work; nothing reads a project
-yet.** `tab` is a `clap` program: `tab serve` runs the server on
+**The server and the command line serve every part of a project but live
+updates.** The per-project API lists a project's discussions, serves their
+roster, summary, plan and events by line, works out the inbox for one project
+and across all of them, appends a person's feedback, and lists, serves and
+saves cards. The same reads and the feedback writer are commands:
+`tab discussion list`, `tab events`, `tab feedback`. Before that work: `tab` is a `clap` program: `tab serve` runs the server on
 `127.0.0.1:7340`, `tab status` says whether one is running, and
 `tab project add`, `list` and `remove` keep the registry in `projects.toml`.
 The server answers `/api/health` and `/api/projects`, re-reading the registry
@@ -34,17 +39,14 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
-| backlog | **`tab open`, with the UI in the binary.** Serve the built UI from `/`, find or start the server, and open the browser on the project | Waits on the UI shell | [[tab-0007#the-program]], [[tab-0007#the-server]] |
-| backlog | **`tab discussion new`, `join` and `tab feedback`.** Create a discussion, print a join prompt, append a person's feedback from a terminal | After the feedback writer | [[tab-0007#the-commands]] |
-| todo | **Allow the UI's development origin.** Vite in development sends `Origin: http://localhost:5173`, which the origin check refuses on write endpoints; allow it only in a development mode, or rewrite it in the proxy | Reads work, since the proxy rewrites `Host` | [[tab-0001#security-considerations]] |
-| todo | **`tab events`.** Print a discussion's events as JSON Lines, by line, and follow the files as they grow | Makes the reader useful before any UI | [[tab-0004#the-tools]] |
-| backlog | **The discussion endpoints and the event index.** List discussions, serve their events and the inbox, stream new events, and keep the rebuildable index | After the reader | [[tab-0004#the-tools]], [[tab-0004#the-event-index]], [[tab-0004#the-inbox]] |
-| backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | The request checks are in place | [[tab-0003#what-tab-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
-| todo | **The card endpoints.** List a project's cards, serve one with its references resolved and its backlinks, through `tab-vault` | The crate is done; the endpoints and the per-project routes are not | [[tab-0001#the-initial-version]], [[tab-0007#the-server]] |
-| todo | **Save an edited card.** The write endpoint over `tab-vault`'s contained save | The save itself and its refusals are done | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
+| todo | **`tab open`, with the UI in the binary.** Serve the built UI from `/`, find or start the server, and open the browser on the project | The UI prototype is merged; its HTTP client still has to be run against the server | [[tab-0007#the-program]], [[tab-0007#the-server]] |
+| todo | **Following a discussion live.** `tab events --follow`, and new events streamed as server-sent events, reading each file from past its last entry | The reads are done; nothing watches the files yet | [[tab-0004#the-tools]], [[tab-0004#the-event-index]] |
+| backlog | **The event index and accepted rewrites.** Keep the last read so the comparison can report rewritten entries, and record which rewrites a person accepted | `tab-discussion` compares two reads; nothing stores one | [[tab-0004#the-event-index]], [[tab-0004#diagnostics]] |
+| backlog | **`tab discussion new` and `join`.** Create a discussion from the template, and print the join prompt for a new agent | — | [[tab-0007#the-commands]], [[tab-0005#joining-an-agent]] |
+| backlog | **The summaries' waiting lists in the inbox.** Show each session's *Waiting on* list beside the entries | A SHOULD in the event record | [[tab-0004#the-inbox]] |
+| backlog | **Set the person's name from the UI.** `PUT /api/settings`; today only `tab settings set name` sets it | — | [[tab-0004#security-considerations]] |
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
-
 ## Broken
 
 | What | Effect | References |
@@ -90,6 +92,25 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   outside the vault, into `discussion/`, a hidden folder or a nested vault, or
   through a symbolic link, and writing atomically
   [[tab-0001#the-project-vault]], [[tab-0001#security-considerations]].
+- **The person's settings** — the name a person writes feedback as, in
+  `settings.toml`, set with `tab settings set name`, and `GET /api/settings`.
+- **The per-project API** — adding and removing projects, discussions with
+  their roster, summary, plan and diagnostics, events filtered by line, the
+  inbox for a project and across all of them, and the waiting count on each
+  project [[tab-0004#the-tools]], [[tab-0004#the-inbox]].
+- **The feedback writer** — an entry appended to the person's own file under
+  `feedback/`, with the heading, `To`, a `Re` written so it resolves, and
+  `Kind` written by Tab; refused for another author, an older-layout
+  discussion, or a `Re` that cannot be named uniquely, through the API and
+  `tab feedback` [[tab-0003#what-tab-does-with-a-discussion]],
+  [[tab-0004#human-feedback-entries]].
+- **The card endpoints** — a project's cards listed, one served with its
+  references and backlinks, and saved through `tab-vault`'s contained write,
+  each refusal answered with its reason [[tab-0001#the-initial-version]].
+- **`tab discussion list` and `tab events`** — by line, text or JSON Lines,
+  the project taken from the current directory [[tab-0007#the-commands]].
+- **The development origin** — `tab serve --dev` also allows Vite's origin
+  [[tab-0001#security-considerations]].
 - **The request checks** — a foreign `Host` or any other `Origin` is refused
   with 403 [[tab-0001#security-considerations]].
 
@@ -109,6 +130,9 @@ cargo test
 
 ## Changelog
 
+- 2026-11-30: the per-project API, the feedback writer, the card endpoints, the
+  settings and the discussion commands are done; live updates, the event
+  index, and the remaining commands are open.
 - 2026-11-30: the discussion reader is done.
 - 2026-11-30: the vault crate is done; the card endpoints are what remains of
   reading a vault.
