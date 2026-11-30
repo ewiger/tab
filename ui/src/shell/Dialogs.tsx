@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from "react";
+import { SET_NAME_COMMAND } from "../api/errors";
 import { useApp } from "../lib/app";
+import { displayName } from "../lib/format";
 
 export const SHORTCUTS: { keys: string[]; does: string }[] = [
   { keys: ["/"], does: "Search" },
@@ -43,11 +45,13 @@ function Settings() {
   return (
     <dl className="settings">
       <dt>Name</dt>
-      <dd>{person?.name ?? "—"}</dd>
+      <dd>{person === null ? "not set" : displayName(person)}</dd>
       <dt>Writes feedback as</dt>
       <dd>
-        <code>{person?.feedback_as ?? "—"}</code>
-        <p className="muted small">The file under feedback/, and the name agents address. Set in Tab's settings file.</p>
+        <code>{person ?? "—"}</code>
+        <p className="muted small">
+          The file under feedback/, and the name agents address. Change it with <code>{SET_NAME_COMMAND}</code>.
+        </p>
       </dd>
       <dt>Theme</dt>
       <dd className="settings__theme">

@@ -31,14 +31,14 @@ export function Sessions({ project }: { project: string }) {
                   <div className="session-row__main">
                     <span className="session-row__name">{shortSession(s.id)}</span>
                     <span className="session-row__date muted">{s.id.slice(0, 10)}</span>
-                    <span className="session-row__goal">{s.goal}</span>
+                    <span className="session-row__goal">{s.goal ?? s.title ?? ""}</span>
                   </div>
                   <div className="session-row__side">
-                    <span className="session-row__who">{s.participants.join(", ")}</span>
+                    <span className="session-row__who">{s.participants.map((p) => p.name).join(", ")}</span>
                     <span className="muted small">{s.last_entry_at === null ? "no entries" : `last entry ${when(s.last_entry_at, today)}`}</span>
                   </div>
                   <div className="session-row__count">
-                    {s.waiting > 0 && (
+                    {s.waiting !== null && s.waiting > 0 && (
                       <span className="count count--strong" aria-label={`${s.waiting} waiting on you`}>
                         {s.waiting}
                       </span>

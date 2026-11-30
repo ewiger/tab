@@ -1,67 +1,111 @@
 import { useState, type FormEvent } from "react";
-import type { Project } from "../api/types";
+import type { TabClient } from "../api/client";
+import { addMinutes, localMinute, projectProblem } from "../api/derive";
+import { errorMessage, isNameUnset } from "../api/errors";
+import type { DiscussionSummary, Project } from "../api/types";
 import { useApp, useAsync } from "../lib/app";
 import { day, displayName, shortSession, when } from "../lib/format";
 import { hrefFor } from "../lib/router";
-import { Loading, Failed } from "./common";
+import { Loading, Failed, SetNamePrompt } from "./common";
+
+/** A project with what the hub shows of it beyond the registry: its sessions. */
+export interface HubProject {
+  project: Project;
+  /** The project's discussions, or why they could not be read. */
+  sessions: { ok: DiscussionSummary[] } | { error: string } | null;
+  last_entry_at: string | null;
+}
+
+/**
+ * The API lists projects without their sessions, so the hub reads each open
+ * project's discussions for the sessions of the last day and the last entry.
+ * One project that fails to read does not hide the others.
+ */
+async function hubProjects(client: TabClient): Promise<HubProject[]> {
+  const projects = await client.projects();
+  return Promise.all(
+    projects.map(async (project): Promise<HubProject> => {
+      if (project.status !== "ok") return { project, sessions: null, last_entry_at: null };
+      try {
+        const sessions = await client.discussions(project.name);
+        const last = sessions.reduce<string | null>((m, s) => (s.last_entry_at !== null && (m === null || s.last_entry_at > m) ? s.last_entry_at : m), null);
+        return { project, sessions: { ok: sessions }, last_entry_at: last };
+      } catch (error: unknown) {
+        return { project, sessions: { error: errorMessage(error) }, last_entry_at: null };
+      }
+    }),
+  );
+}
 
 /** Waiting first, then by the time of the last entry. */
-export function hubOrder(projects: readonly Project[]): Project[] {
+export function hubOrder(projects: readonly HubProject[]): HubProject[] {
   return [...projects].sort((a, b) => {
-    const wa = a.waiting > 0 ? 1 : 0;
-    const wb = b.waiting > 0 ? 1 : 0;
+    const wa = (a.project.waiting ?? 0) > 0 ? 1 : 0;
+    const wb = (b.project.waiting ?? 0) > 0 ? 1 : 0;
     if (wa !== wb) return wb - wa;
     return (b.last_entry_at ?? "").localeCompare(a.last_entry_at ?? "");
   });
 }
 
-function ProjectCard({ project, today }: { project: Project; today: string | null }) {
+function ProjectCard({ item, now }: { item: HubProject; now: string }) {
   const { client, changed } = useApp();
   const [confirming, setConfirming] = useState(false);
-  const broken = project.problem !== null;
+  const [error, setError] = useState<string | null>(null);
+  const { project, sessions } = item;
+  const problem = projectProblem(project.status);
+  const waiting = project.waiting ?? 0;
+  const dayAgo = addMinutes(now, -24 * 60);
+  const recent = sessions !== null && "ok" in sessions ? sessions.ok.filter((s) => s.last_entry_at !== null && s.last_entry_at >= dayAgo) : [];
 
   const body = (
     <>
       <div className="project-card__head">
         <span className="project-card__name">{project.name}</span>
-        {project.waiting > 0 && (
-          <span className="count count--strong" aria-label={`${project.waiting} waiting`}>
-            {project.waiting}
+        {waiting > 0 && (
+          <span className="count count--strong" aria-label={`${waiting} waiting`}>
+            {waiting}
           </span>
         )}
       </div>
       <div className="project-card__path">{project.path}</div>
-      {broken ? (
+      {problem !== null ? (
         <div className="project-card__problem" role="note">
-          {project.problem}
+          {problem}
         </div>
-      ) : project.recent_sessions.length > 0 ? (
+      ) : sessions !== null && "error" in sessions ? (
+        <div className="project-card__problem" role="note">
+          {sessions.error}
+        </div>
+      ) : recent.length > 0 ? (
         <ul className="project-card__sessions">
-          {project.recent_sessions.map((s) => (
-            <li key={s.discussion}>
-              {shortSession(s.discussion)} · {s.agents} {s.agents === 1 ? "agent" : "agents"}
-            </li>
-          ))}
+          {recent.map((s) => {
+            const agents = s.participants.filter((p) => p.kind === "agent").length;
+            return (
+              <li key={s.id}>
+                {shortSession(s.id)} · {agents} {agents === 1 ? "agent" : "agents"}
+              </li>
+            );
+          })}
         </ul>
       ) : (
-        <div className="project-card__quiet muted">
-          {project.waiting === 0 ? "nothing waiting, no session today" : "no session today"}
+        <div className="project-card__quiet muted">{waiting === 0 ? "nothing waiting, no session today" : "no session today"}</div>
+      )}
+      {problem === null && (
+        <div className="project-card__last muted">
+          {item.last_entry_at === null ? "no entries yet" : `last entry ${when(item.last_entry_at, day(now))}`}
         </div>
       )}
-      <div className="project-card__last muted">
-        {project.last_entry_at === null ? "no entries yet" : `last entry ${when(project.last_entry_at, today)}`}
-      </div>
     </>
   );
 
   return (
-    <li className={`project-card${broken ? " project-card--broken" : ""}${project.waiting > 0 ? " project-card--waiting" : ""}`} data-project={project.id}>
-      {broken ? (
+    <li className={`project-card${problem !== null ? " project-card--broken" : ""}${waiting > 0 ? " project-card--waiting" : ""}`} data-project={project.name}>
+      {problem !== null ? (
         <div className="project-card__link" aria-disabled="true">
           {body}
         </div>
       ) : (
-        <a className="project-card__link" href={hrefFor({ screen: "inbox", project: project.id })} aria-label={`Open ${project.name}`}>
+        <a className="project-card__link" href={hrefFor({ screen: "inbox", project: project.name })} aria-label={`Open ${project.name}`}>
           {body}
         </a>
       )}
@@ -73,7 +117,8 @@ function ProjectCard({ project, today }: { project: Project; today: string | nul
               type="button"
               className="button button--danger button--small"
               onClick={() => {
-                void client.removeProject(project.id).then(changed);
+                setError(null);
+                client.removeProject(project.name).then(changed, (err: unknown) => setError(errorMessage(err)));
               }}
             >
               Remove
@@ -87,14 +132,19 @@ function ProjectCard({ project, today }: { project: Project; today: string | nul
             Remove
           </button>
         )}
+        {error !== null && (
+          <span className="form-error small" role="alert">
+            {error}
+          </span>
+        )}
       </div>
     </li>
   );
 }
 
-function AddProject() {
+function AddProject({ startOpen = false }: { startOpen?: boolean }) {
   const { client, changed } = useApp();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [path, setPath] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -102,12 +152,12 @@ function AddProject() {
     e.preventDefault();
     setError(null);
     try {
-      await client.addProject(path);
+      await client.addProject({ path: path.trim() });
       setPath("");
-      setOpen(false);
+      setOpen(startOpen);
       changed();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     }
   }
 
@@ -120,13 +170,22 @@ function AddProject() {
   }
   return (
     <form className="add-project" onSubmit={submit}>
-      <input autoFocus type="text" placeholder="~/code/my-project" value={path} onChange={(e) => setPath(e.target.value)} aria-label="Repository path" />
+      <input
+        autoFocus
+        type="text"
+        placeholder="/absolute/path/to/a/repository"
+        value={path}
+        onChange={(e) => setPath(e.target.value)}
+        aria-label="Repository path"
+      />
       <button type="submit" className="button button--primary" disabled={path.trim() === ""}>
         Add
       </button>
-      <button type="button" className="button button--quiet" onClick={() => setOpen(false)}>
-        Cancel
-      </button>
+      {!startOpen && (
+        <button type="button" className="button button--quiet" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      )}
       {error !== null && (
         <span className="form-error" role="alert">
           {error}
@@ -138,35 +197,51 @@ function AddProject() {
 
 /** The first screen: every project, and every inbox at once above them. */
 export function Hub() {
-  const projects = useAsync((c) => c.projects(), []);
+  const { now } = useApp();
+  const projects = useAsync(hubProjects, []);
   const inbox = useAsync((c) => c.inbox(), []);
 
   if (projects.state === "loading") return <Loading />;
   if (projects.state === "error") return <Failed error={projects.error} />;
 
   const ordered = hubOrder(projects.value);
-  const latest = ordered.reduce<string | null>((m, p) => (p.last_entry_at !== null && (m === null || p.last_entry_at > m) ? p.last_entry_at : m), null);
-  const today = latest === null ? null : day(latest);
-  const entries = inbox.state === "ok" ? inbox.value.entries : [];
+  const current = localMinute(now());
+  const today = day(current);
+  const entries = inbox.state === "ok" ? inbox.value : [];
+  const nameUnset = inbox.state === "error" && isNameUnset(inbox);
 
   return (
     <div className="hub">
       <section className="waiting-strip" aria-labelledby="waiting-heading">
         <h2 id="waiting-heading" className="section-title">
-          Waiting on you <span className="section-title__count" data-testid="hub-waiting-total">· {entries.length}</span>
+          Waiting on you{" "}
+          {inbox.state === "ok" && (
+            <span className="section-title__count" data-testid="hub-waiting-total">
+              · {entries.length}
+            </span>
+          )}
         </h2>
-        {entries.length === 0 ? (
+        {nameUnset ? (
+          <SetNamePrompt compact />
+        ) : inbox.state === "error" ? (
+          <Failed error={inbox.error} />
+        ) : inbox.state === "loading" ? (
+          <Loading />
+        ) : entries.length === 0 ? (
           <p className="muted">Nothing is waiting on you.</p>
         ) : (
           <ul className="waiting-list">
-            {entries.map(({ project, event }) => (
-              <li key={event.id} className="waiting-row">
-                <span className="waiting-row__project">{project}</span>
+            {entries.map((item) => (
+              <li key={item.id} className="waiting-row">
+                <span className="waiting-row__project">{item.project}</span>
                 <span className="waiting-row__who">
-                  {displayName(event.author)} · {when(event.at, today)}
+                  {displayName(item.author)} · {when(item.at, today)}
                 </span>
-                <span className="waiting-row__subject">{event.subject}</span>
-                <a className="button button--small" href={hrefFor({ screen: "session", project, id: event.discussion, entry: event.id, tab: "conversation" })}>
+                <span className="waiting-row__subject">{item.subject}</span>
+                <a
+                  className="button button--small"
+                  href={hrefFor({ screen: "session", project: item.project, id: item.discussion, entry: item.id, tab: "conversation" })}
+                >
                   Open
                 </a>
               </li>
@@ -180,13 +255,22 @@ export function Hub() {
           <h2 id="projects-heading" className="section-title">
             Projects
           </h2>
-          <AddProject />
+          {ordered.length > 0 && <AddProject />}
         </div>
-        <ul className="project-grid">
-          {ordered.map((p) => (
-            <ProjectCard key={p.id} project={p} today={today} />
-          ))}
-        </ul>
+        {ordered.length === 0 ? (
+          <div className="empty-projects">
+            <p>
+              No project is registered with Tab yet. Add a Git repository by its absolute path, or run <code>tab project add PATH</code>.
+            </p>
+            <AddProject startOpen />
+          </div>
+        ) : (
+          <ul className="project-grid">
+            {ordered.map((p) => (
+              <ProjectCard key={p.project.name} item={p} now={current} />
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

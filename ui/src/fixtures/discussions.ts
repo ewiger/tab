@@ -14,10 +14,6 @@ const uiShell: FixtureDiscussion = {
       { name: "Carol", kind: "agent", role: "the UI shell and screens", session: "tab-e0" },
       { name: "Jo", kind: "human", role: "decides", session: null },
     ],
-    waiting_on: [
-      "The name of the Sessions section (Alice 22:44).",
-      "Which cards go in the fixture vault (Carol 22:20).",
-    ],
     summary: `## Current state
 
 **Goal:** agree the menu and the session screen, then build them on fixture data.
@@ -63,9 +59,11 @@ Jo corrected Bob's count: the fixture has 15 events once feedback is read.
 `,
     diagnostics: [
       {
+        kind: "entry_rewritten",
         message: "carol.hmd: the entry at 22:14 was rewritten after it was read; the earlier text is kept until it is accepted.",
-        path: `discussion/${UI_SHELL}/carol.hmd`,
+        path: "carol.hmd",
         line: 9,
+        event: `${UI_SHELL}/carol/1`,
       },
     ],
   },
@@ -209,7 +207,6 @@ const relay: FixtureDiscussion = {
       { name: "Dave", kind: "agent", role: "orchestrator: runs the proof of concept", session: "tab-a7" },
       { name: "Jo", kind: "human", role: "decides", session: null },
     ],
-    waiting_on: [],
     summary: "## Current state\n\n**Goal:** find out whether Agent Relay can carry the discussion protocol.\n\nDave is blocked on an API key.\n\n## Log\n\n### 17:30 — started\n",
     plan: null,
     diagnostics: [],
@@ -254,7 +251,6 @@ const eventsOld: FixtureDiscussion = {
       { name: "Bob", kind: "agent", role: "drafts the record", session: "tab-4d" },
       { name: "Jo", kind: "human", role: "decides", session: null },
     ],
-    waiting_on: [],
     summary: "## Current state\n\nDone. The event shape is in TAB-0004.\n",
     plan: null,
     diagnostics: [],
@@ -292,7 +288,6 @@ const release: FixtureDiscussion = {
       { name: "Eve", kind: "agent", role: "changelog", session: "atl-32" },
       { name: "Jo", kind: "human", role: "decides", session: null },
     ],
-    waiting_on: ["Tag now or after CI (Dana 18:05)."],
     summary: "## Current state\n\nThe changelog is written. The tag is waiting on Jo.\n\n### Waiting on Jo\n\n1. Tag now or after CI (Dana 18:05).\n",
     plan: "## Release\n\n- [x] Changelog\n- [ ] Tag\n- [ ] Publish\n",
     diagnostics: [],
@@ -327,8 +322,7 @@ const spec: FixtureDiscussion = {
       { name: "Bob", kind: "agent", role: "orchestrator", session: "orb-02" },
       { name: "Jo", kind: "human", role: "decides", session: null },
     ],
-    waiting_on: ["Option 1 or 2 (Bob 17:40)."],
-    summary: "## Current state\n\nTwo options are written up. Waiting on Jo.\n",
+    summary: "## Current state\n\nTwo options are written up.\n\n### Waiting on Jo\n\n1. Option 1 or 2 (Bob 17:40).\n",
     plan: null,
     diagnostics: [],
   },
@@ -355,7 +349,6 @@ const paths: FixtureDiscussion = {
       { name: "Carol", kind: "agent", role: "orchestrator", session: "gdn-01" },
       { name: "Jo", kind: "human", role: "decides", session: null },
     ],
-    waiting_on: [],
     summary: "## Current state\n\nDone.\n",
     plan: null,
     diagnostics: [],

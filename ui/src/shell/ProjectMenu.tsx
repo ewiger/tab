@@ -34,7 +34,7 @@ function currentSection(route: Route): Section | LaterSection | null {
 /** The one-level project menu down the left side. Only the Inbox carries a count. */
 export function ProjectMenu({ project, route }: { project: string; route: Route }) {
   const inbox = useAsync((c) => c.projectInbox(project), [project]);
-  const count = inbox.state === "ok" ? inbox.value.entries.length : null;
+  const count = inbox.state === "ok" ? inbox.value.length : null;
   const current = currentSection(route);
 
   return (

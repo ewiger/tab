@@ -1,4 +1,4 @@
-import type { Discussion, Event, FeedbackKind } from "../api/types";
+import type { DiscussionDetail, Event, FeedbackKind } from "../api/types";
 
 /** One entry as a fixture writes it: the way it reads in the file. */
 export interface EntrySpec {
@@ -13,9 +13,12 @@ export interface EntrySpec {
   body: string;
 }
 
+/** What a fixture writes of a discussion; the client derives the rest from its events. */
+export type FixtureSession = Pick<DiscussionDetail, "id" | "title" | "goal" | "roster" | "summary" | "plan" | "diagnostics">;
+
 export interface FixtureDiscussion {
   project: string;
-  discussion: Discussion;
+  discussion: FixtureSession;
   events: Event[];
 }
 
@@ -43,7 +46,7 @@ export function buildEvents(
     const ordinal = (ordinals.get(author) ?? 0) + 1;
     ordinals.set(author, ordinal);
     const human = humans.includes(author);
-    const path = human ? `discussion/${id}/feedback/${author}.hmd` : `discussion/${id}/${author}.hmd`;
+    const path = human ? `feedback/${author}.hmd` : `${author}.hmd`;
     const first = (lines.get(author) ?? 2) + 1;
     const last = first + 3 + spec.body.split("\n").length;
     lines.set(author, last + 1);

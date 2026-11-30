@@ -350,7 +350,7 @@ select:disabled {
 
 .shell {
   display: grid;
-  grid-template-rows: 52px minmax(0, 1fr);
+  grid-template-rows: 52px auto minmax(0, 1fr);
   height: 100%;
 }
 
@@ -1836,4 +1836,51 @@ select:disabled {
 
 .later h1 {
   margin-bottom: 0.6rem;
+}
+
+/* When Tab cannot work normally: the server down, the name unset */
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 1.2rem;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.status-banner--warning {
+  background: var(--warn-bg);
+  border-bottom-color: var(--warn-rule);
+}
+
+.status-banner--error {
+  background: var(--warn-bg);
+  border-bottom-color: var(--danger);
+  color: var(--ink);
+}
+
+.set-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--warn-rule);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  font-size: 0.9rem;
+}
+
+.set-name p {
+  margin: 0;
+  flex: 1 1 20rem;
+}
+
+.empty-projects {
+  padding: 1.2rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius);
+  color: var(--ink-2);
 }

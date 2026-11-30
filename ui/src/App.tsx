@@ -1,4 +1,5 @@
 import type { TabClient } from "./api/client";
+import { projectProblem } from "./api/derive";
 import { AppProvider, useAsync } from "./lib/app";
 import { hrefFor, useRoute, type Route } from "./lib/router";
 import { Activity } from "./screens/Activity";
@@ -43,13 +44,15 @@ function Screen({ route }: { route: Route }) {
 function ProjectGate({ route }: { route: Route }) {
   const projects = useAsync((c) => c.projects(), []);
   if ("project" in route && projects.state === "ok") {
-    const p = projects.value.find((x) => x.id === route.project);
-    if (p === undefined || p.problem !== null) {
+    const p = projects.value.find((x) => x.name === route.project);
+    const problem = p === undefined ? "This project is not registered with Tab." : projectProblem(p.status);
+    if (problem !== null) {
       return (
         <Workspace title="">
           <div className="screen">
             <h1>{route.project}</h1>
-            <p>{p === undefined ? "This project is not registered with Tab." : p.problem}</p>
+            <p>{problem}</p>
+            {p !== undefined && <p className="muted small">{p.path}</p>}
             <p>
               <a href={hrefFor({ screen: "hub" })}>Back to the hub view</a>
             </p>
@@ -70,9 +73,9 @@ function Routed() {
   );
 }
 
-export function App({ client }: { client: TabClient }) {
+export function App({ client, now }: { client: TabClient; now?: () => Date }) {
   return (
-    <AppProvider client={client}>
+    <AppProvider client={client} now={now}>
       <Routed />
     </AppProvider>
   );

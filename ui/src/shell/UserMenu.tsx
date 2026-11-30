@@ -1,12 +1,14 @@
+import { SET_NAME_COMMAND } from "../api/errors";
 import { useApp } from "../lib/app";
+import { displayName } from "../lib/format";
 import { hrefFor } from "../lib/router";
 import { usePopover } from "./usePopover";
 
 /** The person's avatar at the right of the top bar, and its menu. */
 export function UserMenu() {
-  const { person, server, client, setDialog } = useApp();
+  const { person, name: nameState, server, client, setDialog } = useApp();
   const { open, setOpen, ref } = usePopover<HTMLDivElement>();
-  const name = person?.name ?? "…";
+  const name = person !== null ? displayName(person) : nameState.state === "checking" ? "…" : "no name set";
   const version = server.state === "up" ? server.health.version : "—";
 
   return (
@@ -19,14 +21,22 @@ export function UserMenu() {
         aria-label={`User menu for ${name}`}
         onClick={() => setOpen(!open)}
       >
-        {name.charAt(0)}
+        {person !== null ? name.charAt(0) : "?"}
       </button>
       {open && (
         <div className="popover popover--right" role="menu" aria-label="User menu">
           <div className="popover__section user-menu__who">
             <strong>{name}</strong>
             <span className="muted">
-              writes feedback as <code>{person?.feedback_as ?? "—"}</code>
+              {person !== null ? (
+                <>
+                  writes feedback as <code>{person}</code>
+                </>
+              ) : (
+                <>
+                  set it with <code>{SET_NAME_COMMAND}</code>
+                </>
+              )}
             </span>
           </div>
           <div className="popover__section">

@@ -1,5 +1,6 @@
-import type { GitState, Person } from "../api/types";
+import type { GitState, ProjectStatus } from "../api/types";
 
+/** A card as a fixture writes it; the client joins the frontmatter and the body into its source. */
 export interface FixtureCard {
   path: string;
   title: string;
@@ -9,17 +10,17 @@ export interface FixtureCard {
 }
 
 export interface FixtureProject {
-  id: string;
   name: string;
   path: string;
-  problem: string | null;
+  status: ProjectStatus;
   vault: FixtureCard[];
 }
 
 /** The fixture clock: "now", for what counts as the last day. */
 export const FIXTURE_NOW = "2026-11-30T23:00";
 
-export const FIXTURE_PERSON: Person = { name: "Jo", feedback_as: "jo" };
+/** The name the person writes feedback as. */
+export const FIXTURE_NAME = "jo";
 
 export const FIXTURE_VERSION = "0.1.0";
 
@@ -148,16 +149,11 @@ function oneCard(name: string): FixtureCard[] {
 
 export function fixtureProjects(): FixtureProject[] {
   return [
-    { id: "tab", name: "tab", path: "~/code/tab", problem: null, vault: tabVault },
-    { id: "atlas", name: "atlas", path: "~/code/atlas", problem: null, vault: oneCard("atlas") },
-    { id: "orbit", name: "orbit", path: "~/code/orbit", problem: null, vault: oneCard("orbit") },
-    { id: "garden", name: "garden", path: "~/code/garden", problem: null, vault: oneCard("garden") },
-    {
-      id: "sketchbook",
-      name: "sketchbook",
-      path: "~/code/sketchbook",
-      problem: "The path no longer exists.",
-      vault: [],
-    },
+    { name: "tab", path: "/home/jo/code/tab", status: "ok", vault: tabVault },
+    { name: "atlas", path: "/home/jo/code/atlas", status: "ok", vault: oneCard("atlas") },
+    { name: "orbit", path: "/home/jo/code/orbit", status: "ok", vault: oneCard("orbit") },
+    { name: "garden", path: "/home/jo/code/garden", status: "ok", vault: oneCard("garden") },
+    { name: "sketchbook", path: "/home/jo/code/sketchbook", status: "missing", vault: [] },
+    { name: "scratch", path: "/home/jo/code/scratch", status: "no-vault", vault: [] },
   ];
 }
