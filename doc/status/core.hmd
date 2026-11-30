@@ -41,9 +41,9 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | todo | **`tab events`.** Print a discussion's events as JSON Lines, by line, and follow the files as they grow | Makes the reader useful before any UI | [[tab-0004#the-tools]] |
 | backlog | **The discussion endpoints and the event index.** List discussions, serve their events and the inbox, stream new events, and keep the rebuildable index | After the reader | [[tab-0004#the-tools]], [[tab-0004#the-event-index]], [[tab-0004#the-inbox]] |
 | backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | The request checks are in place | [[tab-0003#what-tab-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
-| todo | **Open a vault and list its cards.** A crate that opens a project's vault, loads the cards, and resolves references through the `hypermarkdown` crate, with the card endpoints in `tab` | The core stays free of the dependency; the vault crate implements the knowledge interface | [[tab-0001#the-initial-version]], [[tab-0001#layers]] |
-| todo | **Save an edited card.** A write endpoint that refuses any path outside the vault | The request checks are in place | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
-| backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version | [[tab-0001#the-initial-version]] |
+| todo | **The card endpoints.** List a project's cards, serve one with its references resolved and its backlinks, through `tab-vault` | The crate is done; the endpoints and the per-project routes are not | [[tab-0001#the-initial-version]], [[tab-0007#the-server]] |
+| todo | **Save an edited card.** The write endpoint over `tab-vault`'s contained save | The save itself and its refusals are done | [[tab-0001#the-initial-version]], [[tab-0001#security-considerations]] |
+| backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 
 ## Broken
@@ -58,6 +58,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | --- | --- | --- |
 | The server has no authentication | It binds loopback and serves one person. Agent-facing endpoints arrive with Agent Relay integration | [[tab-0001#security-considerations]] |
 | Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
+| `tab-vault` hides `discussion/`, `notes/` and `memory/` from the card list, but refuses writes only into `discussion/` | Discussions are the one folder the specification protects; notes and memory are a person's own | [[tab-0003#the-discussion-folder]] |
+| Saving a card reloads the whole vault, and never creates a missing folder | Simple and correct at today's sizes. A large vault may later want an incremental reload | — |
 | A registered repository that lost its `.git` still shows as `ok` | Status checks only that the path is a directory and where the vault is | [[tab-0007#projects]] |
 
 ## Done
@@ -75,6 +77,12 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   `doc/`, unique names, `projects.toml` written atomically, `TAB_CONFIG_DIR`
   for tests, and `GET /api/projects` [[tab-0007#projects]],
   [[tab-0007#the-server]].
+- **The vault crate** — `tab-vault`: the vault found at the root or in
+  `doc/`, opened and resolved through `hypermarkdown` 0.4.0, cards listed with
+  their titles, references and backlinks, and `save_card` refusing every path
+  outside the vault, into `discussion/`, a hidden folder or a nested vault, or
+  through a symbolic link, and writing atomically
+  [[tab-0001#the-project-vault]], [[tab-0001#security-considerations]].
 - **The request checks** — a foreign `Host` or any other `Origin` is refused
   with 403 [[tab-0001#security-considerations]].
 
@@ -94,6 +102,8 @@ cargo test
 
 ## Changelog
 
+- 2026-11-30: the vault crate is done; the card endpoints are what remains of
+  reading a vault.
 - 2026-11-30: the command line, the project registry and the request checks
   are done; the development origin is a new row.
 - 2026-11-30: the subcommands, the project registry, `tab open`, and the

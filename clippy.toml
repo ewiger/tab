@@ -1,0 +1,3 @@
+# unwrap and expect are denied in code, and allowed in tests (doc/stack.hmd).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
