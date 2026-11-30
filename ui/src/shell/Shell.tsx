@@ -1,0 +1,73 @@
+import { useEffect, type ReactNode } from "react";
+import { useApp } from "../lib/app";
+import { navigate, projectOf, type Route } from "../lib/router";
+import { PanelProvider } from "./ContextPanel";
+import { Dialogs } from "./Dialogs";
+import { ProjectMenu } from "./ProjectMenu";
+import { TopBar } from "./TopBar";
+
+function typing(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+  );
+}
+
+/** The keyboard shortcuts listed in the Keyboard shortcuts dialog. */
+function useShortcuts(project: string | null) {
+  const { setDialog } = useApp();
+  useEffect(() => {
+    let pendingG = false;
+    const onKey = (e: KeyboardEvent) => {
+      if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        document.getElementById("tab-search")?.focus();
+        return;
+      }
+      if (e.key === "?") {
+        setDialog("shortcuts");
+        return;
+      }
+      if (pendingG) {
+        pendingG = false;
+        if (e.key === "h") navigate({ screen: "hub" });
+        if (project === null) return;
+        if (e.key === "i") navigate({ screen: "inbox", project });
+        if (e.key === "s") navigate({ screen: "sessions", project });
+        if (e.key === "k") navigate({ screen: "knowledge", project, path: null });
+        if (e.key === "a") navigate({ screen: "activity", project });
+        return;
+      }
+      if (e.key === "g") pendingG = true;
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [project, setDialog]);
+}
+
+/**
+ * The frame every screen sits in. On the hub view, the top bar alone; in a
+ * project, the top bar, the project menu, and the screen's workspace.
+ */
+export function Shell({ route, children }: { route: Route; children: ReactNode }) {
+  const project = projectOf(route);
+  useShortcuts(project);
+
+  return (
+    <div className={`shell${project === null ? " shell--hub" : " shell--project"}`}>
+      <TopBar project={project} route={route} />
+      {project === null ? (
+        <div className="hub-frame">{children}</div>
+      ) : (
+        <PanelProvider>
+          <div className="project-frame">
+            <ProjectMenu project={project} route={route} />
+            {children}
+          </div>
+        </PanelProvider>
+      )}
+      <Dialogs />
+    </div>
+  );
+}

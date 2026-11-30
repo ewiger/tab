@@ -1,0 +1,77 @@
+import { useAsync } from "../lib/app";
+import { hrefFor, type LaterSection, type Route, type Section } from "../lib/router";
+
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: "inbox", label: "Inbox" },
+  { id: "sessions", label: "Sessions" },
+  { id: "knowledge", label: "Knowledge" },
+  { id: "activity", label: "Activity" },
+];
+
+export const LATER: { id: LaterSection; label: string; phase: string; shows: string }[] = [
+  { id: "boards", label: "Boards", phase: "the boards phase", shows: "Task boards, starting with the vault's kanban.yaml boards." },
+  { id: "discussions", label: "Discussions", phase: "the boards phase", shows: "Persistent forum-style threads, distinct from working sessions." },
+  { id: "agents", label: "Agents", phase: "the Agent Relay phase", shows: "Every agent that has taken part in the project: its name, its roles, its sessions, its runtimes." },
+  { id: "team", label: "Team", phase: "the members phase", shows: "The project's members and their roles." },
+];
+
+function currentSection(route: Route): Section | LaterSection | null {
+  switch (route.screen) {
+    case "inbox":
+    case "sessions":
+    case "knowledge":
+    case "activity":
+      return route.screen;
+    case "session":
+      return "sessions";
+    case "later":
+      return route.section;
+    default:
+      return null;
+  }
+}
+
+/** The one-level project menu down the left side. Only the Inbox carries a count. */
+export function ProjectMenu({ project, route }: { project: string; route: Route }) {
+  const inbox = useAsync((c) => c.projectInbox(project), [project]);
+  const count = inbox.state === "ok" ? inbox.value.entries.length : null;
+  const current = currentSection(route);
+
+  return (
+    <nav className="project-menu" aria-label="Project menu">
+      <ul className="project-menu__list">
+        {SECTIONS.map((s) => (
+          <li key={s.id}>
+            <a
+              className={`project-menu__item${current === s.id ? " is-current" : ""}`}
+              href={hrefFor(s.id === "knowledge" ? { screen: "knowledge", project, path: null } : { screen: s.id, project })}
+              aria-current={current === s.id ? "page" : undefined}
+            >
+              <span>{s.label}</span>
+              {s.id === "inbox" && count !== null && count > 0 && (
+                <span className="count" aria-label={`${count} waiting`} data-testid="menu-inbox-count">
+                  {count}
+                </span>
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <hr className="project-menu__divider" />
+      <ul className="project-menu__list project-menu__list--later">
+        {LATER.map((s) => (
+          <li key={s.id}>
+            <a
+              className={`project-menu__item project-menu__item--later${current === s.id ? " is-current" : ""}`}
+              href={hrefFor({ screen: "later", project, section: s.id })}
+              title={`Arrives in ${s.phase}`}
+            >
+              <span>{s.label}</span>
+              <span className="later-tag">later</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

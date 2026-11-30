@@ -1,41 +1,79 @@
-import { useEffect, useState } from "react";
+import type { TabClient } from "./api/client";
+import { AppProvider, useAsync } from "./lib/app";
+import { hrefFor, useRoute, type Route } from "./lib/router";
+import { Activity } from "./screens/Activity";
+import { Hub } from "./screens/Hub";
+import { Inbox } from "./screens/Inbox";
+import { Knowledge } from "./screens/Knowledge";
+import { Later } from "./screens/Later";
+import { Session } from "./screens/Session";
+import { Sessions } from "./screens/Sessions";
+import { Shell } from "./shell/Shell";
+import { Workspace } from "./shell/ContextPanel";
 
-/** What `GET /api/health` answers. */
-interface Health {
-  name: string;
-  version: string;
+function Screen({ route }: { route: Route }) {
+  switch (route.screen) {
+    case "hub":
+      return <Hub />;
+    case "inbox":
+      return <Inbox project={route.project} />;
+    case "sessions":
+      return <Sessions project={route.project} />;
+    case "session":
+      return <Session key={`${route.project}/${route.id}`} project={route.project} id={route.id} entry={route.entry} tab={route.tab} />;
+    case "knowledge":
+      return <Knowledge key={route.project} project={route.project} path={route.path} />;
+    case "activity":
+      return <Activity key={route.project} project={route.project} />;
+    case "later":
+      return <Later section={route.section} />;
+    case "missing":
+      return (
+        <div className="screen">
+          <h1>Nothing here</h1>
+          <p>
+            <a href={hrefFor({ screen: "hub" })}>Back to the hub view</a>
+          </p>
+        </div>
+      );
+  }
 }
 
-type Server =
-  | { state: "checking" }
-  | { state: "up"; health: Health }
-  | { state: "down"; reason: string };
+/** A project route for a project that is not registered, or cannot be opened. */
+function ProjectGate({ route }: { route: Route }) {
+  const projects = useAsync((c) => c.projects(), []);
+  if ("project" in route && projects.state === "ok") {
+    const p = projects.value.find((x) => x.id === route.project);
+    if (p === undefined || p.problem !== null) {
+      return (
+        <Workspace title="">
+          <div className="screen">
+            <h1>{route.project}</h1>
+            <p>{p === undefined ? "This project is not registered with Tab." : p.problem}</p>
+            <p>
+              <a href={hrefFor({ screen: "hub" })}>Back to the hub view</a>
+            </p>
+          </div>
+        </Workspace>
+      );
+    }
+  }
+  return <Screen route={route} />;
+}
 
-export function App() {
-  const [server, setServer] = useState<Server>({ state: "checking" });
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        setServer({ state: "up", health: (await response.json()) as Health });
-      })
-      .catch((error: unknown) => {
-        setServer({ state: "down", reason: String(error) });
-      });
-  }, []);
-
+function Routed() {
+  const route = useRoute();
   return (
-    <main>
-      <h1>Tab</h1>
-      <p>Coordinate several agents on one project, locally, over a HyperMarkDown vault.</p>
-      <p>
-        {server.state === "checking" && "Checking the local server…"}
-        {server.state === "up" && `Connected to ${server.health.name} ${server.health.version}.`}
-        {server.state === "down" && `The local server is not reachable (${server.reason}). Start it with \`cargo run -p tab\`.`}
-      </p>
-    </main>
+    <Shell route={route}>
+      <ProjectGate route={route} />
+    </Shell>
+  );
+}
+
+export function App({ client }: { client: TabClient }) {
+  return (
+    <AppProvider client={client}>
+      <Routed />
+    </AppProvider>
   );
 }

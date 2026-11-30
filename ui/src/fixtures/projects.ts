@@ -1,0 +1,163 @@
+import type { GitState, Person } from "../api/types";
+
+export interface FixtureCard {
+  path: string;
+  title: string;
+  body: string;
+  frontmatter: Record<string, string>;
+  git: GitState;
+}
+
+export interface FixtureProject {
+  id: string;
+  name: string;
+  path: string;
+  problem: string | null;
+  vault: FixtureCard[];
+}
+
+/** The fixture clock: "now", for what counts as the last day. */
+export const FIXTURE_NOW = "2026-11-30T23:00";
+
+export const FIXTURE_PERSON: Person = { name: "Jo", feedback_as: "jo" };
+
+export const FIXTURE_VERSION = "0.1.0";
+
+const tabVault: FixtureCard[] = [
+  {
+    path: "stack.hmd",
+    title: "Stack",
+    git: "clean",
+    frontmatter: {},
+    body: `# Stack
+
+Tab is built on this stack. The reasons are in [TAB-0001](proposals/TAB-0001.hmd).
+
+| Part | Language | Where |
+| --- | --- | --- |
+| The domain model | Rust | \`crates/tab-core/\` |
+| The web UI | TypeScript, React | \`ui/\` |
+
+The UI reaches the system only through the HTTP API.
+`,
+  },
+  {
+    path: "proposals/TAB-0001.hmd",
+    title: "TAB-0001: The initial version",
+    git: "clean",
+    frontmatter: { status: "accepted" },
+    body: `# TAB-0001: The initial version
+
+**Status**: accepted
+
+## Abstract
+
+Tab coordinates several agents on one project, locally, over a
+HyperMarkDown vault. The UI is specified in [TAB-0002](TAB-0002.hmd).
+
+## See also
+
+- [Stack](../stack.hmd)
+- [Discussions](../wiki/discussions.hmd)
+`,
+  },
+  {
+    path: "proposals/TAB-0002.hmd",
+    title: "TAB-0002: The UI shell",
+    git: "modified",
+    frontmatter: {},
+    body: `# TAB-0002: The UI shell
+
+**Status**: drafted
+
+## Abstract
+
+Tab's UI has two levels. It opens on the **hub view** of every project;
+opening a project shows the **project view**, one shell with a top bar, a
+project menu, a main area and a context panel.
+
+## Goals
+
+- A person sees every project, and what is waiting on them, on the first screen.
+- Human feedback is never visually confused with an agent's entry.
+
+## See also
+
+- [TAB-0001](TAB-0001.hmd), the initial version's scope.
+- [Events](../wiki/events.hmd), the stream the session screen shows.
+`,
+  },
+  {
+    path: "wiki/discussions.hmd",
+    title: "Discussions",
+    git: "clean",
+    frontmatter: { tags: "protocol" },
+    body: `# Discussions
+
+A discussion is a folder of append-only files: one per agent, one per person
+under \`feedback/\`, a summary and a plan kept by the orchestrator.
+
+Each entry is a level-two heading \`HH:MM — subject\`, then **To** and **Re**.
+
+Read as a stream, entries become [events](events.hmd).
+`,
+  },
+  {
+    path: "wiki/events.hmd",
+    title: "Events",
+    git: "new",
+    frontmatter: { tags: "protocol" },
+    body: `# Events
+
+Every entry in a [discussion](discussions.hmd) becomes one event, on the
+**agent line** or the **human line**. Only the human line carries a
+person's decisions.
+
+The screens that show events are in [TAB-0002](../proposals/TAB-0002.hmd).
+`,
+  },
+  {
+    path: "status/ui.hmd",
+    title: "UI status",
+    git: "modified",
+    frontmatter: { owner: "carol" },
+    body: `# UI status
+
+| Screen | State |
+| --- | --- |
+| Hub view | prototype |
+| Sessions | prototype |
+| Knowledge | prototype |
+
+Specified in [TAB-0002](../proposals/TAB-0002.hmd).
+`,
+  },
+];
+
+function oneCard(name: string): FixtureCard[] {
+  return [
+    {
+      path: "index.hmd",
+      title: name,
+      git: "clean",
+      frontmatter: {},
+      body: `# ${name}\n\nThe ${name} project's vault.\n`,
+    },
+  ];
+}
+
+export function fixtureProjects(): FixtureProject[] {
+  return [
+    { id: "tab", name: "tab", path: "~/code/tab", problem: null, vault: tabVault },
+    { id: "atlas", name: "atlas", path: "~/code/atlas", problem: null, vault: oneCard("atlas") },
+    { id: "orbit", name: "orbit", path: "~/code/orbit", problem: null, vault: oneCard("orbit") },
+    { id: "garden", name: "garden", path: "~/code/garden", problem: null, vault: oneCard("garden") },
+    {
+      id: "sketchbook",
+      name: "sketchbook",
+      path: "~/code/sketchbook",
+      problem: "The path no longer exists.",
+      vault: [],
+    },
+  ];
+}
