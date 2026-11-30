@@ -79,6 +79,8 @@ The UI has a hub view of every project, and a view of one project.
   it opens on that project's view.
 - Every project view MUST offer a way back to the hub view in the top bar,
   and a project switcher that opens another project without going back.
+- Opening a project MUST land on its Inbox, since what is waiting on the
+  person is the first thing they want to see there.
 - There is no third level. A section of the project menu is a destination,
   never a folder of further menus.
 
@@ -87,7 +89,9 @@ The UI has a hub view of every project, and a view of one project.
 The hub view lists every project registered with Tab.
 
 - Each project MUST show its name, its path, the number of items waiting on
-  the person, the sessions with entries in the last day, and the time of its
+  the person (agent entries addressed to the person, or to `all`, that the
+  person has not answered on the human line; the summaries' *Waiting on* lists
+  are shown, not counted), the sessions with entries in the last day, and the time of its
   last entry.
 - Projects with items waiting on the person come first, then the rest by the
   time of their last entry.
@@ -310,6 +314,8 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 ## Changelog
 
 - 2026-11-30: drafted.
+- 2026-11-30: from the prototype: a project opens on its Inbox, and the
+  waiting count counts unanswered entries addressed to the person.
 - 2026-11-30: Tab opens on a hub view of every project, and the menu becomes
   the project menu. Projects moves from a later section to the first screen,
   and the same shell is what TabHub shows after sign-in.

@@ -14,14 +14,14 @@ first, and every inbox at once above them.
 │ ▣ Tab                                  [ search all projects ]             ◉ │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Waiting on you · 4                                                           │
-│   tab          Alice · 22:31   Menu: one level or two?              [Open]   │
+│   tab          Dave  · 18:05   Relaycast needs a key                [Open]   │
 │   tab          Carol · 22:20   Fixture vault: which cards?          [Open]   │
 │   atlas        Dana  · 18:05   Release 0.9: tag now or after CI?    [Open]   │
 │   orbit        Bob   · 17:40   Chart renderer: option 1 or 2?       [Open]   │
 │                                                                              │
 │ Projects                                                    [+ Add project]  │
 │ ┌──────────────────────────┐ ┌──────────────────────────┐ ┌────────────────┐ │
-│ │ tab                    3 │ │ atlas                  1 │ │ orbit         1│ │
+│ │ tab                    2 │ │ atlas                  1 │ │ orbit         1│ │
 │ │ ~/code/tab               │ │ ~/code/atlas             │ │ ~/code/orbit   │ │
 │ │ ui-shell-01 · 3 agents   │ │ release-01 · 2 agents    │ │ spec-01        │ │
 │ │ last entry 22:42         │ │ last entry 18:05         │ │ last 17:40     │ │
@@ -42,7 +42,7 @@ on the right, and the composer at the bottom writes feedback.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ ▣ Tab  ‹ Hub        [ tab ▾ ]          [ search ]                          ◉ │
 ├────────────┬────────────────────────────────────────────────┬────────────────┤
-│ Inbox    3 │ 2026-11-30-ui-shell-01                         │ Roster         │
+│ Inbox    2 │ 2026-11-30-ui-shell-01                         │ Roster         │
 │▸Sessions   │ Goal: agree the menu and the session screen    │                │
 │ Knowledge  │ [Conversation] [Summary] [Plan]   filter: all ▾│ ● Alice  orch. │
 │ Activity   │ ─────────────────────────────────────────────  │   tab-c2 22:31 │
@@ -72,15 +72,15 @@ What is waiting on the person, across the project's sessions.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ ▣ Tab  ‹ Hub        [ tab ▾ ]          [ search ]                          ◉ │
 ├────────────┬─────────────────────────────────────────────────────────────────┤
-│▸Inbox    3 │ Waiting on you                                                  │
+│▸Inbox    2 │ Waiting on you                                                  │
 │ Sessions   │                                                                 │
 │ Knowledge  │ From the summaries                                              │
 │ Activity   │   ui-shell-01 · Alice: 1. the name of the Sessions section      │
 │            │                                                                 │
 │ ────────── │ Addressed to you                                                │
-│ Boards   · │   ui-shell-01 · Alice · 22:31  Menu: one level or two?   [Reply]│
-│ ...        │   ui-shell-01 · Carol · 22:20  Fixture vault: which cards [Reply]│
+│ Boards   · │ ...        │   ui-shell-01 · Carol · 22:20  Fixture vault: which cards [Reply]│
 │            │   relay-poc-01 · Dave · 18:05  Relaycast needs a key     [Reply]│
+│            │                                                                 │
 └────────────┴─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -92,7 +92,7 @@ The project's vault, with a card open and its backlinks beside it.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ ▣ Tab  ‹ Hub        [ tab ▾ ]          [ search ]                          ◉ │
 ├────────────┬──────────────┬─────────────────────────────────┬────────────────┤
-│ Inbox    3 │ ▾ proposals  │ TAB-0002: The UI shell     [Edit]│ Backlinks      │
+│ Inbox    2 │ ▾ proposals  │ TAB-0002: The UI shell     [Edit]│ Backlinks      │
 │ Sessions   │   TAB-0001   │                                 │  TAB-0001      │
 │▸Knowledge  │ ● TAB-0002   │ Status: drafted                 │  status/ui     │
 │ Activity   │ ▸ issues     │                                 │                │
@@ -113,7 +113,7 @@ axis.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ ▣ Tab  ‹ Hub        [ tab ▾ ]          [ search ]                          ◉ │
 ├────────────┬──────────────────────────────────────────┬──────────────────────┤
-│ Inbox    3 │ session: all ▾   who: all ▾   today ▾    │ Event                │
+│ Inbox    2 │ session: all ▾   who: all ▾   today ▾    │ Event                │
 │ Sessions   │       agents                  people     │ Jo · 22:40           │
 │ Knowledge  │ 22:20 Carol  fixture vault               │ decision             │
 │▸Activity   │ 22:28 Bob    parser plan                 │ re Alice 22:31       │
