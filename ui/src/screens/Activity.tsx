@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Event } from "../api/types";
-import { streamOrder } from "../api/derive";
+import { mergeEvents, streamOrder } from "../api/derive";
 import { whoClass } from "../components/EntryCard";
 import { Markdown } from "../components/Markdown";
 import { useAsync } from "../lib/app";
+import { useLive } from "../lib/live";
 import { day, displayName, entryName, shortSession, when } from "../lib/format";
 import { hrefFor } from "../lib/router";
 import { Workspace } from "../shell/ContextPanel";
@@ -39,11 +40,18 @@ function EventPanel({ project, event, byId }: { project: string; event: Event | 
 
 /** Every event of the project's sessions, the agent line and the human line side by side. */
 export function Activity({ project }: { project: string }) {
+  const live = useLive();
+  // There is no project-wide events route, so the first read takes every
+  // session's events; after it, new entries come from the project's stream,
+  // and everything is read again only when a session appears or the stream
+  // was down.
   const data = useAsync(async (c) => {
     const sessions = await c.discussions(project);
     const events = (await Promise.all(sessions.map((s) => c.events(project, s.id)))).flat();
     return { sessions, events: streamOrder(events) };
-  }, [project]);
+  }, [project, live.resync]);
+  const [arrived, setArrived] = useState<Event[]>([]);
+  useEffect(() => live.listen((m) => m.type === "entry" && setArrived((a) => [...a, m.event])), [live.listen]);
   const [session, setSession] = useState("all");
   const [who, setWho] = useState("all");
   const [period, setPeriod] = useState<Period>("today");
@@ -52,7 +60,8 @@ export function Activity({ project }: { project: string }) {
   if (data.state === "loading") return <Workspace title="Event"><Loading /></Workspace>;
   if (data.state === "error") return <Workspace title="Event"><Failed error={data.error} /></Workspace>;
 
-  const { sessions, events } = data.value;
+  const { sessions } = data.value;
+  const events = mergeEvents(data.value.events, arrived);
   const last = events[events.length - 1];
   const today = last === undefined ? null : day(last.at);
   const authors = [...new Set(events.map((e) => e.author))].sort();

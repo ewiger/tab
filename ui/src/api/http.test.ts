@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, isNameUnset } from "./errors";
-import { HttpClient } from "./http";
+import { HttpClient, backoff } from "./http";
 import type { Event } from "./types";
 
 interface Call {
@@ -179,5 +179,150 @@ describe("the HTTP client's errors", () => {
     const error = await failure(() => client.projects());
     expect(error.status).toBe(200);
     expect(error.message).toContain("not JSON");
+  });
+});
+
+describe("the HTTP client's newer routes", () => {
+  const client = new HttpClient();
+
+  it.each<[string, () => Promise<unknown>, string, string]>([
+    ["waiting", () => client.waiting(), "GET", "/api/waiting"],
+    ["projectWaiting", () => client.projectWaiting("tab"), "GET", "/api/projects/tab/waiting"],
+    ["joinPrompt", () => client.joinPrompt("tab", D, "dave", "the relay & more"), "GET", `/api/projects/tab/discussions/${D}/join?name=dave&role=the+relay+%26+more`],
+  ])("%s", async (_, call, method, url) => {
+    answer = json(200, { ok: true });
+    await expect(call()).resolves.toEqual({ ok: true });
+    expect(calls).toEqual([{ url, method, headers: { Accept: "application/json" }, body: undefined }]);
+  });
+
+  it("creates a discussion with a JSON body", async () => {
+    answer = json(201, { id: "2026-11-30-x-01", folder: "doc/discussion/2026-11-30-x-01", warnings: [] });
+    await client.createDiscussion("tab", { slug: "x", goal: "g", orchestrator: "alice" });
+    expect(calls[0]?.url).toBe("/api/projects/tab/discussions");
+    expect(calls[0]?.method).toBe("POST");
+    expect(JSON.parse(calls[0]?.body ?? "")).toEqual({ slug: "x", goal: "g", orchestrator: "alice" });
+  });
+
+  it("sets the name with PUT", async () => {
+    answer = json(200, { name: "jo" });
+    await expect(client.saveSettings({ name: "jo" })).resolves.toEqual({ name: "jo" });
+    expect(calls[0]?.method).toBe("PUT");
+    expect(calls[0]?.url).toBe("/api/settings");
+    expect(JSON.parse(calls[0]?.body ?? "")).toEqual({ name: "jo" });
+  });
+});
+
+/** Enough of `EventSource` to drive the client: the test opens, sends and fails it. */
+class FakeEventSource extends EventTarget {
+  static all: FakeEventSource[] = [];
+  readonly url: string;
+  closed = false;
+
+  constructor(url: string) {
+    super();
+    this.url = url;
+    FakeEventSource.all.push(this);
+  }
+
+  close() {
+    this.closed = true;
+  }
+
+  open() {
+    this.dispatchEvent(new globalThis.Event("open"));
+  }
+
+  send(type: string, value: unknown) {
+    this.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(value) }));
+  }
+
+  fail() {
+    this.dispatchEvent(new globalThis.Event("error"));
+  }
+}
+
+describe("the HTTP client's streams", () => {
+  beforeEach(() => {
+    FakeEventSource.all = [];
+    vi.stubGlobal("EventSource", FakeEventSource);
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens the project's or the discussion's stream", () => {
+    const client = new HttpClient();
+    client.subscribe({ project: "my project" }, {})();
+    client.subscribe({ project: "tab", discussion: D, line: "agent" }, {})();
+    expect(FakeEventSource.all.map((s) => s.url)).toEqual([
+      "/api/projects/my%20project/events/stream",
+      `/api/projects/tab/discussions/${D}/events/stream?line=agent`,
+    ]);
+    expect(FakeEventSource.all.every((s) => s.closed)).toBe(true);
+  });
+
+  it("delivers entries, diagnostics, new discussions and the server's errors", () => {
+    const seen: string[] = [];
+    const stop = new HttpClient().subscribe(
+      { project: "tab" },
+      {
+        onEntry: (e) => seen.push(`entry ${e.id}`),
+        onDiagnostic: (d) => seen.push(`diagnostic ${d.discussion} ${d.kind}`),
+        onDiscussion: (id) => seen.push(`discussion ${id}`),
+        onError: (e) => seen.push(`error ${e.discussion ?? "-"} ${e.error}`),
+        onStatus: (s, resumed) => seen.push(`status ${s}${resumed ? " resumed" : ""}`),
+      },
+    );
+    const source = FakeEventSource.all[0];
+    if (source === undefined) throw new Error("no stream");
+    source.open();
+    source.send("entry", event);
+    source.send("diagnostic", { discussion: D, kind: "entry_rewritten", path: "a.hmd", line: 3, event: null, message: "m" });
+    source.send("discussion", { discussion: "2026-11-30-new-01" });
+    source.send("error", { discussion: null, error: "cannot list the discussions" });
+    expect(seen).toEqual([
+      "status connecting",
+      "status live",
+      `entry ${event.id}`,
+      `diagnostic ${D} entry_rewritten`,
+      "discussion 2026-11-30-new-01",
+      "error - cannot list the discussions",
+    ]);
+    // The server's own `error` event does not close the stream.
+    expect(source.closed).toBe(false);
+    stop();
+    expect(source.closed).toBe(true);
+  });
+
+  it("opens a dropped stream again with backoff, and says it resumed", () => {
+    const statuses: string[] = [];
+    const stop = new HttpClient().subscribe({ project: "tab" }, { onStatus: (s, resumed) => statuses.push(`${s}${resumed ? " resumed" : ""}`) });
+    FakeEventSource.all[0]?.open();
+    FakeEventSource.all[0]?.fail();
+    expect(FakeEventSource.all[0]?.closed).toBe(true);
+    expect(statuses.at(-1)).toBe("reconnecting");
+
+    vi.advanceTimersByTime(999);
+    expect(FakeEventSource.all).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(FakeEventSource.all).toHaveLength(2);
+    FakeEventSource.all[1]?.fail();
+    vi.advanceTimersByTime(1999);
+    expect(FakeEventSource.all).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(FakeEventSource.all).toHaveLength(3);
+    FakeEventSource.all[2]?.open();
+    expect(statuses).toEqual(["connecting", "live", "reconnecting", "reconnecting", "live resumed"]);
+
+    stop();
+    FakeEventSource.all[2]?.fail();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeEventSource.all).toHaveLength(3);
+  });
+
+  it("waits at most thirty seconds between attempts", () => {
+    expect([0, 1, 2, 5, 10].map(backoff)).toEqual([1000, 2000, 4000, 30_000, 30_000]);
   });
 });

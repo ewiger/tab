@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { useApp } from "../lib/app";
+import { LiveProvider } from "../lib/live";
 import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
 import { Dialogs } from "./Dialogs";
@@ -56,22 +57,24 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   useShortcuts(project);
 
   return (
-    <div className={`shell${project === null ? " shell--hub" : " shell--project"}`}>
-      <TopBar project={project} route={route} />
-      <div className="shell__status">
-        <StatusBanner />
+    <LiveProvider project={project}>
+      <div className={`shell${project === null ? " shell--hub" : " shell--project"}`}>
+        <TopBar project={project} route={route} />
+        <div className="shell__status">
+          <StatusBanner />
+        </div>
+        {project === null ? (
+          <div className="hub-frame">{children}</div>
+        ) : (
+          <PanelProvider>
+            <div className="project-frame">
+              <ProjectMenu project={project} route={route} />
+              {children}
+            </div>
+          </PanelProvider>
+        )}
+        <Dialogs />
       </div>
-      {project === null ? (
-        <div className="hub-frame">{children}</div>
-      ) : (
-        <PanelProvider>
-          <div className="project-frame">
-            <ProjectMenu project={project} route={route} />
-            {children}
-          </div>
-        </PanelProvider>
-      )}
-      <Dialogs />
-    </div>
+    </LiveProvider>
   );
 }

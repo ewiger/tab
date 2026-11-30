@@ -1,10 +1,9 @@
 import { useState } from "react";
-import type { TabClient } from "../api/client";
-import { orchestratorOf, waitingOnList } from "../api/derive";
 import { isNameUnset } from "../api/errors";
 import type { InboxItem as Item } from "../api/types";
 import { Composer, type Draft } from "../components/Composer";
 import { useApp, useAsync } from "../lib/app";
+import { useLive } from "../lib/live";
 import { day, displayName, entryName, preview, shortSession, when } from "../lib/format";
 import { hrefFor } from "../lib/router";
 import { Workspace } from "../shell/ContextPanel";
@@ -71,29 +70,11 @@ function InboxItem({ project, item, today }: { project: string; item: Item; toda
   );
 }
 
-/** A session summary's *Waiting on* list. */
-interface SummaryList {
-  discussion: string;
-  author: string;
-  items: string[];
-}
-
-/**
- * Each session's *Waiting on* list, read from its summary: the API serves
- * the summaries but not the lists, so each session is read for its summary.
- */
-async function summaryLists(client: TabClient, project: string): Promise<SummaryList[]> {
-  const sessions = await client.discussions(project);
-  const details = await Promise.all(sessions.map((s) => client.discussion(project, s.id)));
-  return details
-    .map((d) => ({ discussion: d.id, author: orchestratorOf(d.roster)?.name ?? "the orchestrator", items: waitingOnList(d.summary) }))
-    .filter((l) => l.items.length > 0);
-}
-
-/** What is waiting on the person, across the project's sessions. */
+/** What is waiting on the person, across the project's sessions; read again as the project's stream reports entries. */
 export function Inbox({ project }: { project: string }) {
-  const inbox = useAsync((c) => c.projectInbox(project), [project]);
-  const lists = useAsync((c) => summaryLists(c, project), [project]);
+  const live = useLive();
+  const inbox = useAsync((c) => c.projectInbox(project), [project, live.revision]);
+  const lists = useAsync((c) => c.projectWaiting(project), [project, live.revision]);
 
   return (
     <Workspace title="Inbox">
@@ -115,7 +96,8 @@ export function Inbox({ project }: { project: string }) {
                 {lists.value.map((w) => (
                   <li key={w.discussion}>
                     <a href={hrefFor({ screen: "session", project, id: w.discussion, entry: null, tab: "summary" })} className="summary-waiting__source">
-                      {shortSession(w.discussion)} · {w.author}
+                      {shortSession(w.discussion)}
+                    {w.discussion_title !== null && <> · {w.discussion_title}</>}
                     </a>
                     <ol>
                       {w.items.map((item) => (

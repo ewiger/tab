@@ -1,5 +1,6 @@
 import { SET_NAME_COMMAND } from "../api/errors";
 import { useApp } from "../lib/app";
+import { SetNameForm } from "../shell/StatusBanner";
 
 export function Loading() {
   return (
@@ -31,10 +32,11 @@ export function SetNamePrompt({ compact = false }: { compact?: boolean }) {
   return (
     <div className="set-name" role="note">
       <p>
-        Tab does not know your name yet, so it cannot tell what is waiting on you or write your feedback. Run{" "}
+        Tab does not know your name yet, so it cannot tell what is waiting on you or write your feedback. Set it here, or run{" "}
         <code>{SET_NAME_COMMAND}</code> with the name you write feedback as, such as <code>tab settings set name jo</code>.
       </p>
-      <button type="button" className="button button--small" onClick={recheck}>
+      <SetNameForm />
+      <button type="button" className="button button--quiet button--small" onClick={recheck}>
         Check again
       </button>
     </div>

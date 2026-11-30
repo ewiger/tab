@@ -37,6 +37,15 @@ interface AppState {
   setTheme: (theme: Theme) => void;
   /** The clock, so "today" and "the last day" can be fixed in tests. */
   now: () => Date;
+  /** What the server said the person should know after a write, kept across screens until dismissed. */
+  notice: Notice | null;
+  setNotice: (notice: Notice | null) => void;
+}
+
+/** A message from the server to keep in view, such as the warnings of a new session. */
+export interface Notice {
+  title: string;
+  items: string[];
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -58,6 +67,7 @@ export function AppProvider({ client, now = systemClock, children }: { client: T
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [theme, setThemeState] = useState<Theme>(initialTheme);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -94,8 +104,8 @@ export function AppProvider({ client, now = systemClock, children }: { client: T
 
   const person = name.state === "set" ? name.name : null;
   const value = useMemo(
-    () => ({ client, person, name, server, recheck, revision, changed, dialog, setDialog, theme, setTheme, now }),
-    [client, person, name, server, recheck, revision, changed, dialog, theme, setTheme, now],
+    () => ({ client, person, name, server, recheck, revision, changed, dialog, setDialog, theme, setTheme, now, notice, setNotice }),
+    [client, person, name, server, recheck, revision, changed, dialog, theme, setTheme, now, notice],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

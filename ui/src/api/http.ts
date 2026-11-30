@@ -1,22 +1,54 @@
-import type { TabClient } from "./client";
+import type { StreamHandlers, StreamScope, StreamStatus, TabClient } from "./client";
 import { ApiError } from "./errors";
 import type {
   AddProjectRequest,
   Card,
   CardListItem,
+  CreatedDiscussion,
   DiscussionDetail,
   DiscussionSummary,
   Event,
   FeedbackRequest,
   Health,
   InboxItem,
+  JoinPrompt,
   Line,
+  NewDiscussionRequest,
   Project,
-  RegisteredProject,
   Settings,
+  SettingsRequest,
+  StreamDiagnostic,
+  StreamError,
+  WaitingList,
 } from "./types";
 
 const enc = encodeURIComponent;
+
+/** How long to wait before opening a dropped stream again: one second, doubling, at most thirty. */
+export function backoff(attempt: number): number {
+  return Math.min(30_000, 1000 * 2 ** Math.max(0, attempt));
+}
+
+/** The stream's path under the API's base. */
+export function streamPath(scope: StreamScope): string {
+  if (!("discussion" in scope)) return `/projects/${enc(scope.project)}/events/stream`;
+  const query = scope.line === undefined ? "" : `?line=${scope.line}`;
+  return `/projects/${enc(scope.project)}/discussions/${enc(scope.discussion)}/events/stream${query}`;
+}
+
+/** The parsed data of a server-sent event, or null when it is not JSON. */
+function data(message: MessageEvent): unknown {
+  if (typeof message.data !== "string") return null;
+  try {
+    return JSON.parse(message.data) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
 
 /** A card path keeps its slashes; each segment is encoded. */
 function encodePath(path: string): string {
@@ -108,7 +140,11 @@ export class HttpClient implements TabClient {
     return this.request("POST", "/projects", { json: request });
   }
 
-  removeProject(project: string): Promise<RegisteredProject> {
+  saveSettings(request: SettingsRequest): Promise<Settings> {
+    return this.request("PUT", "/settings", { json: request });
+  }
+
+  removeProject(project: string): Promise<Project> {
     return this.request("DELETE", `/projects/${enc(project)}`);
   }
 
@@ -120,8 +156,99 @@ export class HttpClient implements TabClient {
     return this.request("GET", `/projects/${enc(project)}/inbox`);
   }
 
+  waiting(): Promise<WaitingList[]> {
+    return this.request("GET", "/waiting");
+  }
+
+  projectWaiting(project: string): Promise<WaitingList[]> {
+    return this.request("GET", `/projects/${enc(project)}/waiting`);
+  }
+
   discussions(project: string): Promise<DiscussionSummary[]> {
     return this.request("GET", `/projects/${enc(project)}/discussions`);
+  }
+
+  createDiscussion(project: string, request: NewDiscussionRequest): Promise<CreatedDiscussion> {
+    return this.request("POST", `/projects/${enc(project)}/discussions`, { json: request });
+  }
+
+  joinPrompt(project: string, id: string, name: string, role: string): Promise<JoinPrompt> {
+    const query = new URLSearchParams({ name, role }).toString();
+    return this.request("GET", `/projects/${enc(project)}/discussions/${enc(id)}/join?${query}`);
+  }
+
+  /**
+   * One `EventSource` per subscription. The browser's own retry is not
+   * used: a dropped stream is closed and opened again after `backoff`, so a
+   * server that stays down is not hammered, and `onStatus` says when it is
+   * open again so the caller can read what it missed.
+   *
+   * The server names one of its events `error`, which is also the name of
+   * `EventSource`'s own connection failure. They are told apart by the
+   * data: the server's carries JSON, the connection's carries none.
+   */
+  subscribe(scope: StreamScope, handlers: StreamHandlers): () => void {
+    const url = `${this.base}${streamPath(scope)}`;
+    let source: EventSource | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+    let wasOpen = false;
+    let stopped = false;
+    const status = (s: StreamStatus, resumed = false) => {
+      if (!stopped) handlers.onStatus?.(s, resumed);
+    };
+
+    // A browser without server-sent events gets no live updates; the
+    // views still read on every write.
+    if (typeof EventSource === "undefined") return () => undefined;
+
+    const open = () => {
+      timer = null;
+      if (stopped) return;
+      const es = new EventSource(url);
+      source = es;
+      es.addEventListener("open", () => {
+        const resumed = wasOpen;
+        wasOpen = true;
+        attempt = 0;
+        status("live", resumed);
+      });
+      es.addEventListener("entry", (m: MessageEvent) => {
+        const event = data(m);
+        if (isObject(event) && typeof event.id === "string") handlers.onEntry?.(event as unknown as Event);
+      });
+      es.addEventListener("diagnostic", (m: MessageEvent) => {
+        const d = data(m);
+        if (isObject(d) && typeof d.message === "string") handlers.onDiagnostic?.(d as unknown as StreamDiagnostic);
+      });
+      es.addEventListener("discussion", (m: MessageEvent) => {
+        const d = data(m);
+        if (isObject(d) && typeof d.discussion === "string") handlers.onDiscussion?.(d.discussion);
+      });
+      es.addEventListener("error", (e: globalThis.Event) => {
+        const d = e instanceof MessageEvent ? data(e) : null;
+        if (isObject(d) && typeof d.error === "string") {
+          handlers.onError?.(d as unknown as StreamError);
+          return;
+        }
+        // The connection failed or dropped.
+        es.close();
+        if (source === es) source = null;
+        if (stopped) return;
+        status("reconnecting");
+        timer = setTimeout(open, backoff(attempt));
+        attempt += 1;
+      });
+    };
+
+    status("connecting");
+    open();
+    return () => {
+      stopped = true;
+      if (timer !== null) clearTimeout(timer);
+      source?.close();
+      source = null;
+    };
   }
 
   discussion(project: string, id: string): Promise<DiscussionDetail> {
