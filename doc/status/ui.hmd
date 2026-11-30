@@ -15,24 +15,25 @@ Beside this file: the Rust crates in [`core.hmd`](core.hmd).
 
 ## Status
 
-**A walking skeleton, with nothing usable yet.** One page asks the server for
-its health and says whether it is reachable. In development, Vite forwards
-`/api` to `tab`.
+**A clickable prototype on fixture data.** Every screen of the initial version
+can be reached: the hub view, and inside a project the Inbox, Sessions with
+the conversation and the composer, Knowledge, and Activity, with the later
+sections marked. It runs with `npm run dev` and no server. The components read
+through a client interface, with a fixture implementation that holds its
+writes in memory, and an HTTP implementation that has not yet been run
+against the server.
 
-The hub view, the project shell and its screens are specified, with
-wireframes, and nothing of them is built. The next step is a clickable
-prototype of the shell on fixture data, built from the components the product
-will use, to settle the design before the API behind it exists.
+The next step is to agree the design on it, then replace the fixtures with
+the server, screen by screen.
 
 ## Open
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
-| todo | **The hub view on fixtures.** Every project with its waiting count and its latest session, the all-inboxes strip, and adding and removing a project | The first screen | [[tab-0002#the-hub-view]], [[tab-0002#two-levels]] |
-| todo | **The project shell on fixtures.** The top bar with the way back and the project switcher, the project menu with every section, the user menu and the context panel, over a client interface with a fixture implementation | The prototype; later sections marked as later | [[tab-0002#the-project-view]], [[tab-0002#the-project-menu]], [[tab-0002#the-user-menu]], [[tab-0002#prototyping]] |
-| todo | **Sessions and the composer on fixtures.** The session list, the conversation with the human line set apart, the summary, plan and roster, and writing feedback | The screen the design is argued on | [[tab-0002#sessions]] |
-| todo | **The inbox on fixtures.** What is addressed to the person and unanswered, and the summaries' waiting lists | — | [[tab-0002#inbox]] |
-| backlog | **Knowledge and Activity on fixtures.** The vault tree, a card with its backlinks, the editor; the two-line timeline | — | [[tab-0002#knowledge]], [[tab-0002#activity]] |
+| todo | **Agree the design on the prototype.** Walk the screens, and write every change back into the UI shell record and its wireframes | The wireframes' counts disagreed with each other; the prototype's data is consistent and the wireframes need to follow | [[tab-0002#prototyping]] |
+| todo | **The HTTP client against the server.** Run it against `tab serve --dev`, and align its paths with the server: the person's name, adding and removing projects, and the card endpoints | The client assumes paths the event record does not name | [[tab-0002#prototyping]] |
+| backlog | **Open on one project** when started for one, as `tab open` in a repository does | — | [[tab-0002#two-levels]] |
+| backlog | **Hide the later sections in a release build** | The prototype shows them marked as later | [[tab-0002#the-project-menu]] |
 | backlog | **The join prompt.** Copyable text that brings a new agent session into a discussion | With the session screen | [[tab-0005#joining-an-agent]] |
 | backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
 
@@ -46,10 +47,20 @@ will use, to settle the design before the API behind it exists.
 
 | Limitation | Why it stands | References |
 | --- | --- | --- |
+| A project opens on its Inbox, and the waiting count counts only entries addressed to the person and unanswered | The record does not say which screen a project opens on; the summaries' waiting lists are shown but not counted, since they are prose | [[tab-0002#the-hub-view]] |
 | The built UI is not served by `tab` | During development Vite serves the UI and forwards `/api`. Serving `ui/dist` from the binary waits on the packaging decision | [[tab-0001#the-stack]] |
 
 ## Done
 
+- **The prototype** — the hub view with the waiting strip, project cards,
+  adding and removing; the project shell with the top bar, the project menu,
+  the user menu with settings and shortcuts, and the context panel; Sessions
+  with the human line set apart, Reply, the composer, the filters, the summary
+  and plan tabs and the roster; the Inbox; Knowledge with the tree, the
+  rendered card, editing and backlinks; and Activity's two-line timeline, on
+  fixture data with 27 component tests [[tab-0002#the-hub-view]],
+  [[tab-0002#the-project-view]], [[tab-0002#sessions]], [[tab-0002#inbox]],
+  [[tab-0002#knowledge]], [[tab-0002#activity]].
 - **The health page** — reports whether the server is reachable, and its
   version [[tab-0001#the-stack]].
 
@@ -59,6 +70,7 @@ will use, to settle the design before the API behind it exists.
 cd ui
 npm ci
 npm run build
+npm test
 ```
 
 ## Open questions
@@ -67,6 +79,8 @@ None.
 
 ## Changelog
 
+- 2026-11-30: the prototype is done; agreeing the design and the HTTP client are
+  the next rows.
 - 2026-11-30: the hub view, and the project shell in place of the
   single-vault shell.
 - 2026-11-30: the shell, the screens, the prototype and the join prompt, from
