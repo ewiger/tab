@@ -37,7 +37,6 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **`tab open`, with the UI in the binary.** Serve the built UI from `/`, find or start the server, and open the browser on the project | Waits on the UI shell | [[tab-0007#the-program]], [[tab-0007#the-server]] |
 | backlog | **`tab discussion new`, `join` and `tab feedback`.** Create a discussion, print a join prompt, append a person's feedback from a terminal | After the feedback writer | [[tab-0007#the-commands]] |
 | todo | **Allow the UI's development origin.** Vite in development sends `Origin: http://localhost:5173`, which the origin check refuses on write endpoints; allow it only in a development mode, or rewrite it in the proxy | Reads work, since the proxy rewrites `Host` | [[tab-0001#security-considerations]] |
-| todo | **The discussion reader.** `tab-discussion`: a discussion folder read into its roster, its entries as events on the agent and human lines, and its diagnostics, over fixture discussions | Pure library, no HTTP or database dependency | [[tab-0004#the-event]], [[tab-0004#lines]], [[tab-0004#diagnostics]] |
 | todo | **`tab events`.** Print a discussion's events as JSON Lines, by line, and follow the files as they grow | Makes the reader useful before any UI | [[tab-0004#the-tools]] |
 | backlog | **The discussion endpoints and the event index.** List discussions, serve their events and the inbox, stream new events, and keep the rebuildable index | After the reader | [[tab-0004#the-tools]], [[tab-0004#the-event-index]], [[tab-0004#the-inbox]] |
 | backlog | **Write a person's feedback.** Append an entry to the person's own file under `feedback/`, and refuse every other path | The request checks are in place | [[tab-0003#what-tab-does-with-a-discussion]], [[tab-0004#human-feedback-entries]] |
@@ -77,6 +76,14 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   `doc/`, unique names, `projects.toml` written atomically, `TAB_CONFIG_DIR`
   for tests, and `GET /api/projects` [[tab-0007#projects]],
   [[tab-0007#the-server]].
+- **The discussion reader** — `tab-discussion`: a discussion folder in the
+  current or the older layout read into its roster, its entries as events on
+  the agent and human lines with stable identifiers, `Re` resolved when exactly
+  one entry matches, the stream merged by time with each file's own order
+  kept, the feedback kinds, every diagnostic of the event record and a few
+  more, the 8 MiB bound, and a pure comparison of two reads that reports new,
+  rewritten and removed entries [[tab-0004#the-event]], [[tab-0004#lines]],
+  [[tab-0004#order]], [[tab-0004#diagnostics]].
 - **The vault crate** — `tab-vault`: the vault found at the root or in
   `doc/`, opened and resolved through `hypermarkdown` 0.4.0, cards listed with
   their titles, references and backlinks, and `save_card` refusing every path
@@ -102,6 +109,7 @@ cargo test
 
 ## Changelog
 
+- 2026-11-30: the discussion reader is done.
 - 2026-11-30: the vault crate is done; the card endpoints are what remains of
   reading a vault.
 - 2026-11-30: the command line, the project registry and the request checks
