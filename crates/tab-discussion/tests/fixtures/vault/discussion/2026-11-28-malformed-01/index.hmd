@@ -1,0 +1,8 @@
+# Malformed
+
+Entries that break the protocol.
+
+| Name | Kind | Role | Session |
+| --- | --- | --- | --- |
+| **Dave** | agent | breaks things | `tab-d1` |
+| **Jo** | human | decides | — |

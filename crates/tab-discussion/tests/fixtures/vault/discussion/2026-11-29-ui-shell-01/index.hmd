@@ -1,0 +1,13 @@
+# UI shell
+
+Build the first shell of the web UI: the menu, the session view and the
+inbox.
+
+| Name | Kind | Role | Session |
+| --- | --- | --- | --- |
+| **Alice** | agent | orchestrator: assigns work, keeps the summary and the plan | `tab-c2` |
+| **Bob** | agent | the event parser | `tab-f0` |
+| **Carol** | agent | the fixtures | `tab-a7` |
+| **Jo** | human | decides | — |
+
+Follow the protocol in the discussions card.
