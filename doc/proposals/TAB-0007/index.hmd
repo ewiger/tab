@@ -67,6 +67,7 @@ tab serve [--addr ADDR]                 run the local server in the foreground
 tab open [PATH]                         open the UI on the project at PATH (default: the
                                         current directory), or on the hub view when PATH is 
                                         not in a project; start the server if it is not running
+tab stop                                stop a server that `tab open` started
 tab status                              whether the server runs, where, and the projects
 
 tab project add [PATH] [--name NAME]    register the repository at PATH (default: .)
@@ -136,7 +137,12 @@ One server serves every registered project.
   `/api/projects`, then `/api/projects/{project}/…` for everything inside
   one.
 - `tab open` MUST find a running server through `/api/health` before
-  starting a new one, and starts it in the background when there is none.
+  starting a new one, and starts it in the background when there is none. The
+  background server keeps running after the browser closes.
+- `tab open` records the background server's process identifier, and its log,
+  in Tab's configuration directory, one pair per address. `tab stop` stops
+  that server only when `/api/health` on the address answers with the
+  recorded identifier, so it never stops a process it did not start.
 - The server MUST notice a project added or removed from the command line
   without a restart.
 
@@ -184,8 +190,6 @@ Integration tests MUST include:
 
 - **A bare `tab`.** Should `tab` with no command open the UI, as many
   local tools do, rather than print the help?
-- **Running in the background.** Does `tab open` leave the server running
-  after the browser closes, and how is it stopped: `tab stop`?
 - **Installing.** Through `cargo install`, Homebrew, release binaries, or all
   three?
 - **The desktop window.** If Tab is later packaged with Tauri, is the command
@@ -203,3 +207,5 @@ Integration tests MUST include:
 ## Changelog
 
 - 2026-11-30: drafted.
+- 2026-11-30: `tab stop`, and the background server keeps running until it is
+  stopped.
