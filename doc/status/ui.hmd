@@ -15,23 +15,23 @@ Beside this file: the Rust crates in [`core.hmd`](core.hmd).
 
 ## Status
 
-**A clickable prototype on fixture data.** Every screen of the initial version
-can be reached: the hub view, and inside a project the Inbox, Sessions with
+**Every screen runs on the real server.** The build that `tab` serves talks to
+the HTTP API, and `npm run dev` keeps the fixtures, so the prototype still runs
+with no server. Every screen of the initial version can be reached: the hub view, and inside a project the Inbox, Sessions with
 the conversation and the composer, Knowledge, and Activity, with the later
 sections marked. It runs with `npm run dev` and no server. The components read
-through a client interface, with a fixture implementation that holds its
-writes in memory, and an HTTP implementation that has not yet been run
-against the server.
+through one client interface, with a fixture implementation and an HTTP one
+that has been driven against `tab serve` on every screen, writes included.
 
-The next step is to agree the design on it, then replace the fixtures with
-the server, screen by screen.
+The next step is to agree the design, and to follow discussions live.
 
 ## Open
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
 | todo | **Agree the design on the prototype.** Walk the screens, and write every change back into the UI shell record and its wireframes | The wireframes' counts disagreed with each other; the prototype's data is consistent and the wireframes need to follow | [[tab-0002#prototyping]] |
-| todo | **The HTTP client against the server.** Run it against `tab serve --dev`, and align its paths with the server: the person's name, adding and removing projects, and the card endpoints | The client assumes paths the event record does not name | [[tab-0002#prototyping]] |
+| todo | **Follow discussions live.** Use the server-sent event streams in the conversation, the inbox counts and Activity | The server's streams are being built | [[tab-0004#the-tools]] |
+| backlog | **Fewer requests for the hub and the inbox.** The hub reads each project's discussions for its recent sessions and last entry, and the inbox reads every discussion to parse its *Waiting on* list | The server does not serve these yet | [[tab-0002#the-hub-view]], [[tab-0004#the-inbox]] |
 | backlog | **Open on one project** when started for one, as `tab open` in a repository does | — | [[tab-0002#two-levels]] |
 | backlog | **Hide the later sections in a release build** | The prototype shows them marked as later | [[tab-0002#the-project-menu]] |
 | backlog | **The join prompt.** Copyable text that brings a new agent session into a discussion | With the session screen | [[tab-0005#joining-an-agent]] |
@@ -48,7 +48,8 @@ the server, screen by screen.
 | Limitation | Why it stands | References |
 | --- | --- | --- |
 | A project opens on its Inbox, and the waiting count counts only entries addressed to the person and unanswered | The record does not say which screen a project opens on; the summaries' waiting lists are shown but not counted, since they are prose | [[tab-0002#the-hub-view]] |
-| The built UI is not served by `tab` | During development Vite serves the UI and forwards `/api`. Serving `ui/dist` from the binary waits on the packaging decision | [[tab-0001#the-stack]] |
+| Knowledge shows no Git state over the real API | The server does not provide it yet; the fixtures still show it | [[tab-0002#knowledge]] |
+| Backlinks count only `[[…]]` references, not Markdown links between cards | That is how `hypermarkdown` resolves; the UI shows what it resolves | [[tab-0002#knowledge]] |
 
 ## Done
 
@@ -61,6 +62,10 @@ the server, screen by screen.
   fixture data with 27 component tests [[tab-0002#the-hub-view]],
   [[tab-0002#the-project-view]], [[tab-0002#sessions]], [[tab-0002#inbox]],
   [[tab-0002#knowledge]], [[tab-0002#activity]].
+- **The real API** — every route through one HTTP client, with the server's
+  errors shown to the person; banners for an unset name and an unreachable
+  server; empty, missing and vault-less projects; 70 tests
+  [[tab-0002#prototyping]].
 - **The health page** — reports whether the server is reachable, and its
   version [[tab-0001#the-stack]].
 
@@ -79,6 +84,8 @@ None.
 
 ## Changelog
 
+- 2026-11-30: the UI runs on the real API, and the build `tab` serves uses it
+  by default.
 - 2026-11-30: the prototype is done; agreeing the design and the HTTP client are
   the next rows.
 - 2026-11-30: the hub view, and the project shell in place of the
