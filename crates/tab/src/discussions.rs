@@ -126,9 +126,11 @@ pub fn waiting_on<'a>(
 }
 
 /// The folder under the vault's `discussion/` of the discussion named
-/// `name`: the exact folder name, or with `allow_prefix`, a unique prefix of
-/// one.
+/// `name`: the exact folder name, or with `allow_prefix` (the command line),
+/// a unique prefix of one, or else a slug, which names the newest discussion
+/// with that slug, so `ui-shell` finds `2026-11-30-ui-shell-01`.
 pub fn resolve(vault: &Path, name: &str, allow_prefix: bool) -> Result<(DiscussionId, PathBuf)> {
+    // Newest first, so the first discussion with a slug is its newest.
     let ids = list_discussions(vault)?;
     let id = match ids.iter().find(|id| id.as_str() == name) {
         Some(id) => id.clone(),
@@ -141,7 +143,10 @@ pub fn resolve(vault: &Path, name: &str, allow_prefix: bool) -> Result<(Discussi
                         "{name:?} is the prefix of more than one discussion"
                     )));
                 }
-                (None, _) => return Err(no_discussion(name)),
+                (None, _) => match ids.iter().find(|id| id.slug() == name) {
+                    Some(id) => id.clone(),
+                    None => return Err(no_discussion(name)),
+                },
             }
         }
         None => return Err(no_discussion(name)),

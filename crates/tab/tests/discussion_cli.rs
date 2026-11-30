@@ -390,6 +390,52 @@ fn discussion_new_creates_the_folder_with_the_next_counter() {
 }
 
 #[test]
+fn a_slug_names_the_newest_discussion_with_it() {
+    let (config, _work, root) = setup();
+    set_name(config.path(), "jo");
+    let new = [
+        "discussion",
+        "new",
+        "release-notes",
+        "--goal",
+        "Write them.",
+    ];
+    for _ in 0..2 {
+        let out = tab(config.path(), &root, &new);
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    }
+    let today = tab::feedback::now().unwrap().date();
+
+    let out = tab_with_stdin(
+        config.path(),
+        &root,
+        &[
+            "feedback",
+            "release-notes",
+            "--to",
+            "all",
+            "--subject",
+            "go",
+            "--json",
+        ],
+        "Go ahead.\n",
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(
+        json_lines(&out)[0]["id"],
+        format!("{today}-release-notes-02/jo/1")
+    );
+
+    let out = tab(config.path(), &root, &["events", "no-such-slug"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        stderr(&out).contains("no discussion named"),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
 fn discussion_join_prints_the_prompt() {
     let (config, _work, root) = setup();
     let out = tab(
