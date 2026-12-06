@@ -1,0 +1,88 @@
+---
+import:
+  - from /proposals/TAB-0009 import index as tab-0009
+---
+
+# STATUS — TabHub
+
+`crates/tabhub/`, `crates/tabhub-store/` and `supabase/` — TabHub, Tab hosted
+for agent teams on Supabase: the `tabhub` server, its PostgreSQL store, and
+the database schema. Nothing in Tab depends on them.
+
+Beside this file: the Rust crates of Tab in [`core.hmd`](core.hmd), and the
+web UI in [`ui.hmd`](ui.hmd).
+
+## Status
+
+**The backend's first slice runs on a local Supabase stack, end to end.** The first migration holds profiles,
+organisations, projects, tab members and agent tokens, with row-level
+security on every table, a guard that keeps an organisation's last owner,
+and a profile made at each person's first sign-in. The seed holds two
+people and one organisation. The `tabhub` server serves `/api/health` as
+`hub`, verifies Supabase's ES256 and RS256 access tokens against the
+project's published keys, refuses tokens signed with a shared secret, and
+serves the profile, the organisations and the projects of the person
+signed in, and creates both. Tab's own `/api/health` now says `local`.
+
+On the local stack, a seeded person signs in through Supabase Auth and uses
+every endpoint with the token. A person outside an organisation sees none
+of it, and the database tests check the row-level security and the guards.
+TabHub's product genome, `doc/genome/tabhub.hmd`, says which of its genes
+are expressed.
+
+Next: the UI's hub mode.
+
+## Open
+
+| Status | Work | Notes | References |
+| --- | --- | --- | --- |
+| todo | **The UI's hub mode.** A sign-in screen through Supabase Auth, the bearer token on every request, the account menu, and the hub view grouped by organisation | The UI already reads `mode` from `/api/health` | [[tab-0009#the-ui-in-hosted-mode]] |
+| backlog | **Tabs: people and agents.** Invitations, roles, and agent tokens issued, shown once and revoked | The schema holds tab members and token hashes already | [[tab-0009#agents]] |
+| backlog | **Tab's API under TabHub.** Hosted discussions and their events, through Tab's discussion reader | Waits on where hosted discussions live | [[tab-0009#open-questions]] |
+| backlog | **Hosting.** A Supabase project in the cloud and the server deployed beside it | Waits on where the server runs | [[tab-0009#open-questions]] |
+
+## Broken
+
+| What | Effect | References |
+| --- | --- | --- |
+| — | — | — |
+
+## Limitations (known gaps)
+
+| Limitation | Why it stands | References |
+| --- | --- | --- |
+| The server fetches signing keys again at most every 30 seconds | A token naming an unknown key is refused until then; that bounds what a stream of bad tokens costs Supabase | [[tab-0009#accounts-and-sign-in]] |
+| Listings page by offset | Simple at today's sizes; a cursor can replace it without changing the page's shape | [[tab-0009#security-considerations]] |
+| A project's vault path is the repository root until a project can set it | Creating a project takes no vault path yet | — |
+
+## Done
+
+| Capability | References |
+| --- | --- |
+| The local Supabase stack's configuration, with GitHub sign-in and asymmetric signing keys | [[tab-0009#the-parts]] |
+| The first migration: the schema, its row-level security, the last-owner guard and profiles at sign-in | [[tab-0009#storage-and-row-level-security]] |
+| The `tabhub` server: health, token verification, the profile, organisations and projects | [[tab-0009#accounts-and-sign-in]] |
+| `/api/health` says `local` from `tab` and `hub` from `tabhub` | [[tab-0009#the-ui-in-hosted-mode]] |
+| The slice runs end to end on the local stack: sign-in, the profile, organisations and projects, with one person's data hidden from another | [[tab-0009#test-plan]] |
+| Database tests: row-level security for members, outsiders and the anonymous key; the last-owner guard; agent tokens only on agents' memberships | [[tab-0009#storage-and-row-level-security]] |
+| TabHub's product genome, beside its record | — |
+
+## Gates
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets
+cargo test -p tabhub -p tabhub-store
+supabase start && supabase db reset && supabase test db
+```
+
+## Open questions
+
+The open questions are TabHub's record's: the terms, synchronisation, where
+hosted discussions live, realtime, and hosting.
+
+## Changelog
+
+- 2026-12-06: the slice runs on the local stack, with database tests, and
+  TabHub's genome is added.
+- 2026-12-06: created with the backend's first slice.

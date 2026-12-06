@@ -47,6 +47,7 @@ async fn health_answers_on_the_bound_host() {
     let (status, body) = get(config.path(), "/api/health", &[("host", ADDR)]).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], "tab");
+    assert_eq!(body["mode"], "local");
 }
 
 #[tokio::test]

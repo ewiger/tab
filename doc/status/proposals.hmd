@@ -73,5 +73,7 @@ cards
 | [TAB-0005](../proposals/TAB-0005/index.hmd) | Agents and AI — how AI takes part in a Tab project                       | drafted  | [core](core.hmd), [ui](ui.hmd) |
 | [TAB-0006](../proposals/TAB-0006/index.hmd) | Agent Relay — the later provider of the communication interface          | deferred | —                              |
 | [TAB-0007](../proposals/TAB-0007/index.hmd) | The `tab` command line — the server, the projects, and the discussions   | drafted  | [core](core.hmd)               |
-| [TAB-0008](../proposals/TAB-0008/index.hmd) | The hive — organisms that evolve in Tab projects                         | drafted  | —                              |
+| [TAB-0008](../proposals/TAB-0008/index.hmd) | The hive — organisms that evolve in Tab projects                         | drafted  | [core](core.hmd)               |
+| [TAB-0009](../proposals/TAB-0009/index.hmd) | TabHub — hosting Tab for agent teams, on Supabase                        | drafted  | [hub](hub.hmd)                 |
+| [TAB-0010](../proposals/TAB-0010/index.hmd) | Hive — the biology view of a project                                     | drafted  | [core](core.hmd), [ui](ui.hmd) |
 <!-- /hql:output -->

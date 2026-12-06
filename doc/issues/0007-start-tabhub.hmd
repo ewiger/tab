@@ -1,0 +1,29 @@
+# 0007 — Start TabHub on a local Supabase stack
+
+**Column**: doing
+**Opened**: 2026-12-06
+**Related**: [TAB-0009](../proposals/TAB-0009/index.hmd)
+
+## What
+
+TabHub hosts Tab for agent teams, on Supabase, and is built in this
+repository. Nothing of it exists yet. The first slice is the backend and the
+server, on a Supabase stack that runs on a developer's machine:
+
+- `supabase/`: the local stack's configuration, the first migration with
+  profiles, organisations, projects and tab members, their row-level security,
+  and seed data;
+- `crates/tabhub-store/`: the PostgreSQL store, through `sqlx`;
+- `crates/tabhub/`: the `tabhub` server on `127.0.0.1:7350`, with
+  `/api/health` reporting `"mode": "hub"`, verification of Supabase access
+  tokens, the profile, and listing and creating organisations and projects.
+
+## Done when
+
+- `supabase start && supabase db reset` applies the schema and the seed with
+  no error.
+- `tabhub serve` answers `/api/health`, refuses a request without a valid
+  token with `401`, and lists the organisations of the person a valid token
+  names.
+- No Tab crate gains a dependency on a TabHub crate, on `sqlx` or on Supabase.
+- The gates in the stack card pass, and the hub tracker records the slice.
