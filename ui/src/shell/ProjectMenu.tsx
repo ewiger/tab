@@ -7,6 +7,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "sessions", label: "Sessions" },
   { id: "knowledge", label: "Knowledge" },
   { id: "activity", label: "Activity" },
+  { id: "hive", label: "Hive" },
 ];
 
 export const LATER: { id: LaterSection; label: string; phase: string; shows: string }[] = [
@@ -22,6 +23,7 @@ function currentSection(route: Route): Section | LaterSection | null {
     case "sessions":
     case "knowledge":
     case "activity":
+    case "hive":
       return route.screen;
     case "session":
       return "sessions";
@@ -29,6 +31,17 @@ function currentSection(route: Route): Section | LaterSection | null {
       return route.section;
     default:
       return null;
+  }
+}
+
+function sectionRoute(section: Section, project: string): Route {
+  switch (section) {
+    case "knowledge":
+      return { screen: "knowledge", project, path: null };
+    case "hive":
+      return { screen: "hive", project, tab: null };
+    default:
+      return { screen: section, project };
   }
 }
 
@@ -46,7 +59,7 @@ export function ProjectMenu({ project, route }: { project: string; route: Route 
           <li key={s.id}>
             <a
               className={`project-menu__item${current === s.id ? " is-current" : ""}`}
-              href={hrefFor(s.id === "knowledge" ? { screen: "knowledge", project, path: null } : { screen: s.id, project })}
+              href={hrefFor(sectionRoute(s.id, project))}
               aria-current={current === s.id ? "page" : undefined}
             >
               <span>{s.label}</span>

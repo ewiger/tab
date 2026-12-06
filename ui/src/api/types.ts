@@ -291,3 +291,121 @@ export interface Health {
   name: string;
   version: string;
 }
+
+/** Who builds (`organism`: Genesis, generations, leap designs) or what is built (`product`). */
+export type GenomeKind = "organism" | "product";
+
+/** One row of a genome's gene table. */
+export interface Gene {
+  /** The `Gene` cell, a wikilink reduced to its heading or label. */
+  name: string;
+  /** The `Contract` cell as written; empty when the table has none. */
+  contract: string;
+  /** Whether the `Active` cell starts with `yes`; null when the table has no such column. */
+  active: boolean | null;
+  /** Whether the `Expressed` cell starts with `yes`; null when the table has no such column. */
+  expressed: boolean | null;
+  /** The `Record` cell as written; empty when the table has none. */
+  record: string;
+}
+
+/** A genome card: a card whose frontmatter has a `genome:` mapping (TAB-0010). */
+export interface Genome {
+  /** Relative to the vault it was read from. */
+  path: string;
+  name: string;
+  kind: GenomeKind;
+  /** The registered project it was read from: this one, or one the hive works on. */
+  project: string;
+  generation: number | null;
+  /** `<organism>/g<N>` or a genome card's path; null for none. */
+  parent: string | null;
+  /** Roles or entities, such as `software developer agent`. */
+  gives_rise_to: string[];
+  genes: Gene[];
+}
+
+/** A generation's seal: no `SHA256SUMS`, every hash matching, or not. */
+export type Seal = "open" | "intact" | "broken";
+
+/** A folder `organisms/<name>/g<N>/` holding `genome.hmd`. */
+export interface Generation {
+  number: number;
+  /** The generation's `genome.hmd`. */
+  path: string;
+  /** `<organism>/g<N>` or a genome card's path; null for none. */
+  parent: string | null;
+  seal: Seal;
+  /** The number of genes in its genome. */
+  genes: number;
+}
+
+/** A folder `organisms/<name>/`, its generations in order. */
+export interface Organism {
+  name: string;
+  generations: Generation[];
+}
+
+/** A run card under `organisms/<name>/g<N>/runs/`: an organism generation meeting a product gene. */
+export interface Run {
+  path: string;
+  organism: string;
+  generation: number;
+  /** A product gene as `<genome>#<gene>`; null when the run names none. */
+  expresses: string | null;
+  /** `expressed`, `partial` or `failed` as written; null when the run names none. */
+  outcome: string | null;
+  title: string;
+}
+
+/** A card whose frontmatter has a `leap:` mapping: a designed configuration reached without the generations between. */
+export interface Leap {
+  path: string;
+  name: string;
+  /** As written, such as `genesis at the tag seal/genesis/g0`. */
+  from: string;
+  authorized: boolean;
+}
+
+/** A card under `seeds/`: genomes that worked together, the start of the next generation. */
+export interface Seed {
+  path: string;
+  name: string;
+  /** Genome card paths. */
+  genomes: string[];
+  note: string;
+}
+
+/** A decision entry of the Sovereign's feedback file. */
+export interface Operation {
+  /** Local date and time to the minute, `YYYY-MM-DDTHH:MM`. */
+  time: string;
+  /** The `**Operation:**` line, such as `genesis`, `leap` or `selection`; null when the entry has none. */
+  operation: string | null;
+  /** What the operation applies to; null when it names nothing. */
+  subject: string | null;
+  title: string;
+}
+
+/** A project read as biology (`GET /api/projects/{p}/hive`). */
+export interface Hive {
+  /** The vault holds `hive/index.hmd` or `organisms/`. */
+  is_hive: boolean;
+  /** From `hive/index.hmd` frontmatter. */
+  sovereign: string | null;
+  genomes: Genome[];
+  organisms: Organism[];
+  runs: Run[];
+  leaps: Leap[];
+  seeds: Seed[];
+  operations: Operation[];
+}
+
+/** The body of `POST /api/projects/{p}/hive/seeds`. */
+export interface NewSeedRequest {
+  /** A slug; the card is written at `seeds/<name>.hmd`. */
+  name: string;
+  /** Paths of genome cards of this hive. */
+  genomes: string[];
+  note: string;
+}

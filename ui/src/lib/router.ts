@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** The sections of the project menu. */
-export type Section = "inbox" | "sessions" | "knowledge" | "activity";
+export type Section = "inbox" | "sessions" | "knowledge" | "activity" | "hive";
 /** The sections that arrive in later phases. */
 export type LaterSection = "boards" | "discussions" | "agents" | "team";
 
@@ -14,10 +14,20 @@ export type Route =
   | { screen: "session"; project: string; id: string; entry: string | null; tab: SessionTab }
   | { screen: "knowledge"; project: string; path: string | null }
   | { screen: "activity"; project: string }
+  | { screen: "hive"; project: string; tab: HiveTab | null }
   | { screen: "later"; project: string; section: LaterSection }
   | { screen: "missing"; hash: string };
 
 export type SessionTab = "conversation" | "summary" | "plan";
+
+/** The tabs of the Hive section; null opens the first the project has. */
+export type HiveTab = "population" | "genomes" | "interactions" | "leaps" | "seeds";
+
+export const HIVE_TABS: readonly HiveTab[] = ["population", "genomes", "interactions", "leaps", "seeds"];
+
+function isHiveTab(s: string): s is HiveTab {
+  return (HIVE_TABS as readonly string[]).includes(s);
+}
 
 function isLater(s: string): s is LaterSection {
   return (LATER_SECTIONS as readonly string[]).includes(s);
@@ -52,6 +62,11 @@ export function parseRoute(hash: string): Route {
       return { screen: "knowledge", project, path: rest.length === 0 ? null : rest.join("/") };
     case "activity":
       return { screen: "activity", project };
+    case "hive": {
+      const which = rest[0];
+      if (which === undefined) return { screen: "hive", project, tab: null };
+      return isHiveTab(which) ? { screen: "hive", project, tab: which } : { screen: "missing", hash };
+    }
     case "later": {
       const which = rest[0];
       return which !== undefined && isLater(which) ? { screen: "later", project, section: which } : { screen: "missing", hash };
@@ -83,6 +98,8 @@ export function hrefFor(route: Route): string {
       return `#/p/${enc(route.project)}/knowledge${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
     case "activity":
       return `#/p/${enc(route.project)}/activity`;
+    case "hive":
+      return `#/p/${enc(route.project)}/hive${route.tab === null ? "" : `/${route.tab}`}`;
     case "later":
       return `#/p/${enc(route.project)}/later/${route.section}`;
     case "missing":

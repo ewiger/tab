@@ -39,6 +39,7 @@ function useShortcuts(project: string | null) {
         if (e.key === "s") navigate({ screen: "sessions", project });
         if (e.key === "k") navigate({ screen: "knowledge", project, path: null });
         if (e.key === "a") navigate({ screen: "activity", project });
+        if (e.key === "v") navigate({ screen: "hive", project, tab: null });
         return;
       }
       if (e.key === "g") pendingG = true;

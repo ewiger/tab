@@ -189,6 +189,7 @@ describe("the HTTP client's newer routes", () => {
     ["waiting", () => client.waiting(), "GET", "/api/waiting"],
     ["projectWaiting", () => client.projectWaiting("tab"), "GET", "/api/projects/tab/waiting"],
     ["joinPrompt", () => client.joinPrompt("tab", D, "dave", "the relay & more"), "GET", `/api/projects/tab/discussions/${D}/join?name=dave&role=the+relay+%26+more`],
+    ["hive", () => client.hive("my hive"), "GET", "/api/projects/my%20hive/hive"],
   ])("%s", async (_, call, method, url) => {
     answer = json(200, { ok: true });
     await expect(call()).resolves.toEqual({ ok: true });
@@ -201,6 +202,23 @@ describe("the HTTP client's newer routes", () => {
     expect(calls[0]?.url).toBe("/api/projects/tab/discussions");
     expect(calls[0]?.method).toBe("POST");
     expect(JSON.parse(calls[0]?.body ?? "")).toEqual({ slug: "x", goal: "g", orchestrator: "alice" });
+  });
+
+  it("assembles a seed with a JSON body", async () => {
+    const seed = { path: "seeds/pair.hmd", name: "pair", genomes: ["organisms/ada/g0/genome.hmd"], note: "n" };
+    answer = json(201, seed);
+    await expect(client.createSeed("hive", { name: "pair", genomes: seed.genomes, note: "n" })).resolves.toEqual(seed);
+    expect(calls[0]?.url).toBe("/api/projects/hive/hive/seeds");
+    expect(calls[0]?.method).toBe("POST");
+    expect(calls[0]?.headers["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(calls[0]?.body ?? "")).toEqual({ name: "pair", genomes: seed.genomes, note: "n" });
+  });
+
+  it("carries a refused seed's status", async () => {
+    answer = json(409, { error: "the seed pair already exists at seeds/pair.hmd" });
+    const error: unknown = await client.createSeed("hive", { name: "pair", genomes: [], note: "" }).catch((e: unknown) => e);
+    expect(error instanceof ApiError && error.status).toBe(409);
+    expect(error instanceof ApiError && error.message).toContain("already exists");
   });
 
   it("sets the name with PUT", async () => {
