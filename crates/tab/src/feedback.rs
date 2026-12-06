@@ -1,13 +1,15 @@
-//! Writing a person's feedback: one entry appended to their own file under
-//! the discussion's `feedback/`, the only file Tab writes in a discussion.
+//! Writing an entry for a participant: a person's feedback, appended to
+//! their own file under the discussion's `feedback/`, or an agent's entry,
+//! appended to its own file in the discussion folder when the agent asks Tab
+//! to write it. Tab writes nothing else in a discussion.
 //!
-//! Tab writes the heading, `**To:**`, `**Re:**` and `**Kind:**` itself from
-//! the request, then reads the discussion back through `tab-discussion` and
-//! returns the new entry as the reader sees it.
+//! Tab writes the heading, `**To:**`, `**Re:**` and, for a person,
+//! `**Kind:**` itself from the request, then reads the discussion back
+//! through `tab-discussion` and returns the new entry as the reader sees it.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Deserialize;
@@ -16,12 +18,15 @@ use tab_discussion::{
     ParticipantKind, Time, load_discussion,
 };
 
+use crate::agents::AgentName;
 use crate::discussions;
 use crate::error::{Error, Result};
 use crate::settings::PersonName;
 use crate::workspace::OpenProject;
 
 /// One write at a time, so the entry read back is the one just written.
+/// Two `tab` processes writing to the same file at once are not serialised
+/// by this; each participant writes only its own file, one entry at a time.
 static WRITING: Mutex<()> = Mutex::new(());
 
 /// A feedback entry to append: the body of
@@ -43,6 +48,66 @@ pub struct FeedbackRequest {
     /// The author, when the caller states one: it must be the person's name.
     #[serde(default)]
     pub author: Option<String>,
+}
+
+/// An agent's entry to append: the body of
+/// `POST /api/projects/{p}/discussions/{id}/entries`. An agent's entry has no
+/// `kind`, since an agent makes no decision.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryRequest {
+    /// The agent writing: the stem of its file.
+    pub author: String,
+    /// The participants the entry is addressed to, or `["all"]`.
+    pub to: Vec<String>,
+    /// The identifier of the event the entry answers.
+    #[serde(default)]
+    pub re: Option<String>,
+    pub subject: String,
+    #[serde(default)]
+    pub body: String,
+}
+
+/// Who an entry is written for, and so which file it goes to.
+#[derive(Debug, Clone, Copy)]
+enum Author<'a> {
+    /// A person: `feedback/<name>.hmd`, with a `**Kind:**` line.
+    Person(&'a PersonName),
+    /// An agent: `<name>.hmd` in the discussion folder, without one.
+    Agent(&'a AgentName),
+}
+
+impl Author<'_> {
+    fn stem(&self) -> &str {
+        match self {
+            Self::Person(name) => name.as_str(),
+            Self::Agent(name) => name.as_str(),
+        }
+    }
+
+    fn line(&self) -> Line {
+        match self {
+            Self::Person(_) => Line::Human,
+            Self::Agent(_) => Line::Agent,
+        }
+    }
+
+    fn kind(&self) -> ParticipantKind {
+        match self {
+            Self::Person(_) => ParticipantKind::Human,
+            Self::Agent(_) => ParticipantKind::Agent,
+        }
+    }
+}
+
+/// The fields of an entry, whoever writes it; `kind` is set for a person
+/// only.
+struct Draft<'a> {
+    to: &'a [String],
+    re: Option<&'a str>,
+    kind: Option<FeedbackKind>,
+    subject: &'a str,
+    body: &'a str,
 }
 
 /// The current local date and time, to the minute.
@@ -154,21 +219,16 @@ fn reference(discussion: &Discussion, id: &str) -> Result<String> {
 }
 
 /// The entry's text, from its heading to its last line, with a final newline.
-fn render(discussion: &Discussion, request: &FeedbackRequest, at: LocalDateTime) -> Result<String> {
-    let subject = request.subject.trim();
+fn render(discussion: &Discussion, draft: &Draft<'_>, at: LocalDateTime) -> Result<String> {
+    let subject = draft.subject.trim();
     if subject.is_empty() {
         return Err(Error::bad_request("`subject` must not be empty"));
     }
     single_line("`subject`", subject)?;
-    let to = recipients(&request.to)?;
-    let re = request
-        .re
-        .as_deref()
-        .map(|id| reference(discussion, id))
-        .transpose()?;
-    let kind = request.kind.unwrap_or_default();
+    let to = recipients(draft.to)?;
+    let re = draft.re.map(|id| reference(discussion, id)).transpose()?;
 
-    let body = request.body.trim_matches(|c| c == '\n' || c == '\r');
+    let body = draft.body.trim_matches(|c| c == '\n' || c == '\r');
     if body.lines().any(is_level_two_heading) {
         return Err(Error::bad_request(
             "the body must not hold a level-two heading: it would start another entry",
@@ -193,7 +253,9 @@ fn render(discussion: &Discussion, request: &FeedbackRequest, at: LocalDateTime)
     if let Some(re) = re {
         entry.push_str(&format!("**Re:** {re}\n"));
     }
-    entry.push_str(&format!("**Kind:** {kind}\n"));
+    if let Some(kind) = draft.kind {
+        entry.push_str(&format!("**Kind:** {kind}\n"));
+    }
     if !body.trim().is_empty() {
         entry.push('\n');
         entry.push_str(body);
@@ -223,44 +285,132 @@ pub fn append(
             "feedback is written as {person}, the name in Tab's settings, not as {author:?}"
         )));
     }
+    let draft = Draft {
+        to: &request.to,
+        re: request.re.as_deref(),
+        kind: Some(request.kind.unwrap_or_default()),
+        subject: &request.subject,
+        body: &request.body,
+    };
+    write_entry(
+        project,
+        name,
+        allow_prefix,
+        Author::Person(person),
+        &draft,
+        at,
+    )
+}
+
+/// Appends an agent's entry to its own file in the discussion named `name`,
+/// and returns it as read back. The name must not be one the roster gives a
+/// person, nor one with a file under `feedback/`.
+pub fn append_agent(
+    project: &OpenProject,
+    name: &str,
+    allow_prefix: bool,
+    request: &EntryRequest,
+    at: LocalDateTime,
+) -> Result<Event> {
+    let agent: AgentName = request
+        .author
+        .parse()
+        .map_err(|e: crate::agents::InvalidAgentName| Error::bad_request(e.to_string()))?;
+    let draft = Draft {
+        to: &request.to,
+        re: request.re.as_deref(),
+        kind: None,
+        subject: &request.subject,
+        body: &request.body,
+    };
+    write_entry(
+        project,
+        name,
+        allow_prefix,
+        Author::Agent(&agent),
+        &draft,
+        at,
+    )
+}
+
+/// The folder an author's file sits in: `feedback/` for a person, created
+/// when missing, or the discussion folder for an agent.
+fn folder_for(folder: &Path, discussion: &Discussion, author: Author<'_>) -> Result<PathBuf> {
+    match author {
+        Author::Agent(agent) => {
+            if discussion
+                .roster
+                .iter()
+                .any(|p| p.kind == ParticipantKind::Human && p.name.matches(agent.as_str()))
+            {
+                return Err(Error::forbidden(format!(
+                    "the roster of {} names {agent} as a person: an agent cannot write as them",
+                    discussion.id
+                )));
+            }
+            let theirs = folder.join(FEEDBACK_DIR).join(format!("{agent}.hmd"));
+            if fs::symlink_metadata(&theirs).is_ok() {
+                return Err(Error::forbidden(format!(
+                    "{agent} has a feedback file in {}: an agent cannot write as a person",
+                    discussion.id
+                )));
+            }
+            Ok(folder.to_owned())
+        }
+        Author::Person(_) => {
+            let feedback = folder.join(FEEDBACK_DIR);
+            match fs::symlink_metadata(&feedback) {
+                Ok(meta) if !meta.is_dir() => {
+                    return Err(Error::forbidden(format!(
+                        "{} is not a folder",
+                        feedback.display()
+                    )));
+                }
+                Ok(_) => {}
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                    fs::create_dir(&feedback).map_err(io_error(&feedback))?;
+                }
+                Err(e) => return Err(io_error(&feedback)(e)),
+            }
+            let feedback = feedback.canonicalize().map_err(io_error(&feedback))?;
+            if feedback.parent() != Some(folder) {
+                return Err(Error::forbidden(
+                    "the discussion's feedback/ leads outside the discussion",
+                ));
+            }
+            Ok(feedback)
+        }
+    }
+}
+
+fn write_entry(
+    project: &OpenProject,
+    name: &str,
+    allow_prefix: bool,
+    author: Author<'_>,
+    draft: &Draft<'_>,
+    at: LocalDateTime,
+) -> Result<Event> {
     let _guard = WRITING
         .lock()
-        .map_err(|_| Error::internal("a previous feedback write failed midway"))?;
+        .map_err(|_| Error::internal("a previous entry write failed midway"))?;
 
     let loaded = discussions::load(project, name, allow_prefix)?;
     let (folder, discussion) = (loaded.folder, loaded.discussion);
     if discussion.layout == tab_discussion::Layout::Legacy {
         return Err(Error::conflict(format!(
-            "{} is in the older layout, which has no feedback/",
+            "{} is in the older layout, which Tab does not write to",
             discussion.id
         )));
     }
-    let entry = render(&discussion, request, at)?;
+    let entry = render(&discussion, draft, at)?;
 
-    let feedback = folder.join(FEEDBACK_DIR);
-    match fs::symlink_metadata(&feedback) {
-        Ok(meta) if !meta.is_dir() => {
-            return Err(Error::forbidden(format!(
-                "{} is not a folder",
-                feedback.display()
-            )));
-        }
-        Ok(_) => {}
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            fs::create_dir(&feedback).map_err(io_error(&feedback))?;
-        }
-        Err(e) => return Err(io_error(&feedback)(e)),
-    }
-    let feedback = feedback.canonicalize().map_err(io_error(&feedback))?;
-    if feedback.parent() != Some(folder.as_path()) {
+    let parent = folder_for(&folder, &discussion, author)?;
+    let stem = author.stem();
+    let file = parent.join(format!("{stem}.hmd"));
+    if file.parent() != Some(parent.as_path()) {
         return Err(Error::forbidden(
-            "the discussion's feedback/ leads outside the discussion",
-        ));
-    }
-    let file = feedback.join(format!("{person}.hmd"));
-    if file.parent() != Some(feedback.as_path()) {
-        return Err(Error::forbidden(
-            "the feedback file leads outside feedback/",
+            "the participant's file leads outside its folder",
         ));
     }
 
@@ -287,8 +437,8 @@ pub fn append(
             let title = discussion
                 .roster
                 .iter()
-                .find(|p| p.kind == ParticipantKind::Human && p.name.matches(person.as_str()))
-                .map_or_else(|| person.to_string(), |p| p.name.to_string());
+                .find(|p| p.kind == author.kind() && p.name.matches(stem))
+                .map_or_else(|| stem.to_owned(), |p| p.name.to_string());
             format!("# {title}\n\n{entry}")
         }
         Some(text) if text.is_empty() => entry,
@@ -308,8 +458,8 @@ pub fn append(
 
     let after = load_discussion(&folder)?;
     after
-        .line(Line::Human)
-        .filter(|e| e.author.as_str() == person.as_str())
+        .line(author.line())
+        .filter(|e| e.author.as_str() == stem)
         .max_by_key(|e| e.ordinal)
         .cloned()
         .ok_or_else(|| Error::internal("the entry was written but cannot be read back"))

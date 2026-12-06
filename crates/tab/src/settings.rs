@@ -37,6 +37,19 @@ impl fmt::Display for PersonName {
     }
 }
 
+/// Whether `name` can be a participant's file stem: it starts with a
+/// lowercase ASCII letter, holds only lowercase ASCII letters, digits, `-`
+/// and `_`, is at most 64 characters, and is not `all`. Such a name can never
+/// name a path outside the folder it is joined to.
+pub fn is_participant_stem(name: &str) -> bool {
+    name.len() <= MAX_NAME_LEN
+        && name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+        && name != "all"
+}
+
 /// A text that cannot be a person's name.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
@@ -50,13 +63,7 @@ impl TryFrom<String> for PersonName {
     type Error = InvalidPersonName;
 
     fn try_from(name: String) -> Result<Self, Self::Error> {
-        let valid = name.len() <= MAX_NAME_LEN
-            && name.starts_with(|c: char| c.is_ascii_lowercase())
-            && name
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
-            && name != "all";
-        if valid {
+        if is_participant_stem(&name) {
             Ok(Self(name))
         } else {
             Err(InvalidPersonName(name))

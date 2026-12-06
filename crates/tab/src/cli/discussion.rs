@@ -12,7 +12,10 @@ use crate::feedback::{self, FeedbackRequest};
 use crate::follow::{DiscussionWatcher, POLL_INTERVAL};
 use crate::workspace::{OpenProject, Workspace};
 
-fn project(workspace: &Workspace, name: Option<&str>) -> Result<OpenProject, crate::error::Error> {
+pub(super) fn project(
+    workspace: &Workspace,
+    name: Option<&str>,
+) -> Result<OpenProject, crate::error::Error> {
     workspace.project_for(
         name,
         &std::env::current_dir().map_err(|e| {
@@ -55,7 +58,7 @@ pub(super) fn list(project_name: Option<&str>, json: bool) -> CliResult {
 }
 
 /// One event, for a person: a header line, then the body indented.
-fn write_event(out: &mut impl Write, event: &Event) -> io::Result<()> {
+pub(super) fn write_event(out: &mut impl Write, event: &Event) -> io::Result<()> {
     let to: Vec<&str> = event.to.iter().map(|n| n.as_str()).collect();
     let kind = match (event.line, event.kind) {
         (Line::Human, Some(kind)) => format!(" ({kind})"),

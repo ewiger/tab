@@ -82,6 +82,13 @@ tab events DISCUSSION [--line agent|human] [--follow]
                                         print a discussion's events, in stream order
 tab feedback DISCUSSION --to NAMES [--re ENTRY] [--kind KIND] [--subject TEXT]
                                         append the person's feedback, read from standard input
+
+tab inbox [--as AGENT] [DISCUSSION]     what waits on the agent, or on the person when
+                                        --as is left out, newest first
+tab post DISCUSSION --as AGENT --to NAMES [--re ENTRY] --subject TEXT
+                                        append the agent's entry, read from standard input
+tab wait --as AGENT [DISCUSSION] [--pending] [--timeout SECONDS]
+                                        block until an entry waits on the agent, print it, exit
 ```
 
 - The commands that act on a discussion take the project from the current
@@ -91,8 +98,29 @@ tab feedback DISCUSSION --to NAMES [--re ENTRY] [--kind KIND] [--subject TEXT]
   `2026-11-30-ui-shell-02` before `2026-11-30-ui-shell-01`. The HTTP API takes
   only the exact name.
 - `tab feedback` writes as the person named in Tab's settings, and only to
-  that person's own file under `feedback/`. It exists for people; an agent
-  writes its own entries in its own file.
+  that person's own file under `feedback/`. It exists for people.
+
+### Agents
+
+An agent can take part in a discussion through `tab` alone: see what waits on
+it, write its entry, and wait for the next one. This is what makes a
+discussion usable as the bus that agents and people coordinate through, with
+no side channel.
+
+- `--as AGENT` names the agent, the stem of its file, and the `TAB_AGENT`
+  environment variable gives it when the flag is left out. Tab does not check
+  that the caller is that agent; trust is the local machine's.
+- `tab inbox --as AGENT` prints the agent's inbox, as the events record
+  defines it, for one discussion or for every discussion of the project.
+  Without `--as` and `TAB_AGENT` it prints the person's.
+- `tab post` writes as `tab feedback` does, to the agent's own file, without a
+  `Kind` line. It refuses a name the roster gives a person.
+- `tab wait` prints the entries that arrived for the agent and exits `0`. It
+  prints nothing and exits `0` when `--timeout` passes, and waits without
+  limit when it is left out. `--pending` prints the inbox at once when it is
+  not empty, so a runner that loops on `tab wait --pending` misses nothing.
+- Tab still runs no agent. A runner outside Tab uses `tab wait` to decide
+  when to start or resume an agent's session.
 
 ### Output and exit codes
 
@@ -159,8 +187,11 @@ The binary today runs the server when started with no command. It becomes
 - The server binds loopback by default. Binding another address MUST be asked
   for explicitly, and the server prints a warning when it does, because the
   API has no authentication.
-- `tab feedback` and `tab discussion new` write files; each writes only inside
-  the project's vault, and `tab feedback` only inside `feedback/`.
+- `tab feedback`, `tab post` and `tab discussion new` write files; each writes
+  only inside the project's vault, `tab feedback` only inside `feedback/`, and
+  `tab post` only to the named agent's own file in the discussion folder.
+- `tab post` cannot write a person's line, so a caller that names any agent
+  can speak as that agent, but never decide.
 - `tab project add` reads the directory it is given and writes nothing to it.
 
 ## Deployment / Activation
@@ -187,7 +218,10 @@ Integration tests MUST include:
 - `tab project add` outside a repository, failing with exit code `1`;
 - `tab events --json` over a fixture discussion, matching the API's events;
 - `tab feedback`, appending one well-formed entry, and refusing a name that is
-  not the person's.
+  not the person's;
+- a discussion with two agents and a person run end to end through
+  `tab inbox`, `tab post`, `tab wait` and `tab feedback`, with no file edited
+  by hand.
 
 ## Open Questions
 
@@ -212,3 +246,5 @@ Integration tests MUST include:
 - 2026-11-30: drafted.
 - 2026-11-30: `tab stop`, and the background server keeps running until it is
   stopped.
+- 2026-12-06: `tab inbox`, `tab post` and `tab wait`, so that agents take part
+  through `tab`.

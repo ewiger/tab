@@ -5,6 +5,7 @@
 //! when the command failed, and `2` when it was called wrongly. Errors go to
 //! standard error only.
 
+mod agent;
 mod discussion;
 mod open;
 mod project;
@@ -119,6 +120,61 @@ enum Command {
         /// The entry's subject, the text of its heading.
         #[arg(long)]
         subject: String,
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// What waits on an agent, or on the person: the entries addressed to
+    /// them or to `all` that they have not answered, newest first.
+    Inbox {
+        /// The agent; the person in Tab's settings when left out. Also read
+        /// from `TAB_AGENT`.
+        #[arg(long = "as", env = "TAB_AGENT", value_name = "AGENT")]
+        agent: Option<String>,
+        /// One discussion only: its folder name, a unique prefix, or a slug.
+        discussion: Option<String>,
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Append an agent's entry to its own file in a discussion; the body is
+    /// read from standard input.
+    Post {
+        /// The discussion's folder name, or a unique prefix of it.
+        discussion: String,
+        /// The agent writing: the stem of its file. Also read from
+        /// `TAB_AGENT`.
+        #[arg(long = "as", env = "TAB_AGENT", value_name = "AGENT")]
+        agent: String,
+        /// The participants it is addressed to, comma-separated, or `all`.
+        #[arg(long, required = true, value_delimiter = ',')]
+        to: Vec<String>,
+        /// The identifier of the event it answers, `<discussion>/<author>/<n>`.
+        #[arg(long)]
+        re: Option<String>,
+        /// The entry's subject, the text of its heading.
+        #[arg(long)]
+        subject: String,
+        /// The project; defaults to the one that holds the current directory.
+        #[arg(long)]
+        project: Option<String>,
+    },
+    /// Wait until an entry addressed to an agent is written, then print the
+    /// entries that arrived and exit. Prints nothing when the timeout passes.
+    Wait {
+        /// The agent. Also read from `TAB_AGENT`.
+        #[arg(long = "as", env = "TAB_AGENT", value_name = "AGENT")]
+        agent: String,
+        /// One discussion only; every discussion of the project, new ones
+        /// included, when left out.
+        discussion: Option<String>,
+        /// Print what already waits on the agent at once, when anything
+        /// does, instead of waiting for a new entry.
+        #[arg(long)]
+        pending: bool,
+        /// Give up after this many seconds.
+        #[arg(long, value_name = "SECONDS")]
+        timeout: Option<u64>,
         /// The project; defaults to the one that holds the current directory.
         #[arg(long)]
         project: Option<String>,
@@ -316,6 +372,51 @@ pub fn main() -> ExitCode {
                 subject,
                 body: String::new(),
                 author: None,
+            },
+            project.as_deref(),
+            cli.json,
+        ),
+        Some(Command::Inbox {
+            agent,
+            discussion,
+            project,
+        }) => agent::inbox(
+            agent.as_deref(),
+            discussion.as_deref(),
+            project.as_deref(),
+            cli.json,
+        ),
+        Some(Command::Post {
+            discussion,
+            agent,
+            to,
+            re,
+            subject,
+            project,
+        }) => agent::post(
+            &discussion,
+            crate::feedback::EntryRequest {
+                author: agent,
+                to,
+                re,
+                subject,
+                body: String::new(),
+            },
+            project.as_deref(),
+            cli.json,
+        ),
+        Some(Command::Wait {
+            agent,
+            discussion,
+            pending,
+            timeout,
+            project,
+        }) => agent::wait(
+            &agent,
+            discussion.as_deref(),
+            crate::agents::WaitOptions {
+                pending,
+                timeout: timeout.map(std::time::Duration::from_secs),
             },
             project.as_deref(),
             cli.json,

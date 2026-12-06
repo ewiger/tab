@@ -17,8 +17,9 @@ a plan kept by the orchestrating agent. Each message is an entry: a level-two
 heading with a local time and a subject, then `**To:**` and `**Re:**` lines,
 then the body. A message sent through a runtime's own messaging tool only
 points at an entry, so the files are the complete record. Tab reads
-discussions, creates them, and writes a person's feedback, and it never writes
-an agent's file.
+discussions, creates them, and writes a person's feedback. It writes an
+agent's entry only when the agent asks it to, and only to the end of that
+agent's own file.
 
 ## Motivation
 
@@ -193,7 +194,8 @@ from colliding.
 
 ### What Tab does with a discussion
 
-Tab reads discussions, and writes only what a person writes.
+Tab reads discussions, and writes only what a participant asks it to write in
+their own file.
 
 - Tab MUST read every discussion in the vault, and show it as a
   collaboration session.
@@ -201,10 +203,18 @@ Tab reads discussions, and writes only what a person writes.
   with the goal and the roster, and an empty `summary.hmd`.
 - Tab MUST write a person's feedback by appending an entry to that person's
   file in `feedback/`, and nowhere else.
-- Tab MUST NOT write an agent's file, `summary.hmd`, or `plan.hmd`.
+- Tab MAY write an agent's entry, when the agent asks it to, by appending it
+  to that agent's own file in the discussion folder, with the heading, `To`
+  and `Re` written from the request. Tab MUST NOT write it under a name the
+  roster gives a person, or a name with a file in `feedback/`, and MUST NOT
+  write any other part of an agent's file.
+- Tab MUST NOT write `summary.hmd` or `plan.hmd`.
 
-Agents never need Tab to take part. They read and write the files directly,
-and Tab notices the change.
+Agents never need Tab to take part. They can read and write the files
+directly, and Tab notices the change. An agent that cannot, or that is woken
+by a runner, takes part through `tab` instead: it reads what waits on it,
+writes its entry, and waits for the next one, as the command-line record
+describes. The entry is the same either way, so the record stays complete.
 
 ## Backwards Compatibility
 
@@ -249,7 +259,9 @@ Unit tests MUST include:
 - a discussion with two agents and one person, read into its roster and
   entries;
 - a discussion in the older layout, with `README.md` and `.md` files;
-- refusing to write anywhere but a person's own feedback file.
+- refusing to write anywhere but a person's own feedback file, or an agent's
+  own file when the agent asks;
+- refusing an agent's entry under a person's name.
 
 ## Open Questions
 
@@ -276,3 +288,5 @@ Unit tests MUST include:
 ## Changelog
 
 - 2026-11-29: drafted.
+- 2026-12-06: Tab may write an agent's entry at the agent's request, to the
+  end of its own file, so that agents can coordinate through Tab itself.

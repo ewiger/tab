@@ -227,7 +227,7 @@ fn summary_of(
 }
 
 /// Every discussion of a project, read, newest first.
-fn load_all(project: &OpenProject) -> Result<Vec<LoadedDiscussion>> {
+pub fn load_all(project: &OpenProject) -> Result<Vec<LoadedDiscussion>> {
     let mut out = Vec::new();
     for id in list_discussions(&project.vault)? {
         let folder = discussion_folder(&project.vault, &id);
@@ -376,7 +376,7 @@ pub fn waiting_lists_all(workspace: &Workspace) -> Result<Vec<WaitingList>> {
     Ok(out)
 }
 
-fn sort_newest_first(items: &mut [InboxItem]) {
+pub fn sort_newest_first(items: &mut [InboxItem]) {
     items.sort_by(|a, b| {
         b.event
             .at

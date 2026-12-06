@@ -23,7 +23,10 @@ updates.** The per-project API lists a project's discussions, serves their
 roster, summary, plan and events by line, works out the inbox for one project
 and across all of them, appends a person's feedback, and lists, serves and
 saves cards. The same reads and the feedback writer are commands:
-`tab discussion list`, `tab events`, `tab feedback`. Before that work: `tab` is a `clap` program: `tab serve` runs the server on
+`tab discussion list`, `tab events`, `tab feedback`. An agent can take part
+through `tab` alone: `tab inbox --as`, `tab post` and `tab wait`, with the same
+over the API, so a discussion can be the bus that agents and people
+coordinate through. Before that work: `tab` is a `clap` program: `tab serve` runs the server on
 `127.0.0.1:7340`, `tab status` says whether one is running, and
 `tab project add`, `list` and `remove` keep the registry in `projects.toml`.
 The server answers `/api/health` and `/api/projects`, re-reading the registry
@@ -54,7 +57,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Limitation | Why it stands | References |
 | --- | --- | --- |
-| The server has no authentication | It binds loopback and serves one person. Agent-facing endpoints arrive with Agent Relay integration | [[tab-0001#security-considerations]] |
+| The server has no authentication | It binds loopback and serves one person. Any local caller can post as any agent, though never on a person's line | [[tab-0001#security-considerations]], [[tab-0007#agents]] |
+| Each `tab wait` polls the files itself, every 500 ms; an entry written between two waits is caught only with `--pending` | A wait holds no state between calls. A runner with many agents pays a few `stat` calls per agent per tick | [[tab-0004#the-inbox-of-an-agent]] |
 | Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
 | `tab-vault` hides `discussion/`, `notes/` and `memory/` from the card list, but refuses writes only into `discussion/` | Discussions are the one folder the specification protects; notes and memory are a person's own | [[tab-0003#the-discussion-folder]] |
 | Saving a card reloads the whole vault, and never creates a missing folder | Simple and correct at today's sizes. A large vault may later want an incremental reload | — |
@@ -129,6 +133,16 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   discussion, or a `Re` that cannot be named uniquely, through the API and
   `tab feedback` [[tab-0003#what-tab-does-with-a-discussion]],
   [[tab-0004#human-feedback-entries]].
+- **Agents through `tab`** — an agent's inbox on both lines, for one
+  discussion or a project; an agent's entry appended to its own file with the
+  heading, `To` and `Re` written by Tab and no `Kind`, refused under a
+  person's name; and waiting until an entry addressed to the agent arrives,
+  with `--pending` and a timeout. As `tab inbox [--as]`, `tab post` and
+  `tab wait`, `TAB_AGENT` for the name, and as `POST .../entries`,
+  `GET .../agents/{name}/inbox` and `GET .../agents/{name}/wait`. The join
+  prompt names the commands, and a test runs two agents and a person end to
+  end through them [[tab-0003#what-tab-does-with-a-discussion]],
+  [[tab-0004#the-inbox-of-an-agent]], [[tab-0007#agents]].
 - **The card endpoints** — a project's cards listed, one served with its
   references and backlinks, and saved through `tab-vault`'s contained write,
   each refusal answered with its reason [[tab-0001#the-initial-version]].
@@ -155,6 +169,8 @@ cargo test
 
 ## Changelog
 
+- 2026-12-06: agents take part through `tab`: their inbox, their entries and
+  waiting, from the command line and the API (issue 0008).
 - 2026-11-30: following live, the in-memory event index, the waiting lists,
   `tab discussion new` and `join`, and the hub's fields are done.
 - 2026-11-30: the UI in the binary, `tab open`, `tab stop` and setting the name

@@ -23,13 +23,13 @@ use serde_json::json;
 
 use crate::create::NewDiscussion;
 use crate::error::{self, Error, ErrorKind};
-use crate::feedback::FeedbackRequest;
+use crate::feedback::{EntryRequest, FeedbackRequest};
 use crate::index::EventIndex;
 use crate::projects::{Project, ProjectName, RegistryError};
 use crate::settings::{PersonName, SettingsView};
 use crate::ui::Ui;
 use crate::workspace::{OpenProject, Workspace};
-use crate::{cards, create, discussions, feedback, join, stream};
+use crate::{agents, cards, create, discussions, feedback, join, stream};
 
 /// The address the server binds when neither `--addr` nor `TAB_ADDR` names
 /// one. Loopback only: the local application is not reachable from other
@@ -429,6 +429,84 @@ async fn post_feedback(
     .await
 }
 
+/// Appends an agent's entry to its own file, as `tab post` does.
+async fn post_entry(
+    State(state): State<AppState>,
+    Path((p, id)): Path<(String, String)>,
+    body: Bytes,
+) -> Response {
+    blocking(StatusCode::CREATED, move || {
+        let request: EntryRequest = parse_body(&body)?;
+        let project = state.workspace.project(&p)?;
+        feedback::append_agent(&project, &id, false, &request, feedback::now()?)
+    })
+    .await
+}
+
+#[derive(Debug, Deserialize)]
+struct AgentQuery {
+    /// One discussion, by its exact name.
+    discussion: Option<String>,
+}
+
+/// What waits on an agent, as `tab inbox --as` prints it.
+async fn agent_inbox(
+    State(state): State<AppState>,
+    Path((p, name)): Path<(String, String)>,
+    Query(query): Query<AgentQuery>,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        let project = state.workspace.project(&p)?;
+        let agent = agents::parse_name(&name)?;
+        agents::inbox(&project, query.discussion.as_deref(), false, &agent)
+    })
+    .await
+}
+
+/// The longest an agent's wait holds a request open, in seconds, and the
+/// wait when the request names none.
+const MAX_WAIT_SECS: u64 = 300;
+const DEFAULT_WAIT_SECS: u64 = 30;
+
+#[derive(Debug, Deserialize)]
+struct WaitQuery {
+    discussion: Option<String>,
+    #[serde(default)]
+    pending: bool,
+    timeout: Option<u64>,
+}
+
+/// Holds the request until an entry addressed to the agent is written, as
+/// `tab wait` does, and answers the entries that arrived; an empty list when
+/// the timeout passes.
+async fn agent_wait(
+    State(state): State<AppState>,
+    Path((p, name)): Path<(String, String)>,
+    Query(query): Query<WaitQuery>,
+) -> Response {
+    blocking(StatusCode::OK, move || {
+        let project = state.workspace.project(&p)?;
+        let agent = agents::parse_name(&name)?;
+        let secs = query.timeout.unwrap_or(DEFAULT_WAIT_SECS);
+        if secs > MAX_WAIT_SECS {
+            return Err(Error::bad_request(format!(
+                "`timeout` is at most {MAX_WAIT_SECS} seconds"
+            )));
+        }
+        agents::wait(
+            &project,
+            query.discussion.as_deref(),
+            false,
+            &agent,
+            agents::WaitOptions {
+                pending: query.pending,
+                timeout: Some(std::time::Duration::from_secs(secs)),
+            },
+        )
+    })
+    .await
+}
+
 async fn project_inbox(State(state): State<AppState>, Path(p): Path<String>) -> Response {
     blocking(StatusCode::OK, move || {
         let project = state.workspace.project(&p)?;
@@ -556,6 +634,12 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
             "/api/projects/{p}/discussions/{id}/feedback",
             axum::routing::post(post_feedback),
         )
+        .route(
+            "/api/projects/{p}/discussions/{id}/entries",
+            axum::routing::post(post_entry),
+        )
+        .route("/api/projects/{p}/agents/{name}/inbox", get(agent_inbox))
+        .route("/api/projects/{p}/agents/{name}/wait", get(agent_wait))
         .route("/api/projects/{p}/cards", get(card_list))
         .route(
             "/api/projects/{p}/cards/{*path}",

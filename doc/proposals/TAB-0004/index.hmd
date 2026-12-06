@@ -60,7 +60,7 @@ file sits.
 
 | Line | Read from | Written by | Carries |
 | --- | --- | --- | --- |
-| `agent` | `<discussion>/<name>.hmd` | each agent, in its own file | reports, proposals, questions, hand-offs |
+| `agent` | `<discussion>/<name>.hmd` | each agent, in its own file, directly or through Tab | reports, proposals, questions, hand-offs |
 | `human` | `<discussion>/feedback/<name>.hmd` | each person, in their own file, directly or through Tab | decisions, corrections, approvals, questions, notes |
 
 - The line MUST be decided by the file's location alone, never by what an
@@ -173,6 +173,10 @@ One crate parses, and the binary and the API expose the result.
   GET  /api/projects/{p}/discussions/{id}/events          the stream; ?line=agent|human
   GET  /api/projects/{p}/discussions/{id}/events/stream   new events, as server-sent events
   POST /api/projects/{p}/discussions/{id}/feedback        append a person's feedback entry
+  POST /api/projects/{p}/discussions/{id}/entries         append an agent's entry to its own file
+  GET  /api/projects/{p}/agents/{name}/inbox              what waits on an agent; ?discussion={id}
+  GET  /api/projects/{p}/agents/{name}/wait               held until an entry waits on the agent;
+                                                          ?discussion={id}&pending=true&timeout=SECS
   GET  /api/projects/{p}/inbox                            agent events addressed to the person, unanswered
   GET  /api/projects/{p}/waiting                          the summaries' Waiting on lists; /api/waiting for all
   GET  /api/projects/{p}/events/stream                    new events of every discussion, as server-sent events
@@ -188,6 +192,14 @@ One crate parses, and the binary and the API expose the result.
 - `POST .../feedback` MUST append to the person's own file under
   `feedback/`, creating it with a preamble if it is missing, and MUST write
   the heading, `To`, `Re` and `Kind` lines itself from the request's fields.
+- `POST .../entries` takes `author`, `to`, `re`, `subject` and `body`, and no
+  `kind`. It MUST append to `<author>.hmd` in the discussion folder, creating
+  it with a preamble if it is missing, MUST write the heading, `To` and `Re`
+  itself, and MUST refuse an author that the roster names as a person or that
+  has a file in `feedback/`.
+- `GET .../wait` answers the entries that arrived for the agent, oldest
+  first, or an empty list when `timeout` passes. `timeout` defaults to 30
+  seconds and MUST NOT exceed 300.
 
 ### The inbox
 
@@ -197,6 +209,22 @@ The inbox is what is waiting on a person, derived from the two lines.
   `all`, and no event on that person's human line has it as `re`.
 - An entry under *Waiting on* in `summary.hmd` SHOULD also be shown, as the
   orchestrator's list of open questions for the person.
+
+### The inbox of an agent
+
+What waits on an agent is derived the same way, from both lines, so that a
+runner outside Tab knows when an agent has something to do.
+
+- An event is in an agent's inbox when it is not on the agent's own file,
+  its `to` names the agent or `all`, and no entry in the agent's own file has
+  it as `re`. A person's entry addressed to the agent is in it, and is still
+  the only kind that carries a decision.
+- Waiting for an agent watches the files as following does, and answers with
+  the events that entered the agent's inbox after the wait began. With
+  `pending`, it answers at once with the whole inbox when it is not empty.
+  An entry written between two waits is caught by the next wait only with
+  `pending`; a runner that waits in a loop uses it.
+- Tab does not wake, start or run the agent. It answers the one who waits.
 
 ## Backwards Compatibility
 
@@ -243,7 +271,11 @@ Integration tests MUST include:
 - `tab events --line human` over a fixture prints exactly its feedback
   entries;
 - posting feedback appends one well-formed entry to the right file, and a
-  name or path outside `feedback/` is refused.
+  name or path outside `feedback/` is refused;
+- posting an agent's entry appends it to the agent's own file, and a
+  person's name or a `kind` is refused;
+- an agent's inbox holds what is addressed to it and unanswered, and a wait
+  answers at once with `pending` and with nothing at its timeout.
 
 ## Open Questions
 
@@ -267,3 +299,5 @@ Integration tests MUST include:
 ## Changelog
 
 - 2026-11-29: drafted.
+- 2026-12-06: an agent's inbox, an agent's entry written through Tab, and
+  waiting for the next entry, with their endpoints.

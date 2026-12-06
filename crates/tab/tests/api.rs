@@ -791,3 +791,58 @@ fn ids_by_name(list: &Value) -> Vec<&str> {
         .map(|p| p["name"].as_str().unwrap())
         .collect()
 }
+
+#[tokio::test]
+async fn an_agent_posts_reads_its_inbox_and_waits() {
+    let (config, _work, _root) = setup();
+    let config = config.path();
+    let entries = format!("/api/projects/p/discussions/{SHELL}/entries");
+    let (status, posted) = Call::new("POST", &entries)
+        .json(&json!({ "author": "carol", "to": ["Bob"], "subject": "fixtures ready", "body": "All of them." }))
+        .send(config)
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{posted}");
+    assert_eq!(posted["line"], "agent");
+    assert_eq!(posted["author"], "carol");
+    let carol = posted["id"].as_str().unwrap().to_owned();
+
+    let inbox = |name: &str| format!("/api/projects/p/agents/{name}/inbox?discussion={SHELL}");
+    let (status, bob) = get(config, &inbox("bob")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(ids(&bob).contains(&carol));
+    assert!(bob.as_array().unwrap().iter().all(|e| e["project"] == "p"));
+    let (_, own) = get(config, &inbox("carol")).await;
+    assert!(!ids(&own).contains(&carol));
+
+    // Pending answers at once; a quiet agent's wait ends empty at the timeout.
+    let (status, woke) = get(
+        config,
+        &format!("/api/projects/p/agents/bob/wait?discussion={SHELL}&pending=true&timeout=5"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(ids(&woke).contains(&carol));
+    let (status, quiet) = get(
+        config,
+        &format!("/api/projects/p/agents/dave/wait?discussion={SHELL}&timeout=0"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(quiet, json!([]));
+
+    // Refusals: a timeout over the bound, a bad name, a person, a kind.
+    let (status, _) = get(config, "/api/projects/p/agents/bob/wait?timeout=301").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = get(config, "/api/projects/p/agents/Bob/inbox").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, body) = Call::new("POST", &entries)
+        .json(&json!({ "author": "jo", "to": ["all"], "subject": "x" }))
+        .send(config)
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    let (status, _) = Call::new("POST", &entries)
+        .json(&json!({ "author": "bob", "to": ["all"], "subject": "x", "kind": "decision" }))
+        .send(config)
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}

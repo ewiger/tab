@@ -105,8 +105,9 @@ pub fn prompt(
          waits on a person.\n\
          5. The entries addressed to you, `{shown}`, or to `all`: in the other agents' \
          files in the folder and in the people's files under `{folder}/{FEEDBACK_DIR}/`. \
-         `tab events {} --json` prints every entry in order.\n\n",
-        d.id
+         `tab events {id} --json` prints every entry in order, and \
+         `tab inbox --as {name} {id} --json` only those waiting on you.\n\n",
+        id = d.id
     ));
     p.push_str("The rules of talking, in short:\n\n");
     for rule in RULES {
@@ -138,6 +139,12 @@ pub fn prompt(
         } else {
             ", so that you are added to the roster"
         }
+    ));
+    p.push_str(&format!(
+        "\n`tab post {id} --as {name} --to NAMES [--re EVENT] --subject TEXT` appends an \
+         entry to your file for you, with the body on standard input, and \
+         `tab wait --as {name} {id}` blocks until something new is addressed to you.\n",
+        id = d.id
     ));
     Ok(JoinPrompt { prompt: p })
 }
