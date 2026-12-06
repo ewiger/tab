@@ -1,0 +1,13 @@
+---
+parent: genesis/genesis.hmd
+genome:
+    name: ada
+    generation: 0
+---
+
+# Ada, generation 0
+
+| Gene | Active |
+|---|---|
+| [[genesis#Expression]] | yes |
+| [[genesis#Reflection]] | yes |

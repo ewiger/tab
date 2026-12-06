@@ -293,7 +293,7 @@ export interface Health {
 }
 
 /** Who builds (`organism`: Genesis, generations, leap designs) or what is built (`product`). */
-export type GenomeKind = "organism" | "product";
+export type GenomeKind = "organism" | "runtime" | "product";
 
 /** One row of a genome's gene table. */
 export interface Gene {

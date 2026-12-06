@@ -13,6 +13,7 @@ pub mod discussions;
 pub mod error;
 pub mod feedback;
 pub mod follow;
+pub mod hive;
 pub mod index;
 pub mod join;
 pub mod projects;

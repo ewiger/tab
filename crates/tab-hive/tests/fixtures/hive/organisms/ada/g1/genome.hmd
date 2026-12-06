@@ -1,0 +1,14 @@
+---
+parent: ada/g0
+genome:
+    name: ada
+    generation: 1
+---
+
+# Ada, generation 1
+
+| Gene | Active |
+|---|---|
+| [[genesis#Expression]] | yes |
+| [[genesis#Reflection]] | yes |
+| [[genesis#Leap]] | yes |

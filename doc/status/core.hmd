@@ -6,6 +6,8 @@ import:
   - from /proposals/TAB-0004 import index as tab-0004
   - from /proposals/TAB-0005 import index as tab-0005
   - from /proposals/TAB-0007 import index as tab-0007
+  - from /proposals/TAB-0008 import index as tab-0008
+  - from /proposals/TAB-0010 import index as tab-0010
 ---
 
 # STATUS — the core
@@ -17,6 +19,13 @@ local application that serves the HTTP API on a loopback address.
 Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
+
+**Hive is served.** `tab-hive` reads a vault as biology: organism and
+product genomes with their genes, the organisms and their generations with
+the seal of each, runs, leaps, seeds and the Sovereign's operations. The
+server answers it for a project, with the product genomes of the projects a
+hive works on, and writes a seed when a person assembles one. A changed seal
+is reported when the hive is read, not yet as it happens.
 
 **The server and the command line serve every part of a project but live
 updates.** The per-project API lists a project's discussions, serves their
@@ -46,6 +55,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **Persist the event index, and accepted rewrites.** Keep the last read across restarts, serve a rewritten entry's earlier text, and let a person accept a rewrite | The index lives in memory and starts empty with each server | [[tab-0004#the-event-index]], [[tab-0004#diagnostics]] |
 | backlog | **Read only what was appended.** Read a changed file from past its last entry, not whole | Whole re-reads are fast at today's sizes | [[tab-0004#the-event-index]] |
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
+| backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
+| backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 ## Broken
 
@@ -65,11 +76,30 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | A changed `Re` target is not streamed | When a new entry changes which earlier entry a `Re` points to, only a re-read shows it | [[tab-0004#the-event]] |
 | "Recent" sessions compare local clock times | Entries carry local times with no zone; a discussion's time zone is an open question | [[tab-0004#open-questions]] |
 | `tab stop` ends the server with a signal, and the server has no graceful shutdown | Nothing it holds needs flushing: every write is atomic and finished before it answers | [[tab-0007#the-server]] |
+| Reading a hive hashes every file of every sealed generation | Correct and fast at today's sizes; a cache keyed on modification times can come later | [[tab-0010#security-considerations]] |
+| Two seeds written at the same moment under one name can both pass the duplicate check | The check and the write are not one step; one person assembles seeds from one server | [[tab-0010#the-api]] |
 | The Windows paths of `tab open` and `tab stop` are written and not tested | No Windows runner in CI yet | — |
 | A registered repository that lost its `.git` still shows as `ok` | Status checks only that the path is a directory and where the vault is | [[tab-0007#projects]] |
 
 ## Done
 
+- **Leap designs as genomes** — a leap card with a gene table reads as an
+  organism genome, and a parent that names a genome points at its path.
+  [[tab-0010#what-hive-reads]]
+- **The Hive endpoints** — `GET /api/projects/{p}/hive`, with the product
+  genomes of each registered project under `works_on` named
+  `<project>:<path>`, and `POST /api/projects/{p}/hive/seeds`, which writes
+  `seeds/<name>.hmd` and refuses a name that is not a slug, an empty list or
+  a path that is not a genome of the hive with 400, and a seed that exists
+  or a project that is not a hive with 409 [[tab-0010#the-api]].
+- **The hive reader** — `tab-hive`: genomes found by their `genome:`
+  frontmatter anywhere in the vault, their genes from the first table with a
+  `Gene` column, organisms and generations under `organisms/`, seals checked
+  against `SHA256SUMS` with a listed path outside the folder reported broken
+  and never read, runs, leaps, seeds, and the decision entries of the
+  Sovereign's feedback file read with their operation and subject; a card
+  that does not parse is skipped [[tab-0010#what-hive-reads]],
+  [[tab-0010#security-considerations]].
 - **The identities** — `MemberId`, `RuntimeSessionId` and
   `CollaborationSessionId` as distinct types in `tab-core`
   [[tab-0001#identity]].
@@ -171,6 +201,9 @@ cargo test
 
 - 2026-12-06: agents take part through `tab`: their inbox, their entries and
   waiting, from the command line and the API (issue 0008).
+- 2026-12-06: the Hive endpoints are done; reporting a broken seal as it
+  happens and a hive command are open.
+- 2026-12-06: the hive reader is done; the Hive endpoints are open.
 - 2026-11-30: following live, the in-memory event index, the waiting lists,
   `tab discussion new` and `join`, and the hub's fields are done.
 - 2026-11-30: the UI in the binary, `tab open`, `tab stop` and setting the name

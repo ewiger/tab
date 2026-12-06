@@ -56,6 +56,11 @@ where a folder is named.
 
 - An **organism genome** is a card whose frontmatter has a `genome:` mapping
   with `kind` absent or `organism`. Its `name` and `generation` identify it.
+- A **runtime genome** is a card whose frontmatter has `genome.kind:
+  runtime`. It is an organism's runtime compartment, beside its nucleus:
+  its genes are the prompts the organism gives an external agent system,
+  such as the session prompt that starts a block. Its `parent` names the
+  runtime genome it inherits from.
 - A **product genome** is a card whose frontmatter has `genome.kind:
   product`. Its `parent` names the product genome it inherits from, or
   `none`.
@@ -77,7 +82,12 @@ where a folder is named.
   one of `expressed`, `partial` or `failed`. Runs are the interactions
   between organism genomes and product genes.
 - A **leap** is a card whose frontmatter has a `leap:` mapping with `name`,
-  `from` and `authorized`.
+  `from` and `authorized`. A leap card whose body holds a gene table is also
+  an organism genome: the designed configuration, named after the leap, with
+  `from` as its parent.
+- A genome's `parent` that names another genome, alone or as the first word
+  of a phrase such as `genesis at the tag hive/genesis/g0`, reads as that
+  genome's path.
 - A **seed** is a card under `seeds/` whose frontmatter has a `seed:` mapping
   with `name`, `genomes` (a list of card paths) and `note`.
 - The **Sovereign's operations** are the decision entries of the Sovereign's
@@ -109,7 +119,7 @@ Hive {
   seeds: Seed[]
   operations: Operation[]
 }
-Genome    { path, name, kind: "organism"|"product", project, generation: number|null,
+Genome    { path, name, kind: "organism"|"runtime"|"product", project, generation: number|null,
             parent: string|null, gives_rise_to: string[], genes: Gene[] }
 Gene      { name, contract, active: boolean|null, expressed: boolean|null, record }
 Organism  { name, generations: Generation[] }

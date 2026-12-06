@@ -1,0 +1,10 @@
+---
+seed:
+    name: first
+    genomes:
+        - genesis/genesis.hmd
+        - genome/widget.hmd
+    note: Genesis and the widget worked together.
+---
+
+# Seed first

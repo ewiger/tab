@@ -1,0 +1,26 @@
+---
+genome:
+    name: genesis
+    generation: 0
+    gives_rise_to: [software developer agent]
+---
+
+# Genesis
+
+| Gene | Active |
+|---|---|
+| [[genesis#Expression]] | yes |
+| [[genesis#Reflection]] | yes |
+| [[genesis#Leap]] | no |
+
+## Expression
+
+Act on a task.
+
+## Reflection
+
+Write what was learned.
+
+## Leap
+
+Reach a designed form.
