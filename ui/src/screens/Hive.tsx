@@ -222,9 +222,10 @@ function Genomes({ hive, project }: { hive: HiveData; project: string }) {
       <div className="hive__filters">
         <label className="filter">
           <span className="muted">kind</span>
-          <select aria-label="Genome kind" value={kind} onChange={(e) => setKind(e.target.value === "organism" || e.target.value === "product" ? e.target.value : "all")}>
+          <select aria-label="Genome kind" value={kind} onChange={(e) => setKind(e.target.value === "organism" || e.target.value === "runtime" || e.target.value === "product" ? e.target.value : "all")}>
             <option value="all">all</option>
             <option value="organism">organism</option>
+            <option value="runtime">runtime</option>
             <option value="product">product</option>
           </select>
         </label>
@@ -446,6 +447,7 @@ function NewSeed({ project, genomes }: { project: string; genomes: readonly Geno
 
   const groups: { kind: GenomeKind; label: string }[] = [
     { kind: "organism", label: "Organism genomes" },
+    { kind: "runtime", label: "Runtime genomes" },
     { kind: "product", label: "Product genomes" },
   ];
 

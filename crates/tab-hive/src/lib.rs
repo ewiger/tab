@@ -65,8 +65,11 @@ pub struct Hive {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GenomeKind {
-    /// Who builds: an organism's abilities.
+    /// Who builds: an organism's abilities, its nucleus.
     Organism,
+    /// How it acts: an organism's runtime compartment, whose genes are the
+    /// prompts it gives an external agent system.
+    Runtime,
     /// What is built: a product's features.
     Product,
 }
@@ -261,6 +264,7 @@ fn genome_of(path: &CardPath, card: &Card<'_>, project: &str) -> Option<Genome> 
     {
         None | Some("organism") => GenomeKind::Organism,
         Some("product") => GenomeKind::Product,
+        Some("runtime") => GenomeKind::Runtime,
         Some(_) => return None,
     };
     Some(Genome {

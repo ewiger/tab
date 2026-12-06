@@ -56,6 +56,11 @@ where a folder is named.
 
 - An **organism genome** is a card whose frontmatter has a `genome:` mapping
   with `kind` absent or `organism`. Its `name` and `generation` identify it.
+- A **runtime genome** is a card whose frontmatter has `genome.kind:
+  runtime`. It is an organism's runtime compartment, beside its nucleus:
+  its genes are the prompts the organism gives an external agent system,
+  such as the session prompt that starts a block. Its `parent` names the
+  runtime genome it inherits from.
 - A **product genome** is a card whose frontmatter has `genome.kind:
   product`. Its `parent` names the product genome it inherits from, or
   `none`.
@@ -114,7 +119,7 @@ Hive {
   seeds: Seed[]
   operations: Operation[]
 }
-Genome    { path, name, kind: "organism"|"product", project, generation: number|null,
+Genome    { path, name, kind: "organism"|"runtime"|"product", project, generation: number|null,
             parent: string|null, gives_rise_to: string[], genes: Gene[] }
 Gene      { name, contract, active: boolean|null, expressed: boolean|null, record }
 Organism  { name, generations: Generation[] }
