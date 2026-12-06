@@ -29,6 +29,12 @@ Sessions, the Inbox and Activity follow discussions live, a person can start a
 session and invite an agent into it, and the name can be set from the UI. The
 next step is to agree the design.
 
+**Hive is in the project menu**, after Activity, on the fixtures: a hive's
+population and lineage, its genomes, the matrix of organisms against product
+genes, the leaps and the Sovereign's decisions, and its seeds, with a form that
+assembles a new one. A project that is not a hive shows its genomes only. It
+waits on the server's hive endpoints to run over HTTP.
+
 ## Open
 
 | Status | Work | Notes | References |
@@ -36,6 +42,9 @@ next step is to agree the design.
 | todo | **Agree the design on the prototype.** Walk the screens, and write every change back into the UI shell record and its wireframes | The wireframes' counts disagreed with each other; the prototype's data is consistent and the wireframes need to follow | [[tab-0002#prototyping]] |
 | backlog | **Open on one project** when started for one, as `tab open` in a repository does | — | [[tab-0002#two-levels]] |
 | backlog | **Hide the later sections in a release build** | The prototype shows them marked as later | [[tab-0002#the-project-menu]] |
+| blocked | **Hive over the real API.** Drive the five tabs and the seed write against `tab serve` once the server answers the hive read and the seed write; until then Hive runs on the fixtures only | Unblocked by the hive endpoints in the core | [[tab-0010#the-api]] |
+| todo | **A seed's genomes from the projects a hive works on.** The form sends each genome's path as the answer gives it, which is relative to its own vault, so Tab's product genome is sent as `genome/tab.hmd` | Agree with the core how a seed names a genome of another project | [[tab-0010#the-api]], [[tab-0010#what-hive-reads]] |
+| backlog | **Hive follows the vault live.** It reads again after a write in Tab, but not when a harness seals a generation or writes a run | No stream covers cards yet | [[tab-0010#the-hive-section]] |
 | backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
 
 ## Broken
@@ -84,6 +93,15 @@ next step is to agree the design.
   Genesis, ada with a sealed and an open generation, bea forked with a broken
   seal, proto reached by the protoagent leap, Tab's product genome, runs, a
   seed and the Sovereign's operations [[tab-0010#the-api]].
+- **The Hive section** — a Hive item in the project menu after Activity, with
+  `g v`, and five tabs: Population with each organism's generations, their
+  seals and the lineage from Genesis through generations, forks and leaps;
+  Genomes with every gene's activation and expression, open work marked, the
+  roles a genome gives rise to, and a filter by kind; Interactions as a matrix
+  of organism generations against product genes, each cell the latest run's
+  outcome; Leaps and decisions; and Seeds with the form that assembles one and
+  shows the server's refusals. A project that is not a hive shows Genomes
+  only, with a line that says why; 20 tests [[tab-0010#the-hive-section]].
 - **The health page** — reports whether the server is reachable, and its
   version [[tab-0001#the-stack]].
 
@@ -102,6 +120,7 @@ None.
 
 ## Changelog
 
+- 2026-12-06: the Hive section and its client are done, on the fixtures.
 - 2026-11-30: live discussions, New session, Invite agent and setting the name
   are done.
 - 2026-11-30: the UI runs on the real API, and the build `tab` serves uses it

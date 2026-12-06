@@ -2072,3 +2072,331 @@ select:disabled {
   padding: 0.5rem 0.8rem;
   font-size: 0.9rem;
 }
+
+/* Hive */
+
+.hive {
+  max-width: 72rem;
+}
+
+.hive__bar {
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 1.2rem;
+}
+
+.hive__filters {
+  margin-bottom: 0.8rem;
+}
+
+.hive-section {
+  margin-bottom: 1.8rem;
+}
+
+.seal,
+.authorised,
+.open-work,
+.outcome {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  line-height: 1.3rem;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.seal--intact,
+.authorised.is-yes,
+.outcome--expressed {
+  border-color: var(--k-approval);
+  color: var(--k-approval);
+}
+
+.seal--broken,
+.outcome--failed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.outcome--partial {
+  border-color: var(--warn-rule);
+  background: var(--warn-bg);
+  color: var(--ink);
+}
+
+.open-work {
+  margin-left: 0.45rem;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.outcome__count {
+  font-weight: 400;
+}
+
+.role-chips {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.role-chip,
+.genome-chip {
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  line-height: 1.5rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.genome-chip {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.organisms,
+.leaps,
+.seeds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.9rem;
+}
+
+.organism,
+.leap,
+.seed,
+.genome {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+}
+
+.genome {
+  margin-bottom: 1rem;
+}
+
+.organism__name,
+.leap__name,
+.seed__name,
+.genome__name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.generations {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.generation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.generation__number {
+  font-family: var(--mono);
+  font-weight: 600;
+  min-width: 2rem;
+}
+
+.lineage,
+.lineage__children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lineage__children {
+  margin-left: 0.7rem;
+  padding-left: 1.1rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
+.lineage li {
+  position: relative;
+  padding: 0.2rem 0;
+}
+
+.lineage__children > li::before {
+  content: "";
+  position: absolute;
+  left: -1.1rem;
+  top: 1rem;
+  width: 0.9rem;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.lineage__node {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.2rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.lineage__node--leap-design {
+  border-style: dashed;
+}
+
+.lineage__node--origin {
+  border-color: var(--accent);
+}
+
+.genome__head,
+.leap__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.genome__meta {
+  margin: 0.3rem 0 0;
+}
+
+.genome__open {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.genes,
+.matrix {
+  border-collapse: collapse;
+  margin-top: 0.6rem;
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.genes th,
+.genes td,
+.matrix th,
+.matrix td {
+  border: 1px solid var(--rule);
+  padding: 0.3rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.genes thead th,
+.matrix thead th,
+.matrix__group th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.genes tbody th,
+.matrix tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.genes tr.is-open-work th[scope="row"] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.is-inactive th,
+.is-inactive td {
+  color: var(--ink-3);
+}
+
+.gene-state--yes {
+  color: var(--k-approval);
+}
+
+.matrix-wrap {
+  overflow-x: auto;
+}
+
+.matrix {
+  width: auto;
+}
+
+.matrix td {
+  text-align: center;
+  min-width: 6rem;
+}
+
+.runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.runs li {
+  padding: 0.25rem 0;
+}
+
+.runs__who {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.operations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.operation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.operation__time {
+  min-width: 7.5rem;
+  font-size: 0.85rem;
+}
+
+.seed__note {
+  margin: 0.4rem 0;
+}
+
+.new-seed {
+  margin-top: 0.4rem;
+}
+
+.new-seed__genomes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 0.5rem;
+}
+
+.new-seed__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.new-seed__choice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}

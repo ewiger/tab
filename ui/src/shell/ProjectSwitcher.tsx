@@ -13,6 +13,8 @@ function sameSectionIn(route: Route, project: string): Route {
       return { screen: "knowledge", project, path: null };
     case "activity":
       return { screen: "activity", project };
+    case "hive":
+      return { screen: "hive", project, tab: route.tab };
     case "later":
       return { ...route, project };
     default:
