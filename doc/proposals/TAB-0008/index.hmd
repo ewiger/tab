@@ -112,6 +112,14 @@ records them.
   generation and an unchanged baseline, each arm MUST work with the same
   participants, under the same instructions and the same budget. A
   difference in results is otherwise not attributable to heredity.
+- What grades organisms, such as held-out tasks and their hidden checks,
+  MUST be kept outside every tree an organism can read, and fixed by a
+  checksum before the first run. An organism that has seen what grades it
+  carries that knowledge into its successor, and the comparison measures the
+  leak.
+- Every arm of a comparison MUST start from the same pinned state of the
+  project it works on. Work an earlier generation committed would otherwise
+  reach later runs through the environment, not the genome.
 - A participant who works with organisms MUST start every run without the
   session history or memory of earlier runs, and keep only their
   instructions. A participant who remembers one generation while working
