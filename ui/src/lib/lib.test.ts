@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareStream, waitingOn } from "../api/derive";
+import { compareStream, waitingOn, waitingOnAgent } from "../api/derive";
 import type { Event } from "../api/types";
 import { hrefFor, parseRoute, type Route } from "./router";
 import { resolveCardLink } from "./paths";
@@ -30,6 +30,18 @@ describe("the inbox rule", () => {
       ev({ id: "k/1", author: "kim", line: "human", to: ["Alice"], re: "a/2", kind: "note" }),
     ];
     expect(waitingOn(events, "jo").map((e) => e.id)).toEqual(["a/2"]);
+  });
+
+  it("holds events on either line to an agent or all, until the agent answers", () => {
+    const events = [
+      ev({ id: "a/1", author: "alice", line: "agent", to: ["Bob"] }),
+      ev({ id: "a/2", author: "alice", line: "agent", to: ["all"] }),
+      ev({ id: "a/3", author: "alice", line: "agent", to: ["Jo"] }),
+      ev({ id: "j/1", author: "jo", line: "human", to: ["Bob"], kind: "decision" }),
+      ev({ id: "b/1", author: "bob", line: "agent", to: ["all"], re: "a/1" }),
+    ];
+    expect(waitingOnAgent(events, "Bob").map((e) => e.id)).toEqual(["a/2", "j/1"]);
+    expect(waitingOnAgent(events, "alice").map((e) => e.id)).toEqual(["b/1"]);
   });
 
   it("orders the human line first at the same minute", () => {

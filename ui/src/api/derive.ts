@@ -26,6 +26,18 @@ export function waitingOn(events: readonly Event[], person: string): Event[] {
 }
 
 /**
+ * The agent's inbox rule of TAB-0004: an event on either line is waiting on
+ * an agent when it is not in the agent's own file, its `To` names the agent or
+ * `all`, and no entry in the agent's own file answers it.
+ */
+export function waitingOnAgent(events: readonly Event[], agent: string): Event[] {
+  const who = agent.toLowerCase();
+  const own = (e: Event) => e.line === "agent" && e.author.toLowerCase() === who;
+  const answered = new Set(events.filter((e) => own(e) && e.re !== null).map((e) => e.re));
+  return events.filter((e) => !own(e) && addressedTo(e, who) && !answered.has(e.id));
+}
+
+/**
  * Stream order: by time; at the same minute the human line first, then by
  * author, then by ordinal.
  */

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Diagnostic, DiscussionDetail, Event, Participant } from "../api/types";
-import { addressedTo, mergeEvents, orchestratorOf, waitingOn } from "../api/derive";
+import { addressedTo, mergeEvents, orchestratorOf, waitingOn, waitingOnAgent } from "../api/derive";
 import { Composer, emptyDraft, type Draft } from "../components/Composer";
 import { EntryCard, whoClass } from "../components/EntryCard";
 import { InviteAgent } from "../components/InviteAgent";
@@ -53,6 +53,40 @@ function memberName(roster: Participant[], author: string): string {
   return roster.find((m) => m.name.toLowerCase() === author.toLowerCase())?.name ?? displayName(author);
 }
 
+/** What waits on an agent, as the person's inbox shows what waits on them: a count, opening the entries. */
+function AgentWaiting({ project, discussion, name, events }: { project: string; discussion: DiscussionDetail; name: string; events: Event[] }) {
+  const [open, setOpen] = useState(false);
+  const waiting = waitingOnAgent(events, name);
+  if (waiting.length === 0) return null;
+  return (
+    <div className="roster__waiting">
+      <button
+        type="button"
+        className="roster__waiting-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {waiting.length} waiting on {name}
+      </button>
+      {open && (
+        <ul className="roster__waiting-list">
+          {[...waiting].reverse().map((e) => (
+            <li key={e.id}>
+              <a href={hrefFor({ screen: "session", project, id: discussion.id, entry: e.id, tab: "conversation" })}>
+                <span className="muted small">
+                  {memberName(discussion.roster, e.author)} · {hhmm(e.at)}
+                  {e.line === "human" && e.kind !== null && <> · {e.kind}</>}
+                </span>{" "}
+                {e.subject}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Roster({ project, discussion, events, person }: { project: string; discussion: DiscussionDetail; events: Event[]; person: string | null }) {
   const waitingList = discussion.waiting_on;
   const lastOf = (name: string) => {
@@ -78,6 +112,7 @@ function Roster({ project, discussion, events, person }: { project: string; disc
                   {m.session !== null && <code>{m.session}</code>}
                   {last !== null && <span>last {last}</span>}
                 </div>
+                {m.kind === "agent" && <AgentWaiting project={project} discussion={discussion} name={m.name} events={events} />}
               </div>
             </li>
           );

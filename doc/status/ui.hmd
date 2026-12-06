@@ -55,6 +55,10 @@ next step is to agree the design.
 
 ## Done
 
+- **What waits on each agent** — in a session's roster, each agent with
+  entries waiting on it shows their count, opening the entries as links into
+  the conversation, by the agent's inbox rule, kept live with the
+  conversation; `agentInbox` in both clients [[tab-0004#the-inbox-of-an-agent]].
 - **The prototype** — the hub view with the waiting strip, project cards,
   adding and removing; the project shell with the top bar, the project menu,
   the user menu with settings and shortcuts, and the context panel; Sessions
@@ -96,6 +100,7 @@ None.
 
 ## Changelog
 
+- 2026-12-06: the roster shows what waits on each agent (issue 0008).
 - 2026-11-30: live discussions, New session, Invite agent and setting the name
   are done.
 - 2026-11-30: the UI runs on the real API, and the build `tab` serves uses it

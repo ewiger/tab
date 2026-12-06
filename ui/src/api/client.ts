@@ -71,6 +71,8 @@ export interface TabClient {
   inbox(): Promise<InboxItem[]>;
   /** `GET /api/projects/{p}/inbox` */
   projectInbox(project: string): Promise<InboxItem[]>;
+  /** `GET /api/projects/{p}/agents/{name}/inbox`: what waits on an agent, newest first; in one discussion when `discussion` is given. */
+  agentInbox(project: string, agent: string, discussion?: string): Promise<InboxItem[]>;
   /** `GET /api/waiting`: every project's summaries' *Waiting on* lists. */
   waiting(): Promise<WaitingList[]>;
   /** `GET /api/projects/{p}/waiting` */

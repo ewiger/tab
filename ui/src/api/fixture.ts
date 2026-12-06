@@ -1,5 +1,5 @@
 import type { StreamHandlers, StreamScope, TabClient } from "./client";
-import { addMinutes, streamOrder, waitingOn } from "./derive";
+import { addMinutes, streamOrder, waitingOn, waitingOnAgent } from "./derive";
 import { ApiError, SET_NAME_COMMAND } from "./errors";
 import type {
   AddProjectRequest,
@@ -293,6 +293,16 @@ export class FixtureClient implements TabClient {
   async projectInbox(project: string): Promise<InboxItem[]> {
     const p = this.open(project);
     return clone(this.inboxOf(p.name, this.person()));
+  }
+
+  async agentInbox(project: string, agent: string, discussion?: string): Promise<InboxItem[]> {
+    const p = this.open(project);
+    return clone(
+      this.sessionsOf(p.name)
+        .filter((d) => discussion === undefined || d.discussion.id === discussion)
+        .flatMap((d) => waitingOnAgent(d.events, agent).map((e) => ({ ...e, project: p.name, discussion_title: d.discussion.title })))
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? -1 : 1)),
+    );
   }
 
   private waitingOf(project: string): WaitingList[] {

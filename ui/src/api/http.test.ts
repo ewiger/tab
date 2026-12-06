@@ -63,6 +63,8 @@ describe("the HTTP client's routes", () => {
     ["removeProject", () => client.removeProject("my project"), "DELETE", "/api/projects/my%20project"],
     ["inbox", () => client.inbox(), "GET", "/api/inbox"],
     ["projectInbox", () => client.projectInbox("tab"), "GET", "/api/projects/tab/inbox"],
+    ["agentInbox", () => client.agentInbox("tab", "bob"), "GET", "/api/projects/tab/agents/bob/inbox"],
+    ["agentInbox in one discussion", () => client.agentInbox("tab", "bob", D), "GET", `/api/projects/tab/agents/bob/inbox?discussion=${D}`],
     ["discussions", () => client.discussions("tab"), "GET", "/api/projects/tab/discussions"],
     ["discussion", () => client.discussion("tab", D), "GET", `/api/projects/tab/discussions/${D}`],
     ["events", () => client.events("tab", D), "GET", `/api/projects/tab/discussions/${D}/events`],

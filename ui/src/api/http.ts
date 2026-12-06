@@ -156,6 +156,11 @@ export class HttpClient implements TabClient {
     return this.request("GET", `/projects/${enc(project)}/inbox`);
   }
 
+  agentInbox(project: string, agent: string, discussion?: string): Promise<InboxItem[]> {
+    const query = discussion === undefined ? "" : `?discussion=${enc(discussion)}`;
+    return this.request("GET", `/projects/${enc(project)}/agents/${enc(agent)}/inbox${query}`);
+  }
+
   waiting(): Promise<WaitingList[]> {
     return this.request("GET", "/waiting");
   }

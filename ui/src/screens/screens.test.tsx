@@ -126,6 +126,24 @@ describe("a session's conversation", () => {
     expect(within(panel).getByText("tab-c2")).toBeTruthy();
     expect(within(panel).getByText("Waiting on Jo")).toBeTruthy();
   });
+
+  it("shows what waits on each agent, and opens its entries", async () => {
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const panel = await screen.findByRole("complementary", { name: "Roster" });
+    const roster = await client.discussion("tab", SESSION);
+    const counts = await Promise.all(
+      roster.roster
+        .filter((m) => m.kind === "agent")
+        .map(async (m) => [m.name, (await client.agentInbox("tab", m.name, SESSION)).length] as const),
+    );
+    const [name, n] = counts.find(([, n]) => n > 0) ?? ["", 0];
+    expect(n).toBeGreaterThan(0);
+    const toggle = await within(panel).findByRole("button", { name: `${n} waiting on ${name}` });
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const list = toggle.parentElement?.querySelector("ul");
+    expect(list?.querySelectorAll("a").length).toBe(n);
+  });
 });
 
 describe("the inbox", () => {
