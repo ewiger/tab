@@ -19,6 +19,7 @@ futures-util = { version = "0.3.34", default-features = false }
 jiff = "1.0.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+tab-board = { path = "../tab-board" }
 tab-core = { path = "../tab-core" }
 tab-discussion = { path = "../tab-discussion" }
 tab-hive = { path = "../tab-hive" }

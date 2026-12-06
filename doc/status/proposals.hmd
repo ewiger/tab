@@ -76,4 +76,5 @@ cards
 | [TAB-0008](../proposals/TAB-0008/index.hmd) | The hive — organisms that evolve in Tab projects                         | drafted  | [core](core.hmd)               |
 | [TAB-0009](../proposals/TAB-0009/index.hmd) | TabHub — hosting Tab for agent teams, on Supabase                        | drafted  | [hub](hub.hmd)                 |
 | [TAB-0010](../proposals/TAB-0010/index.hmd) | Hive — the biology view of a project                                     | drafted  | [core](core.hmd), [ui](ui.hmd) |
+| [TAB-0011](../proposals/TAB-0011/index.hmd) | Boards — the kanban.yaml board in the project view                       | drafted  | [core](core.hmd), [ui](ui.hmd) |
 <!-- /hql:output -->

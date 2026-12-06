@@ -192,6 +192,7 @@ describe("the HTTP client's newer routes", () => {
     ["projectWaiting", () => client.projectWaiting("tab"), "GET", "/api/projects/tab/waiting"],
     ["joinPrompt", () => client.joinPrompt("tab", D, "dave", "the relay & more"), "GET", `/api/projects/tab/discussions/${D}/join?name=dave&role=the+relay+%26+more`],
     ["hive", () => client.hive("my hive"), "GET", "/api/projects/my%20hive/hive"],
+    ["boards", () => client.boards("my board"), "GET", "/api/projects/my%20board/boards"],
   ])("%s", async (_, call, method, url) => {
     answer = json(200, { ok: true });
     await expect(call()).resolves.toEqual({ ok: true });

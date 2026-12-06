@@ -2,6 +2,7 @@ import type { StreamHandlers, StreamScope, StreamStatus, TabClient } from "./cli
 import { ApiError } from "./errors";
 import type {
   AddProjectRequest,
+  Board,
   Card,
   CardListItem,
   CreatedDiscussion,
@@ -282,6 +283,10 @@ export class HttpClient implements TabClient {
 
   saveCard(project: string, path: string, source: string): Promise<Card> {
     return this.request("PUT", `/projects/${enc(project)}/cards/${encodePath(path)}`, { text: source });
+  }
+
+  boards(project: string): Promise<Board[]> {
+    return this.request("GET", `/projects/${enc(project)}/boards`);
   }
 
   hive(project: string): Promise<Hive> {

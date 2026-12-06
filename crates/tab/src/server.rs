@@ -29,7 +29,7 @@ use crate::projects::{Project, ProjectName, RegistryError};
 use crate::settings::{PersonName, SettingsView};
 use crate::ui::Ui;
 use crate::workspace::{OpenProject, Workspace};
-use crate::{agents, cards, create, discussions, feedback, hive, join, stream};
+use crate::{agents, boards, cards, create, discussions, feedback, hive, join, stream};
 
 /// The address the server binds when neither `--addr` nor `TAB_ADDR` names
 /// one. Loopback only: the local application is not reachable from other
@@ -570,6 +570,14 @@ async fn card_save(
     .await
 }
 
+/// The project's Kanban boards, read from its `kanban.yaml` files.
+async fn board_list(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        boards::read(&state.workspace.project(&p)?)
+    })
+    .await
+}
+
 /// The project read as biology.
 async fn hive_read(State(state): State<AppState>, Path(p): Path<String>) -> Response {
     blocking(StatusCode::OK, move || {
@@ -678,6 +686,7 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
             "/api/projects/{p}/cards/{*path}",
             get(card_detail).put(card_save),
         )
+        .route("/api/projects/{p}/boards", get(board_list))
         .route("/api/projects/{p}/hive", get(hive_read))
         .route(
             "/api/projects/{p}/hive/seeds",

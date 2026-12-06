@@ -411,3 +411,71 @@ export interface NewSeedRequest {
   genomes: string[];
   note: string;
 }
+
+// Boards: the project's kanban.yaml boards (TAB-0011). Read-only; the files
+// are the only state.
+
+/**
+ * Where a board and an issue's card disagree, or the card is missing. The
+ * Kanban convention requires none of these to happen; the board shows them
+ * instead of choosing a side.
+ */
+export type BoardCheck =
+  | { kind: "missing-card" }
+  | { kind: "no-column-line" }
+  | { kind: "column-mismatch"; line: string }
+  | { kind: "number-mismatch"; heading: string }
+  | { kind: "duplicate-id" }
+  | { kind: "above-last-id"; last_id: number }
+  | { kind: "unquoted-id" };
+
+/** A link of an issue card's `**Related**:` line. */
+export interface BoardRelated {
+  label: string;
+  /** The link as the card writes it. */
+  href: string;
+  /** The card it leads to, relative to the vault, when it is one. */
+  card: string | null;
+}
+
+/** An issue as the board lists it, with what its card adds. */
+export interface BoardIssue {
+  /** The persistent identifier as the board writes it, such as `0007`. */
+  id: string;
+  title: string;
+  /** The `file` the board gives, relative to the board. */
+  file: string;
+  /** The card's path relative to the vault, when the vault has it. */
+  card: string | null;
+  /** Whether the file is under the board's `archive/`. */
+  archived: boolean;
+  /** The card's `**Opened**:` line. */
+  opened: string | null;
+  /** The card's `**Column**:` line. */
+  column_line: string | null;
+  related: BoardRelated[];
+  /** The first paragraph of the card's *What*, on one line. */
+  summary: string | null;
+  checks: BoardCheck[];
+}
+
+/** A column and its issues, highest priority first. */
+export interface BoardColumn {
+  name: string;
+  description: string;
+  /** False for a column that `items` uses and `columns` does not declare. */
+  declared: boolean;
+  issues: BoardIssue[];
+}
+
+/** One `kanban.yaml` (`GET /api/projects/{p}/boards`). */
+export interface Board {
+  /** The file's path relative to the vault, such as `issues/kanban.yaml`. */
+  path: string;
+  title: string;
+  description: string;
+  last_id: number | null;
+  columns: BoardColumn[];
+  /** What is wrong with the board as a whole, one sentence each. */
+  problems: string[];
+}

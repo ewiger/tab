@@ -3,6 +3,7 @@ import { addMinutes, streamOrder, waitingOn, waitingOnAgent } from "./derive";
 import { ApiError, SET_NAME_COMMAND } from "./errors";
 import type {
   AddProjectRequest,
+  Board,
   Card,
   CardListItem,
   CreatedDiscussion,
@@ -27,6 +28,7 @@ import type {
 } from "./types";
 import { waitingOnList, type FixtureDiscussion } from "../fixtures/build";
 import { fixtureDiscussions } from "../fixtures/discussions";
+import { fixtureBoards } from "../fixtures/boards";
 import { emptyHive, fixtureHives } from "../fixtures/hive";
 import { FIXTURE_NAME, FIXTURE_NOW, FIXTURE_VERSION, fixtureProjects, type FixtureCard, type FixtureProject } from "../fixtures/projects";
 import { linksIn, resolveCardLink } from "../lib/paths";
@@ -134,6 +136,7 @@ export class FixtureClient implements TabClient {
   private readonly now: string;
   private subscribers = new Set<Subscriber>();
   private readonly hives: Record<string, Hive>;
+  private readonly boardsByProject: Record<string, Board[]>;
 
   constructor(options: FixtureOptions = {}) {
     const unignored = options.unignored ?? [];
@@ -148,6 +151,7 @@ export class FixtureClient implements TabClient {
     this.name = options.name === undefined ? FIXTURE_NAME : options.name;
     this.now = options.now ?? FIXTURE_NOW;
     this.hives = clone(fixtureHives());
+    this.boardsByProject = clone(fixtureBoards());
   }
 
   private person(): string {
@@ -561,6 +565,10 @@ export class FixtureClient implements TabClient {
       card.title = heading === undefined ? nameOf(path) : heading.trim();
     }
     return this.card(project, path);
+  }
+
+  async boards(project: string): Promise<Board[]> {
+    return clone(this.boardsByProject[this.open(project).name] ?? []);
   }
 
   private hiveOf(project: string): Hive {

@@ -1,5 +1,6 @@
 import type {
   AddProjectRequest,
+  Board,
   Card,
   CardListItem,
   CreatedDiscussion,
@@ -108,6 +109,9 @@ export interface TabClient {
   card(project: string, path: string): Promise<Card>;
   /** `PUT /api/projects/{p}/cards/{path}` with the whole source; creates the card if it is missing. */
   saveCard(project: string, path: string, source: string): Promise<Card>;
+
+  /** `GET /api/projects/{p}/boards`: the project's kanban.yaml boards, by path; none when it has none. */
+  boards(project: string): Promise<Board[]>;
 
   /** `GET /api/projects/{p}/hive`: the project read as biology. */
   hive(project: string): Promise<Hive>;

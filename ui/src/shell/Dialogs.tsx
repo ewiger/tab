@@ -11,6 +11,7 @@ export const SHORTCUTS: { keys: string[]; does: string }[] = [
   { keys: ["g", "k"], does: "Knowledge" },
   { keys: ["g", "a"], does: "Activity" },
   { keys: ["g", "v"], does: "Hive" },
+  { keys: ["g", "b"], does: "Boards" },
   { keys: ["⌘", "Enter"], does: "Send feedback from the composer" },
   { keys: ["?"], does: "This list" },
   { keys: ["Esc"], does: "Close a menu or a dialog" },

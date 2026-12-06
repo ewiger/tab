@@ -8,10 +8,10 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "knowledge", label: "Knowledge" },
   { id: "activity", label: "Activity" },
   { id: "hive", label: "Hive" },
+  { id: "boards", label: "Boards" },
 ];
 
 export const LATER: { id: LaterSection; label: string; phase: string; shows: string }[] = [
-  { id: "boards", label: "Boards", phase: "the boards phase", shows: "Task boards, starting with the vault's kanban.yaml boards." },
   { id: "discussions", label: "Discussions", phase: "the boards phase", shows: "Persistent forum-style threads, distinct from working sessions." },
   { id: "agents", label: "Agents", phase: "the Agent Relay phase", shows: "Every agent that has taken part in the project: its name, its roles, its sessions, its runtimes." },
   { id: "team", label: "Team", phase: "the members phase", shows: "The project's members and their roles." },
@@ -24,6 +24,7 @@ function currentSection(route: Route): Section | LaterSection | null {
     case "knowledge":
     case "activity":
     case "hive":
+    case "boards":
       return route.screen;
     case "session":
       return "sessions";
@@ -40,6 +41,8 @@ function sectionRoute(section: Section, project: string): Route {
       return { screen: "knowledge", project, path: null };
     case "hive":
       return { screen: "hive", project, tab: null };
+    case "boards":
+      return { screen: "boards", project, board: null, issue: null };
     default:
       return { screen: section, project };
   }

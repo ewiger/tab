@@ -20,7 +20,7 @@ board:
     { name: "doing", description: "Issues that are currently being worked on." },
     { name: "done", description: "Issues that have been completed." }
   ]
-  last_id: 8
+  last_id: 9
   items:
     backlog:
       - id: "0004"
@@ -40,6 +40,9 @@ board:
         title: "CI: build, test, and lint the vault"
         file: "0003-ci.hmd"
     doing:
+      - id: "0009"
+        title: "Boards: the kanban.yaml board in the project view"
+        file: "0009-boards.hmd"
       - id: "0007"
         title: "Start TabHub on a local Supabase stack"
         file: "0007-start-tabhub.hmd"

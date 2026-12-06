@@ -5,6 +5,7 @@
 
 pub mod agents;
 pub mod background;
+pub mod boards;
 pub mod cards;
 pub mod cli;
 pub mod config;

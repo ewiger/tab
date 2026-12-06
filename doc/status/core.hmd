@@ -8,6 +8,7 @@ import:
   - from /proposals/TAB-0007 import index as tab-0007
   - from /proposals/TAB-0008 import index as tab-0008
   - from /proposals/TAB-0010 import index as tab-0010
+  - from /proposals/TAB-0011 import index as tab-0011
 ---
 
 # STATUS — the core
@@ -19,6 +20,10 @@ local application that serves the HTTP API on a loopback address.
 Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
+
+**Boards is served.** `tab-board` reads every `kanban.yaml` of a vault and the
+issue cards it lists, and checks that the two agree; the server answers it,
+read-only, for a project. Nothing is written.
 
 **Hive is served.** `tab-hive` reads a vault as biology: organism and
 product genomes with their genes, the organisms and their generations with
@@ -57,6 +62,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
 | backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
+| backlog | **Move an issue between columns.** Change `kanban.yaml` and the card's `**Column**:` line together, keeping the YAML's comments, and re-render the generated board | Not in this version: the re-render and the commit need `hql` and git | [[tab-0011#moving-an-issue-later]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 ## Broken
 
@@ -83,6 +89,12 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
+- **The Boards endpoint** — `GET /api/projects/{p}/boards`, every
+  `kanban.yaml` of the vault with its columns in flow order, each issue with
+  what its card adds (`Opened`, `Related`, the first paragraph of *What*) and
+  the checks where the board and the card disagree; any other method is
+  refused. [[tab-0011#what-boards-reads]], [[tab-0011#the-checks]],
+  [[tab-0011#the-api]]
 - **Leap designs as genomes** — a leap card with a gene table reads as an
   organism genome, and a parent that names a genome points at its path.
   [[tab-0010#what-hive-reads]]
@@ -199,6 +211,7 @@ cargo test
 
 ## Changelog
 
+- 2026-12-06: the Boards endpoint and `tab-board` (issue 0009).
 - 2026-12-06: agents take part through `tab`: their inbox, their entries and
   waiting, from the command line and the API (issue 0008).
 - 2026-12-06: the Hive endpoints are done; reporting a broken seal as it
