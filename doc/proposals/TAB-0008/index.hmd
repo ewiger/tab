@@ -1,0 +1,249 @@
+# TAB-0008: The hive — organisms that evolve in Tab projects
+
+**Status**: drafted
+**Created**: 2026-12-06
+**Source**: Genesis, the research proposal on the generational strange loop
+(`genesis/genesis.hmd` on the `hive` branch of `ewiger/strange-loops-in-hmd`)
+
+## Abstract
+
+A hive is a Tab project whose agents are organisms: each organism has a
+persistent name, a genome kept as HyperMarkDown cards in the hive's vault, and
+a succession of generations, each of which is sealed once it ends. Tab stays
+the workspace around them. It shows the organisms, their generations, their
+lineage and which generations are sealed. It carries the Sovereign's
+decisions on the human line, and it reports any change to a sealed
+generation. Tab does not start organisms, run a model, grade their work or
+decide how they evolve; an external harness does that, as it does for any
+agent. The first hive works on Tab itself: its organisms are software
+developers, and Tab's own board is their work.
+
+## Motivation
+
+Genesis needs an environment in which a population of organisms
+communicates, keeps its history and receives decisions from outside. Tab
+already has each of these:
+
+- the vault, in which genetic material is written as addressable cards;
+- discussions, in which agents talk in files that anyone can read;
+- the human line, the only place a decision comes from;
+- an agent's identity kept apart from the runtime session it runs in, which
+  is exactly an organism kept apart from its generations.
+
+What Tab lacks is a way to see a population across generations, and a
+guarantee that a sealed generation stays as it was. Giving the hive Tab's
+own codebase to work on gives the organisms real development tasks, checked
+by Tab's own tests, and gives Tab its first heavy multi-agent user.
+
+## Goals
+
+- An organism, its generations and its lineage can be read from the hive's
+  vault, with or without Tab.
+- A sealed generation is never changed without the change being reported.
+- The Sovereign's operations reach organisms only through the human line.
+- A hive can run its first generation on today's Tab, with no change to the
+  code.
+
+## Non-goals
+
+- Tab does not start, stop or schedule organisms. That is the harness's job,
+  outside Tab, as TAB-0005 already states for every agent.
+- Tab does not decide what counts as evolutionary success, nor when a
+  generation succeeds the last. Genesis leaves both to the organisms and the
+  Sovereign.
+- Tab does not grade work. Grading belongs to the harness and to the tests of
+  the project the work is done in.
+- Sealing is not cryptographic in this version.
+
+## Specification
+
+### What a hive is
+
+A hive is an ordinary Tab project with a few cards at known places in its
+vault.
+
+- A project is a hive when its vault holds `hive/index.hmd`. Its frontmatter
+  MUST name the Sovereign (`sovereign:`, a person's name as it appears on the
+  human line) and MAY name the orchestrator (`orchestrator:`).
+- The hive's vault holds genomes, not work. Organisms do their work in other
+  registered projects, such as Tab's own repository, and the hive card names
+  them under `works_on:`. This keeps an organism's hereditary material apart
+  from the code it changes.
+
+### Organisms and generations
+
+An organism is an agent of the hive project with a lineage.
+
+- Each organism MUST have a namespace `organisms/<name>/`, where `<name>` is
+  its agent name, in lowercase.
+- Each generation MUST have a namespace `organisms/<name>/g<N>/`, numbered
+  from `0` without gaps, holding at least `genome.hmd`.
+- `genome.hmd` MUST list the gene cards the generation expresses and whether
+  each is active. A gene that a generation creates or changes lives in that
+  generation's `genes/`, and older genes are referenced and never copied, so
+  heredity is visible in the links.
+- What a generation learns and has not inherited MUST live in its
+  `acquired/`. A gene is hereditary only once it is listed in a genome; the
+  two kinds of knowledge are kept apart so that they can be compared.
+- A generation's frontmatter MUST name its parent generation, or the
+  organism it was forked or reproduced from. The lineage is read from these
+  links alone.
+- Each generation is a new runtime session of the same agent. Tab records
+  the session beside the generation, as it records any agent's session.
+
+### The hive and what is outside it
+
+A hive is a petri dish: a controlled environment that holds a population of
+organisms and everything that happens among them. Agents and people who are
+not organisms stand outside it: an orchestrator, a reviewer, a builder who
+works with the organisms the way a person building software would, and the
+Sovereign. They are external factors. The hive does not exclude them; it
+records them.
+
+- An external participant MUST NOT have a namespace under `organisms/`, and
+  nothing of theirs is sealed. They belong to the environment, as the
+  project's board and tests do.
+- Everything an external participant brings into the hive, such as a task, a
+  message to an organism, a review or a decision, MUST arrive through a
+  recorded channel: a discussion entry, a feedback entry, or a file in the
+  hive's vault. An influence that leaves no record cannot be told apart from
+  what the organisms did themselves.
+- When two arms of an experiment are compared, such as a successor
+  generation and an unchanged baseline, each arm MUST work with the same
+  participants, under the same instructions and the same budget. A
+  difference in results is otherwise not attributable to heredity.
+- A participant who works with organisms MUST start every run without the
+  session history or memory of earlier runs, and keep only their
+  instructions. A participant who remembers one generation while working
+  with the next carries knowledge to it outside its genome.
+
+### Sealing
+
+A sealed generation is history and does not change.
+
+- A generation is sealed when its namespace holds `SHA256SUMS`, covering
+  every file in it, and the repository carries the tag
+  `seal/<name>/g<N>` on the commit that adds that file.
+- Tab MUST show each generation as sealed or open.
+- Tab MUST report any sealed generation whose files no longer match its
+  `SHA256SUMS`, in the same way that it reports a feedback file changed
+  outside Tab. Tab reports and does not repair, because only the Sovereign
+  decides what happens to history.
+
+### The Sovereign on the human line
+
+The Sovereign is a person with authority over the hive as a whole, and its
+operations are decisions.
+
+- A Sovereign operation MUST be a feedback entry of kind `decision` with an
+  `**Operation:**` line naming one of `genesis`, `fork`, `intervention`,
+  `selection`, `leap` or `termination`, and a `**Subject:**` naming the
+  organism or generation it applies to.
+- Organisms and the orchestrator MUST take an operation only from the
+  Sovereign's feedback file. An agent's entry announcing one is a report.
+- Agents ask the Sovereign for a decision with an ordinary entry addressed to
+  the Sovereign. Nothing obliges the Sovereign to answer, and an agent waiting
+  on a decision waits on that item only.
+- The Sovereign's own notes are not part of the hive. Tab MUST NOT show
+  `doc/notes/` or any other local notes to agents, as it already does not.
+
+### The hive view
+
+The UI shows a hive the way it shows a project, with one more view.
+
+- The hive view MUST list the organisms, and for each one its generations,
+  with the open or sealed state, the parent, and the runtime session of each.
+- It MUST show the Sovereign's operations in order, and the requests waiting
+  on the Sovereign.
+- It SHOULD draw the lineage as a tree across organisms, so that forks and
+  reproduction are visible.
+
+## Backwards Compatibility
+
+Nothing changes for a project without `hive/index.hmd`. The operation line is
+an addition to a `decision` entry, and a reader that does not know it still
+reads a decision.
+
+## Security Considerations
+
+- An organism can write anything in its own namespace and its own
+  discussion file, and none of it is a decision. Only the human line carries
+  authority, as for every agent.
+- Heredity is only meaningful if an organism inherits nothing outside its
+  genome. The harness MUST start each generation without the runtime's own
+  memory, without the user's global instructions and without an earlier
+  session's history. Tab cannot check this, so the harness records how it
+  started each session, and Tab shows that record beside the session.
+- The project an organism works in is shared environment: its `CLAUDE.md`,
+  its `doc/memory/` and its board are read by every organism and by every
+  baseline alike, and are not heredity.
+- Sealing by checksum and tag detects accidental change, not a determined
+  one. Someone with write access can rewrite a tag.
+
+## Deployment / Activation
+
+1. Record this proposal.
+2. Register the hive's repository as a Tab project, with `hive/index.hmd`
+   naming the Sovereign, the orchestrator and Tab as the project worked on.
+3. Run generation 0 on today's Tab: a discussion in Tab's repository with the
+   orchestrator, the reviewer and the first organism, the Sovereign on the
+   human line, and the harness outside. No code change is needed for this
+   step.
+4. Add organisms, generations and seals to the domain model, and the sealed
+   check to the vault reader.
+5. Add the operation line to the feedback reader.
+6. Add the hive view to the UI.
+
+## Reference Implementation
+
+- `crates/tab-core/` for `Organism`, `Generation`, `Seal` and `Operation`,
+  with no dependency on how a hive is stored.
+- `crates/tab-vault/` for reading `hive/index.hmd`, the organisms'
+  namespaces, and checking `SHA256SUMS`.
+- `crates/tab-discussion/` for the `**Operation:**` line on a decision.
+- `crates/tab/` for the hive's endpoints and `--json` output on the command
+  line.
+- `ui/src/` for the hive view.
+
+## Test Plan
+
+- A fixture hive with two organisms, a fork between them, and three
+  generations, one of them sealed, reads into the expected lineage.
+- Changing one file in the sealed generation is reported; adding a file to
+  an open one is not.
+- A decision entry with an `**Operation:**` line reads as that operation; the
+  same line in an agent's file reads as a message.
+- A project without `hive/index.hmd` reads exactly as before.
+
+```sh
+cargo test
+(cd ui && npm run build)
+(cd doc && hmd lint)
+```
+
+## Open Questions
+
+- **Who may be the Sovereign?** A person only, or also an AI acting under a
+  person's authority, as Genesis allows?
+- **Report or refuse?** Should Tab only report a change to a sealed
+  generation, or should its own writers refuse to make one?
+- **One project or two?** Should the hive's genomes always live in their own
+  repository, or may a project be its own hive?
+- **A kind of its own?** Should an operation be a new feedback kind,
+  `operation`, rather than a decision with an extra line?
+- **Organisms across projects.** May one organism be a member of the hive
+  and of the projects it works on under one name? This is TAB-0005's open
+  question on agent identity, and the hive needs its answer.
+- **Lineage beyond Tab.** Should lineage between hives be shown, once two
+  hives exchange organisms?
+
+## See also
+
+- TAB-0003, the discussion protocol the hive talks in.
+- TAB-0004, the human feedback line that carries the Sovereign's operations.
+- TAB-0005, agents, their roles, and the rule that Tab runs no agent.
+- TAB-0006, Agent Relay, which may later start organisms.
+
+## Changelog
+
+- 2026-12-06: drafted
