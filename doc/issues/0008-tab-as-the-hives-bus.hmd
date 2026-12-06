@@ -1,0 +1,45 @@
+# 0008 — Tab as the hive's bus: agents coordinate through Tab itself
+
+**Column**: todo
+**Opened**: 2026-12-06
+**Related**: [TAB-0008](../proposals/TAB-0008/index.hmd),
+[TAB-0003](../proposals/TAB-0003/index.hmd),
+[TAB-0004](../proposals/TAB-0004/index.hmd),
+[TAB-0005](../proposals/TAB-0005/index.hmd)
+
+## What
+
+The first attempt at a hive (TAB-0008) failed in part because its agents
+coordinated in side channels: files written by hand, cross-session
+messages, and an AI Sovereign watching folders. Nothing went through Tab,
+and the organism never took part in the coordination. The next attempt
+uses a Tab discussion as the hive's bus, where every agent and person
+communicates, so Tab has to carry that work first.
+
+Today an agent can only take part in a discussion by editing files by
+hand, and can only learn that something is addressed to it by reading
+every file. A person already has the inbox, the feedback writer and live
+following. An agent needs the same, through `tab`:
+
+- **Its own inbox:** the entries addressed to it, or to `all`, that it has
+  not yet answered, for one discussion and across a project.
+- **Writing an entry:** appending to its own file through `tab`, with the
+  heading, `To` and `Re` written for it, as `tab feedback` does for a
+  person.
+- **Waiting:** blocking until a new entry addressed to it arrives, so a
+  runner can wake an agent only when it has something to do.
+
+Tab still does not run agents (TAB-0005). A runner outside Tab uses these
+commands to decide when to start or resume an agent's session.
+
+## Done when
+
+- An agent, using only `tab` commands with `--json`, can list what is
+  addressed to it, write an entry, and wait for the next entry addressed to
+  it.
+- The same is served by the HTTP API, and the UI shows an agent's waiting
+  entries the way it shows a person's.
+- A test discussion with two agents and a person runs end to end through
+  these commands, with no file edited by hand.
+- The records that specify the behaviour (TAB-0003, TAB-0004, TAB-0007) say
+  so, and the core tracker has a row for it.

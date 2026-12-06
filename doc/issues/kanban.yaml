@@ -20,13 +20,16 @@ board:
     { name: "doing", description: "Issues that are currently being worked on." },
     { name: "done", description: "Issues that have been completed." }
   ]
-  last_id: 6
+  last_id: 8   # 0007 is taken on feature/tabhub
   items:
     backlog:
       - id: "0004"
         title: "Find out what Agent Relay actually provides"
         file: "0004-what-agent-relay-provides.hmd"
     todo:
+      - id: "0008"
+        title: "Tab as the hive's bus: agents coordinate through Tab itself"
+        file: "0008-tab-as-the-hives-bus.hmd"
       - id: "0006"
         title: "Prototype the UI shell on fixture data"
         file: "0006-prototype-the-ui-shell.hmd"
