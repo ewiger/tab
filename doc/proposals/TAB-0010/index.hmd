@@ -1,0 +1,204 @@
+# TAB-0010: Hive — the biology view of a project
+
+**Status**: drafted
+**Created**: 2026-12-06
+**Source**: the owner's decision of 2026-12-06 that Hive is an item of the
+project menu showing the whole biology, organism genomes and product
+genomes and how they interact, with the goal of assembling the genomes that
+worked together into the seed of the next generation; and the Genesis
+creation notes
+
+## Abstract
+
+Hive is a section of the project view, beside Inbox, Sessions, Knowledge and
+Activity. It reads a project's vault as biology. **Organism genomes** say who
+builds: Genesis, the generations of each organism, and leap designs.
+**Product genomes** say what is built: features as genes, active or not,
+expressed or not. Hive shows the population of organisms and their lineage,
+every genome with its genes, which organism expressed which product gene,
+the leaps, the Sovereign's operations, and the **seeds**: sets of genomes that
+worked together, assembled as the starting point of the next generation. A
+project that is not a hive still has a Hive section, which shows its own
+product genome. Tab reads all of it from cards, and writes only one thing: a
+seed card, when a person assembles one.
+
+## Motivation
+
+- **The experiment is invisible without it.** Organisms, generations, seals
+  and genes live in cards across two repositories. Nobody can see the
+  population at a glance, or which genes are spreading.
+- **The software is a genome too.** A product genome makes a project's
+  features first-class, so the question "what does this project still lack"
+  has the same shape as "what can this organism do".
+- **The goal is a seed.** The point of a hive is to find genomes that work
+  together and carry them forward. That act needs a place and a record.
+
+## Goals
+
+- A person opens Hive and sees, in one screen each, the population, the
+  genomes, the interactions, the leaps and decisions, and the seeds.
+- Every number in Hive comes from cards that other HyperMarkDown tools read
+  unchanged.
+- Assembling a seed writes one card and nothing else.
+
+## Non-goals
+
+- Running organisms, grading them, or sealing generations. The harness does
+  that, outside Tab.
+- Editing genes from Hive. Genes are cards; Knowledge edits cards.
+
+## Specification
+
+### What Hive reads
+
+Hive reads cards by their frontmatter, wherever they sit in the vault, except
+where a folder is named.
+
+- An **organism genome** is a card whose frontmatter has a `genome:` mapping
+  with `kind` absent or `organism`. Its `name` and `generation` identify it.
+- A **product genome** is a card whose frontmatter has `genome.kind:
+  product`. Its `parent` names the product genome it inherits from, or
+  `none`.
+- A genome's **genes** are the rows of the first Markdown table in its body
+  whose header has a `Gene` column. The gene's name is the text of that cell,
+  with a wikilink reduced to its heading or label. `Active` and `Expressed`
+  columns, when present, read as yes when their text starts with `yes`.
+  `Contract` and `Record` columns are kept as text.
+- A genome MAY say what it gives rise to with `genome.gives_rise_to`, a list
+  of roles or entities, such as `software developer agent`.
+- An **organism** is a folder `organisms/<name>/`. Each of its generations is
+  a folder `g<N>/` holding `genome.hmd`. A generation's frontmatter MAY name
+  `parent`, either `<organism>/g<N>` or a genome card's path.
+- A generation is **sealed** when its folder holds `SHA256SUMS`. It is
+  **intact** when every file listed there matches its hash, and **broken**
+  otherwise. Hive reports a broken seal and does not repair it.
+- A **run** is a card under `organisms/<name>/g<N>/runs/`. Its frontmatter
+  MAY name `expresses`, a product gene as `<genome>#<gene>`, and `outcome`,
+  one of `expressed`, `partial` or `failed`. Runs are the interactions
+  between organism genomes and product genes.
+- A **leap** is a card whose frontmatter has a `leap:` mapping with `name`,
+  `from` and `authorized`.
+- A **seed** is a card under `seeds/` whose frontmatter has a `seed:` mapping
+  with `name`, `genomes` (a list of card paths) and `note`.
+- The **Sovereign's operations** are the decision entries of the Sovereign's
+  feedback file in the hive's discussions, each read with its
+  `**Operation:**` line when it has one.
+- A project's vault MAY also name, in `hive/index.hmd` frontmatter,
+  `works_on:`, a list of registered project names. Hive then also reads
+  those projects' product genomes.
+
+### The API
+
+One read and one write.
+
+```text
+GET  /api/projects/{p}/hive
+POST /api/projects/{p}/hive/seeds      body: {"name", "genomes": [path], "note"}
+```
+
+The read answers this shape (TypeScript notation, all fields present):
+
+```text
+Hive {
+  is_hive: boolean                 // the vault holds hive/index.hmd or organisms/
+  sovereign: string | null         // hive/index.hmd frontmatter
+  genomes: Genome[]
+  organisms: Organism[]
+  runs: Run[]
+  leaps: Leap[]
+  seeds: Seed[]
+  operations: Operation[]
+}
+Genome    { path, name, kind: "organism"|"product", project, generation: number|null,
+            parent: string|null, gives_rise_to: string[], genes: Gene[] }
+Gene      { name, contract, active: boolean|null, expressed: boolean|null, record }
+Organism  { name, generations: Generation[] }
+Generation{ number, path, parent: string|null, seal: "open"|"intact"|"broken", genes: number }
+Run       { path, organism, generation, expresses: string|null, outcome: string|null, title }
+Leap      { path, name, from, authorized: boolean }
+Seed      { path, name, genomes: string[], note }
+Operation { time, operation: string|null, subject: string|null, title }
+```
+
+- `project` on a genome is the registered project it was read from.
+- The seed write MUST refuse a name that is not a slug, a genome path that is
+  not a genome card of this hive, and a seed that already exists, each with
+  `400` or `409`. It writes `seeds/<name>.hmd` and nothing else.
+- Every path in the answer is relative to the vault it was read from.
+
+### The Hive section
+
+Hive is one item of the project menu, after Activity, with five tabs.
+
+- **Population**: each organism with its generations in order, the seal of
+  each, and the lineage drawn as a tree from Genesis through forks and
+  leaps.
+- **Genomes**: every genome, organism and product, with its genes, their
+  activation and expression, and what it gives rise to. A product gene that
+  is active and not expressed is marked as open work.
+- **Interactions**: which organism, in which generation, expressed which
+  product gene, and with what outcome, as a matrix of organisms against
+  product genes.
+- **Leaps and decisions**: the leap designs, authorised or not, and the
+  Sovereign's operations in order.
+- **Seeds**: the seeds assembled so far, and a form that assembles a new one
+  from chosen genomes, with a note on why they belong together.
+
+A project that is not a hive shows Genomes only, with its own product
+genome.
+
+## Backwards Compatibility
+
+Nothing changes for a project without genome cards: its Hive section says
+there is nothing to show. The project menu gains one item.
+
+## Security Considerations
+
+- The seed write stays inside the vault, and refuses any path a request
+  names that is not a genome card already in it.
+- Reading seals hashes files listed in `SHA256SUMS`; a listed path outside
+  the generation's folder is reported as broken and never read.
+
+## Deployment / Activation
+
+1. The reader and the read endpoint, over the hive repository and Tab's
+   product genome.
+2. The Hive section with its five tabs.
+3. The seed write.
+
+## Reference Implementation
+
+- `crates/tab-hive/`: reads genomes, organisms, runs, leaps and seeds from a
+  vault, and checks seals.
+- `crates/tab/src/hive.rs`: the two endpoints.
+- `ui/src/screens/Hive.tsx` and its tabs; `ui/src/shell/ProjectMenu.tsx`.
+
+## Test Plan
+
+- A fixture hive with two organisms, three generations, one sealed intact
+  and one broken, a leap, a run and a seed reads into the expected answer.
+- Tab's own `doc/genome/tab.hmd` reads into its genes with their activation
+  and expression.
+- The seed write refuses a bad name, a foreign path and a duplicate.
+- The UI renders each tab from fixture data.
+
+```sh
+cargo test
+(cd ui && npm run build && npm test)
+(cd doc && hmd lint)
+```
+
+## Open Questions
+
+- Should a seed be sealed when it is assembled, like a generation?
+- Should Interactions also count horizontal exchange between organisms?
+
+## See also
+
+- [TAB-0008](../TAB-0008/index.hmd), the hive.
+- [TAB-0002](../TAB-0002/index.hmd), the UI shell and its project menu.
+- [[genome/index|Product genomes]].
+
+## Changelog
+
+- 2026-12-06: drafted.
