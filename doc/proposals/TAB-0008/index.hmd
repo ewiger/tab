@@ -3,7 +3,7 @@
 **Status**: drafted
 **Created**: 2026-12-06
 **Source**: Genesis, the research proposal on the generational strange loop
-(`genesis/genesis.hmd` on the `hive` branch of `ewiger/strange-loops-in-hmd`)
+(`genesis/g0/genesis.hmd` on the `hive` branch of `ewiger/strange-loops-in-hmd`)
 
 ## Abstract
 
@@ -165,7 +165,11 @@ A sealed generation is history and does not change.
 
 - A generation is sealed when its namespace holds `SHA256SUMS`, covering
   every file in it, and the repository carries the tag
-  `hive/<name>/g<N>` on the commit that adds that file.
+  `hive/organisms/<name>/g<N>` on the commit that adds that file.
+- Every card in a hive's vault MUST state its `uri` in its frontmatter: its
+  path in the vault without the extension, after `hive/`. A sealed
+  generation's tag is then the prefix of every card URI in it, and a URI
+  never moves once its generation is sealed.
 - Tab MUST show each generation as sealed or open.
 - Tab MUST report any sealed generation whose files no longer match its
   `SHA256SUMS`, in the same way that it reports a feedback file changed
