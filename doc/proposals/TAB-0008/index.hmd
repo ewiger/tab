@@ -70,6 +70,29 @@ vault.
   them under `works_on:`. This keeps an organism's hereditary material apart
   from the code it changes.
 
+### Product genomes
+
+A product genome describes what is built: a product as a set of features,
+each feature a gene. It is the counterpart of an organism's genome, which
+describes who builds.
+
+- A product worked on by a hive MUST keep its genome in its own vault, under
+  `doc/genome/`, one card per product. The genome belongs to the product and
+  changes with its code, not with the hive.
+- Each gene MUST state one feature as a contract, name the record that
+  specifies it, and say whether it is **active**, in scope now, and
+  **expressed**, built with its tests passing.
+- A product forked from another MUST name the other's genome as its parent
+  and inherit its genes by reference, stating only the genes it replaces,
+  deactivates or adds. The reference points from child to parent only.
+- An organism's task is one active, unexpressed gene, and the product's own
+  gates decide whether the organism expressed it. The grade then belongs to
+  the product, not to the organism or to anyone who works with it.
+- A held-out task is chosen by the Sovereign. It MUST NOT be in the
+  product's genome, trackers or records at the pinned state, because every
+  organism can read those. Once every arm that uses it has been graded, it
+  MAY enter the product genome as an ordinary gene.
+
 ### Organisms and generations
 
 An organism is an agent of the hive project with a lineage.
@@ -151,8 +174,8 @@ A sealed generation is history and does not change.
 
 ### The Sovereign on the human line
 
-The Sovereign is a person with authority over the hive as a whole, and its
-operations are decisions.
+The Sovereign is a person, or an AI acting under a person's authority, with
+authority over the hive as a whole, and its operations are decisions.
 
 - A Sovereign operation MUST be a feedback entry of kind `decision` with an
   `**Operation:**` line naming one of `genesis`, `fork`, `intervention`,
@@ -242,8 +265,6 @@ cargo test
 
 ## Open Questions
 
-- **Who may be the Sovereign?** A person only, or also an AI acting under a
-  person's authority, as Genesis allows?
 - **Report or refuse?** Should Tab only report a change to a sealed
   generation, or should its own writers refuse to make one?
 - **One project or two?** Should the hive's genomes always live in their own
@@ -266,3 +287,5 @@ cargo test
 ## Changelog
 
 - 2026-12-06: drafted
+- 2026-12-06: the Sovereign may be an AI acting under a person's authority,
+  as the first hive's Sovereign decided

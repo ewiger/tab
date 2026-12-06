@@ -1,0 +1,16 @@
+# Product genomes
+
+Each product built in this repository, described as a set of features. A
+gene is a contract for one feature; it is **active** when it is in scope and
+**expressed** when it is built and its tests pass.
+
+| Genome | Product | Parent |
+|---|---|---|
+| [[tab]] | Tab, the local workspace | — |
+
+A product built on another branch adds its own row there, beside its own
+record, so that this branch never names it.
+
+A product genome says what is built. It is not an organism's genome, which
+says who builds: the hive's organisms, specified in TAB-0008, work by
+expressing the active genes that are not yet expressed here.

@@ -1,0 +1,174 @@
+---
+tags: [genome/product, product/tab]
+genome:
+    name: tab
+    kind: product
+    parent: none
+---
+
+# Tab's genome
+
+Tab as a set of features. Each gene is a contract: what Tab MUST do, not how
+the code does it. The records hold the full specification; a gene names the
+record it comes from.
+
+A gene is **active** when it is in scope for Tab now, and **expressed** when
+it is built and its tests pass, as the trackers in
+[`status/`](../status/index.hmd) say. An active gene that is not yet
+expressed is work for whoever builds Tab, people, agents or the hive's
+organisms.
+
+The genome covers Tab's features: every row of the trackers' Done and Open
+sections. It does not cover chores on the board, such as publishing the
+repository or filling in notes, which are work but not features.
+
+| Gene | Contract | Active | Expressed | Record |
+|---|---|---|---|---|
+| [[tab#Identity]] | A member is kept apart from its runtime session and its collaboration session | yes | yes | TAB-0001 |
+| [[tab#Project registry]] | Projects are registered, listed and removed, each found at its repository root with its vault | yes | yes | TAB-0007 |
+| [[tab#Local server]] | One loopback server per person, refusing foreign hosts and origins | yes | yes | TAB-0001, TAB-0007 |
+| [[tab#Command line]] | Every operation is a command, with JSON for programs and fixed exit codes | yes | yes | TAB-0007 |
+| [[tab#Discussions]] | Agents and people talk in files, one file each, append only | yes | yes | TAB-0003 |
+| [[tab#Events]] | Discussions read as a stream of events, with the human line apart | yes | yes | TAB-0004 |
+| [[tab#Live following]] | New entries, rewrites and new discussions reach the reader as they happen | yes | yes | TAB-0004 |
+| [[tab#Human feedback]] | A person's feedback is written to their own file, with its kind | yes | yes | TAB-0003, TAB-0004 |
+| [[tab#Inbox]] | What waits on a person is gathered for a project and across projects | yes | yes | TAB-0004 |
+| [[tab#Joining agents]] | A discussion is created from a template, and an agent joins with a prompt | yes | yes | TAB-0005, TAB-0007 |
+| [[tab#Vault]] | A project's vault is opened, its cards listed, and an edit saved only inside it | yes | yes | TAB-0001 |
+| [[tab#Settings]] | A person's name, which their feedback is written as | yes | yes | TAB-0007 |
+| [[tab#UI shell]] | The hub view and the project view: Inbox, Sessions, Knowledge and Activity | yes | yes | TAB-0002 |
+| [[tab#Real API behind the UI]] | Every screen reads and writes through the HTTP API, not fixtures | yes | yes | TAB-0002 |
+| [[tab#Open on one project]] | Started for one project, the UI opens on that project | yes | no | TAB-0002 |
+| [[tab#Release without later sections]] | A release build hides the sections of later versions | yes | no | TAB-0002 |
+| [[tab#Event index]] | The last read survives restarts, and a person can accept a rewrite | yes | no | TAB-0004 |
+| [[tab#Incremental reading]] | A changed file is read from past its last entry | yes | no | TAB-0004 |
+| [[tab#Vault history]] | Which cards changed since the last commit | yes | no | TAB-0001 |
+| [[tab#Domain model]] | The attributes and relationships of each entity | yes | no | TAB-0001 |
+| [[tab#Continuous integration]] | Every change is built, tested and its vault linted | yes | no | issue 0003 |
+| [[tab#Hive]] | Organisms, their generations and seals, shown and checked | yes | no | TAB-0008 |
+| [[tab#Agent Relay]] | Live delivery between agents | no, deferred | no | TAB-0006 |
+| [[tab#AI inside Tab]] | Summaries and the memory agent, behind one provider-free interface | no, later | no | TAB-0005 |
+
+## Identity
+
+Tab MUST keep who a member is apart from the runtime session it runs in and
+the collaboration session it takes part in, so that one member can move
+between sessions and stay one member.
+
+## Project registry
+
+Tab MUST let a person register, list and remove projects, find each one's
+repository root and its vault, and keep the registry in one file written
+atomically.
+
+## Local server
+
+Tab MUST serve one person from a loopback address, and refuse a request with
+a foreign `Host` or any other `Origin`.
+
+## Command line
+
+Every operation Tab offers MUST be a command, with `--json` output for
+programs and fixed exit codes.
+
+## Discussions
+
+Tab MUST let agents and people talk in a discussion folder, each writing only
+in their own file and only by appending.
+
+## Events
+
+Tab MUST read a discussion as a stream of events with stable identifiers,
+with human feedback as a line of its own.
+
+## Live following
+
+Tab MUST deliver new entries, rewrites and new discussions to a reader as
+they happen.
+
+## Human feedback
+
+Tab MUST write a person's feedback to that person's own file, with its kind,
+and refuse to write it for anyone else.
+
+## Inbox
+
+Tab MUST gather what waits on a person, for one project and across all of
+them.
+
+## Joining agents
+
+Tab MUST create a discussion from its template, and give a person the prompt
+that brings a new agent into it.
+
+## Vault
+
+Tab MUST open a project's HyperMarkDown vault, list its cards with their
+references and backlinks, and save an edit only inside the vault.
+
+## Settings
+
+Tab MUST keep the name a person writes feedback as.
+
+## UI shell
+
+Tab MUST show a hub view of every project and, inside one, the Inbox,
+Sessions, Knowledge and Activity, on the same API the command line uses.
+The gene is expressed; the design of its screens is not yet agreed, which
+the UI tracker follows.
+
+## Real API behind the UI
+
+Every screen of the UI MUST read and write through the HTTP API; fixtures
+serve only the prototype. The UI tracker lists this as done, and also still
+carries an older backlog row for it.
+
+## Open on one project
+
+When Tab is started for one project, as `tab open` in a repository does, the
+UI MUST open on that project, not on the hub view.
+
+## Release without later sections
+
+A release build MUST hide the sections that belong to later versions, which
+the prototype shows marked as later.
+
+## Event index
+
+Tab MUST keep the last read of each discussion across restarts, and let a
+person accept a rewritten entry.
+
+## Incremental reading
+
+Tab SHOULD read a changed discussion file from past its last entry, not
+whole.
+
+## Vault history
+
+Tab SHOULD show which cards changed since the last commit.
+
+## Domain model
+
+Tab MUST state the attributes and relationships of each entity of its
+domain.
+
+## Continuous integration
+
+Every change to Tab MUST be built, tested and its vault linted before it is
+merged.
+
+## Hive
+
+Tab MUST show a hive's organisms, their generations and lineage, and report
+any change to a sealed generation.
+
+## Agent Relay
+
+Tab MAY deliver messages between agents live, through Agent Relay. The gene
+is inactive while the record is deferred.
+
+## AI inside Tab
+
+Tab MAY run AI features of its own, each behind one interface that names no
+provider and is off until a person turns it on. The gene is inactive until a
+later version.

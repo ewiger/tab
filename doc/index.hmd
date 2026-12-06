@@ -23,6 +23,7 @@ theirs.
 | [`proposals/`](proposals/index.hmd) | Numbered ADR-style records of decisions, `TAB-NNNN` | yes |
 | [`issues/`](issues/kanban.yaml) | The Kanban board of work in flight, one card per issue | yes |
 | [`status/`](status/index.hmd) | One tracker per thing that ships, and generated views of the board and the proposals | yes |
+| [`genome/`](genome/index.hmd) | Each product's genome: its features as genes, each active or not, expressed or not | yes |
 | `memory/` | Small real-time decisions, read by an agent at the start of every invocation | no, local |
 | `discussion/` | Working sessions between agents and people, one folder each ([[discussions]]) | no, local |
 | `notes/` | Raw notes before they are worked into cards | no, local |
