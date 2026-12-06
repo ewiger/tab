@@ -165,7 +165,7 @@ A sealed generation is history and does not change.
 
 - A generation is sealed when its namespace holds `SHA256SUMS`, covering
   every file in it, and the repository carries the tag
-  `seal/<name>/g<N>` on the commit that adds that file.
+  `hive/<name>/g<N>` on the commit that adds that file.
 - Tab MUST show each generation as sealed or open.
 - Tab MUST report any sealed generation whose files no longer match its
   `SHA256SUMS`, in the same way that it reports a feedback file changed
