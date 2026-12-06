@@ -48,6 +48,21 @@ pub struct Health {
     /// started.
     #[serde(default)]
     pub pid: Option<u32>,
+    /// Where the server runs: `local` for `tab`. TabHub's server answers
+    /// `hub`, so the one UI knows whether it must sign in.
+    #[serde(default)]
+    pub mode: ServerMode,
+}
+
+/// Where a server that serves Tab's API runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ServerMode {
+    /// `tab`, on the person's own machine.
+    #[default]
+    Local,
+    /// TabHub, hosted.
+    Hub,
 }
 
 /// How the server runs.
@@ -155,6 +170,7 @@ async fn health() -> Json<Health> {
         name: "tab".to_owned(),
         version: tab_core::VERSION.to_owned(),
         pid: Some(std::process::id()),
+        mode: ServerMode::Local,
     })
 }
 

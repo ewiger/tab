@@ -20,7 +20,7 @@ board:
     { name: "doing", description: "Issues that are currently being worked on." },
     { name: "done", description: "Issues that have been completed." }
   ]
-  last_id: 6
+  last_id: 7
   items:
     backlog:
       - id: "0004"
@@ -40,6 +40,9 @@ board:
         title: "CI: build, test, and lint the vault"
         file: "0003-ci.hmd"
     doing:
+      - id: "0007"
+        title: "Start TabHub on a local Supabase stack"
+        file: "0007-start-tabhub.hmd"
       - id: "0001"
         title: "Publish the repository and its first commit"
         file: "0001-publish-the-repository.hmd"

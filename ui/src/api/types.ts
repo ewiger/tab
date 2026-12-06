@@ -290,4 +290,6 @@ export interface Settings {
 export interface Health {
   name: string;
   version: string;
+  /** `local` from `tab`, `hub` from TabHub. Older servers leave it out. */
+  mode?: "local" | "hub";
 }

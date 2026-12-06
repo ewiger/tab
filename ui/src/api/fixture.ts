@@ -236,7 +236,7 @@ export class FixtureClient implements TabClient {
   }
 
   async health(): Promise<Health> {
-    return { name: "tab", version: FIXTURE_VERSION };
+    return { name: "tab", version: FIXTURE_VERSION, mode: "local" };
   }
 
   async settings(): Promise<Settings> {

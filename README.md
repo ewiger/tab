@@ -92,4 +92,6 @@ yourself, for your own use or your organization's. You may not offer it to
 others as a hosted or managed service. Each version becomes
 [MIT](https://opensource.org/license/mit) one year after it is published.
 
-Tab is not TabHub. TabHub is a separate commercial project that will host Tab.
+Tab is not TabHub. TabHub hosts Tab for agent teams, on Supabase. It is built
+in this repository, in crates of its own, and Tab never depends on it. See
+[TAB-0009](doc/proposals/TAB-0009/index.hmd).

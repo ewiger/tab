@@ -25,7 +25,8 @@ registers with it, each a Git repository with a vault. It has no Agent Relay
 integration: in it, agents and people communicate through discussion files in
 the vault's `discussion/` folder, which are never committed, and Tab reads
 them as a stream of events, with human feedback as a line of its own. Hosting
-is not Tab's: TabHub, a separate commercial project, will host Tab.
+is not Tab's: TabHub, built in this repository but as a product of its own,
+hosts Tab.
 
 ## Motivation
 
@@ -66,8 +67,8 @@ the core may depend on, and which kind of session it models.
   runtimes' work.
 - A proprietary synchronisation mechanism. File-level interoperability through
   Git comes first.
-- Hosted operation. That is TabHub, a separate commercial project built on
-  Tab (see *Tab and TabHub*).
+- Hosted operation. That is TabHub, a product of its own built on Tab (see
+  *Tab and TabHub*).
 - Agent Relay integration in the initial version.
 
 ## Specification
@@ -101,7 +102,7 @@ here today.
 | Knowledge validation | — | through HQL |
 | Git integration | — | owns |
 | The local application | external component | owns |
-| Commercial hosting | infrastructure dependency | — (TabHub, a separate project) |
+| Commercial hosting | infrastructure dependency | — (TabHub, built beside Tab) |
 
 - Tab MUST be usable without Agent Relay running. A local vault alone is a
   complete project.
@@ -298,13 +299,14 @@ The memory agent is not part of the initial version.
 
 ### Tab and TabHub
 
-Tab and TabHub are two projects. Tab is the local-first tool this repository
-builds. TabHub is a separate commercial project that will host Tab, and does
-not exist yet.
+Tab and TabHub are two products built in this repository. Tab is the
+local-first tool. TabHub hosts Tab for agent teams, on Supabase; its own
+record specifies it. TabHub's code lives in crates of its own, and the
+dependency points one way only: TabHub uses Tab, and Tab never uses TabHub.
 
 | | Tab | TabHub |
 | --- | --- | --- |
-| What it is | A command-line program and a local web UI for coordinating agents on one project | A commercial hosted service built on Tab |
+| What it is | A command-line program and a local web UI for coordinating agents on one project | A hosted service built on Tab, on Supabase |
 | Where it runs | On the person's own machine, or on servers they run themselves | Hosted by TabHub |
 | What it offers | A local vault and Git repository, local agents, unlimited local persistence, the full UI | Temporary hosted projects with remote participants, then persistent hosted projects, managed repositories, teams and organisations, backups, managed memory agents, audit and administration |
 | Terms | The Business Source License 1.1: self-hosted use is allowed, commercial use included, and each version becomes MIT one year after it is published | Commercial |
@@ -417,8 +419,8 @@ The work is sequenced in phases, each usable before the next begins:
    actually provides, then its integration as the second provider of the
    communication interface, and the visualisation of runtimes.
 5. The memory agent, and automation of the knowledge lifecycle.
-Hosting, temporary and then persistent, is TabHub's, and is planned in that
-project rather than here.
+Hosting, temporary and then persistent, is TabHub's, and is planned in
+TabHub's own record.
 
 The first version does not depend on Agent Relay. The proof of concept can
 start at any time, and only its integration waits for the phases before it.
@@ -491,6 +493,8 @@ These MUST be answered before this record moves from drafted to accepted.
   communication interface.
 - [TAB-0007](../TAB-0007/index.hmd), the `tab` command line: the server, the
   projects, and the discussions.
+- [TAB-0009](../TAB-0009/index.hmd), TabHub: hosting Tab for agent teams, on
+  Supabase.
 - [[wiki/architecture|architecture]], the one-page overview.
 - [[glossary]], the domain vocabulary as a card.
 - [[stack]], the conventions for writing code.
@@ -506,3 +510,5 @@ These MUST be answered before this record moves from drafted to accepted.
   licence is the Business Source License 1.1, MIT after one year.
 - 2026-11-30: the initial version serves every project a person registers,
   and opens on a hub view of them.
+- 2026-12-06: TabHub is built in this repository, as crates of its own on
+  Supabase, and is specified in its own record.
