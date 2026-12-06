@@ -4,6 +4,7 @@ import:
   - from /proposals/TAB-0002 import index as tab-0002
   - from /proposals/TAB-0004 import index as tab-0004
   - from /proposals/TAB-0005 import index as tab-0005
+  - from /proposals/TAB-0010 import index as tab-0010
 ---
 
 # STATUS — the UI
@@ -78,6 +79,11 @@ next step is to agree the design.
   errors shown to the person; banners for an unset name and an unreachable
   server; empty, missing and vault-less projects; 92 tests
   [[tab-0002#prototyping]].
+- **Hive's API in the client** — `hive` and `createSeed` in the HTTP and
+  fixture clients, with the shapes of the hive read, and a fixture hive:
+  Genesis, ada with a sealed and an open generation, bea forked with a broken
+  seal, proto reached by the protoagent leap, Tab's product genome, runs, a
+  seed and the Sovereign's operations [[tab-0010#the-api]].
 - **The health page** — reports whether the server is reachable, and its
   version [[tab-0001#the-stack]].
 

@@ -147,12 +147,27 @@ function oneCard(name: string): FixtureCard[] {
   ];
 }
 
+const hiveVault: FixtureCard[] = [
+  {
+    path: "hive/index.hmd",
+    title: "The hive",
+    git: "clean",
+    frontmatter: { sovereign: "jo", works_on: "[tab]" },
+    body: `# The hive
+
+Organisms that build Tab, their generations and seals, and the leaps the
+Sovereign initiates.
+`,
+  },
+];
+
 export function fixtureProjects(): FixtureProject[] {
   return [
     { name: "tab", path: "/home/jo/code/tab", status: "ok", vault: tabVault },
     { name: "atlas", path: "/home/jo/code/atlas", status: "ok", vault: oneCard("atlas") },
     { name: "orbit", path: "/home/jo/code/orbit", status: "ok", vault: oneCard("orbit") },
     { name: "garden", path: "/home/jo/code/garden", status: "ok", vault: oneCard("garden") },
+    { name: "hive", path: "/home/jo/code/hive", status: "ok", vault: hiveVault },
     { name: "sketchbook", path: "/home/jo/code/sketchbook", status: "missing", vault: [] },
     { name: "scratch", path: "/home/jo/code/scratch", status: "no-vault", vault: [] },
   ];
