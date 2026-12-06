@@ -192,7 +192,7 @@ pub fn read_hive(vault: &Vault, project: &str) -> Hive {
         is_hive,
         sovereign: hive_card.as_ref().and_then(|c| c.sovereign.clone()),
         genomes: Vec::new(),
-        organisms: read_organisms(&organisms_dir),
+        organisms: read_all_organisms(vault.namespace_root(), &organisms_dir),
         runs: Vec::new(),
         leaps: Vec::new(),
         seeds: Vec::new(),
@@ -214,6 +214,8 @@ pub fn read_hive(vault: &Vault, project: &str) -> Hive {
             hive.runs.push(run);
         }
     }
+    let block_runs = block_runs(vault.namespace_root(), &hive.organisms);
+    hive.runs.extend(block_runs);
     resolve_parents(&mut hive.genomes);
     if is_hive {
         let sovereign = hive_card.unwrap_or_default().sovereign_file();
@@ -246,6 +248,11 @@ fn hmd_cards(vault: &Vault) -> impl Iterator<Item = (CardSummary, String)> + '_ 
             Path::new(c.path.as_str())
                 .extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case("hmd"))
+        })
+        // The harness's scratch: workspaces and caches are not the hive.
+        .filter(|c| {
+            let p = c.path.as_str();
+            !(p.starts_with("runtime/work/") || p.starts_with("runtime/cache/"))
         })
         .filter_map(|c| vault.card_source(&c.path).ok().map(|source| (c, source)))
 }
@@ -388,39 +395,147 @@ fn folders(dir: &Path) -> Vec<String> {
     names
 }
 
-fn generation_in(organism_dir: &Path, organism: &str, folder: &str) -> Option<Generation> {
+/// A generation's nucleus genome card: `genome.hmd`, or else the first card
+/// in the folder whose frontmatter has an organism `genome:` mapping.
+fn nucleus_card(dir: &Path) -> Option<(String, String)> {
+    let named = dir.join(GENERATION_GENOME);
+    if named.is_file() {
+        let source = fs::read_to_string(&named).ok()?;
+        return Some((GENERATION_GENOME.to_owned(), source));
+    }
+    let mut files: Vec<String> = fs::read_dir(dir)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".hmd"))
+        .collect();
+    files.sort();
+    files.into_iter().find_map(|name| {
+        let source = fs::read_to_string(dir.join(&name)).ok()?;
+        let card = split(&source);
+        let genome = card.mapping("genome")?;
+        let kind = text(genome.get("kind")).map(|k| k.to_lowercase());
+        matches!(kind.as_deref(), None | Some("organism")).then(|| (name, source))
+    })
+}
+
+fn generation_in(organism_dir: &Path, prefix: &str, folder: &str) -> Option<Generation> {
     let number = generation_number(folder)?;
     let dir = organism_dir.join(folder);
-    let genome = dir.join(GENERATION_GENOME);
-    if !genome.is_file() {
-        return None;
-    }
-    let source = fs::read_to_string(&genome).unwrap_or_default();
+    let Some((file, source)) = nucleus_card(&dir) else {
+        // A generation that lived from a sealed genome elsewhere, such as
+        // generation 0 read from the seed's tag, keeps only its records.
+        let lived = dir.join(RUNS_DIR).is_dir() || dir.join("acquired").is_dir();
+        return lived.then(|| Generation {
+            number,
+            path: format!("{prefix}/{folder}"),
+            parent: None,
+            seal: check_seal(&dir),
+            genes: 0,
+        });
+    };
     let card = split(&source);
     let parent = text(card.value("parent"))
         .or_else(|| card.mapping("genome").and_then(|g| text(g.get("parent"))));
     Some(Generation {
         number,
-        path: format!("{ORGANISMS_DIR}/{organism}/{folder}/{GENERATION_GENOME}"),
+        path: format!("{prefix}/{folder}/{file}"),
         parent: none_is_null(parent),
         seal: check_seal(&dir),
         genes: parse_genes(card.body).len(),
     })
 }
 
-fn read_organisms(dir: &Path) -> Vec<Organism> {
+/// The organisms under `dir`, whose card paths start with `prefix`.
+fn read_organisms_in(dir: &Path, prefix: &str) -> Vec<Organism> {
     folders(dir)
         .into_iter()
-        .map(|name| {
+        .filter_map(|name| {
             let organism_dir = dir.join(&name);
+            let organism_prefix = if prefix.is_empty() {
+                name.clone()
+            } else {
+                format!("{prefix}/{name}")
+            };
             let mut generations: Vec<Generation> = folders(&organism_dir)
                 .iter()
-                .filter_map(|folder| generation_in(&organism_dir, &name, folder))
+                .filter_map(|folder| generation_in(&organism_dir, &organism_prefix, folder))
                 .collect();
             generations.sort_by_key(|g| g.number);
-            Organism { name, generations }
+            if let Some(first) = generations.first_mut()
+                && first.parent.is_none()
+                && first.genes == 0
+                && name != "genesis"
+            {
+                first.parent = Some("genesis/g0/genesis.hmd".to_owned());
+            }
+            // A generation that names no parent descends from the one before.
+            for i in 1..generations.len() {
+                if generations[i].parent.is_none() {
+                    let before = generations[i - 1].path.clone();
+                    generations[i].parent = Some(before);
+                }
+            }
+            (!generations.is_empty()).then_some(Organism { name, generations })
         })
         .collect()
+}
+
+/// The organisms under `organisms/`, and those whose folders sit at the
+/// vault's root as `<name>/g<N>/`, such as a hive that keeps each organism
+/// beside its seed.
+fn read_all_organisms(root: &Path, organisms_dir: &Path) -> Vec<Organism> {
+    let mut all = read_organisms_in(organisms_dir, ORGANISMS_DIR);
+    for organism in read_organisms_in(root, "") {
+        if organism.name != ORGANISMS_DIR
+            && organism.name != "runtime"
+            && !all.iter().any(|o| o.name == organism.name)
+        {
+            all.push(organism);
+        }
+    }
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    all
+}
+
+/// The block records of a generation, `runs/<stamp>/block.yaml`, as runs:
+/// the outcome is the block's status and the title its task.
+fn block_runs(root: &Path, organisms: &[Organism]) -> Vec<Run> {
+    let mut runs = Vec::new();
+    for organism in organisms {
+        for generation in &organism.generations {
+            let path = Path::new(&generation.path);
+            let gen_dir = if path.extension().is_some() {
+                match path.parent() {
+                    Some(p) => p,
+                    None => continue,
+                }
+            } else {
+                path
+            };
+            let runs_dir = root.join(gen_dir).join(RUNS_DIR);
+            for stamp in folders(&runs_dir) {
+                let file = runs_dir.join(&stamp).join("block.yaml");
+                let Ok(source) = fs::read_to_string(&file) else {
+                    continue;
+                };
+                let Ok(value) = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(&source) else {
+                    continue;
+                };
+                let field = |k: &str| value.get(k).and_then(|v| v.as_str()).map(str::to_owned);
+                runs.push(Run {
+                    path: format!("{}/{RUNS_DIR}/{stamp}/block.yaml", gen_dir.display()),
+                    organism: organism.name.clone(),
+                    generation: generation.number,
+                    expresses: field("expresses"),
+                    outcome: field("status"),
+                    title: field("task").unwrap_or(stamp),
+                });
+            }
+        }
+    }
+    runs
 }
 
 #[cfg(test)]
