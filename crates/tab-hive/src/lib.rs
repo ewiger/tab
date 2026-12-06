@@ -211,6 +211,7 @@ pub fn read_hive(vault: &Vault, project: &str) -> Hive {
             hive.runs.push(run);
         }
     }
+    resolve_parents(&mut hive.genomes);
     if is_hive {
         let sovereign = hive_card.unwrap_or_default().sovereign_file();
         hive.operations = read_operations(vault.root(), &sovereign);
@@ -251,7 +252,9 @@ fn none_is_null(text: Option<String>) -> Option<String> {
 }
 
 fn genome_of(path: &CardPath, card: &Card<'_>, project: &str) -> Option<Genome> {
-    let genome = card.mapping("genome")?;
+    let Some(genome) = card.mapping("genome") else {
+        return leap_genome_of(path, card, project);
+    };
     let kind = match text(genome.get("kind"))
         .map(|k| k.to_lowercase())
         .as_deref()
@@ -270,6 +273,52 @@ fn genome_of(path: &CardPath, card: &Card<'_>, project: &str) -> Option<Genome> 
         gives_rise_to: texts(genome.get("gives_rise_to")),
         genes: parse_genes(card.body),
     })
+}
+
+/// A leap design whose body holds a gene table is also an organism genome:
+/// the designed configuration, named after the leap, whose parent is the
+/// genome it leaps from.
+fn leap_genome_of(path: &CardPath, card: &Card<'_>, project: &str) -> Option<Genome> {
+    let leap = card.mapping("leap")?;
+    let genes = parse_genes(card.body);
+    if genes.is_empty() {
+        return None;
+    }
+    Some(Genome {
+        path: path.as_str().to_owned(),
+        name: text(leap.get("name")).unwrap_or_else(|| path.name().to_owned()),
+        kind: GenomeKind::Organism,
+        project: project.to_owned(),
+        generation: None,
+        parent: none_is_null(text(leap.get("from"))),
+        gives_rise_to: texts(leap.get("gives_rise_to")),
+        genes,
+    })
+}
+
+/// Points a parent that names a genome, such as `genesis` or `genesis at the
+/// tag seal/genesis/g0`, at that genome's path. A parent that is already a
+/// path, or names nothing known, stays as written.
+fn resolve_parents(genomes: &mut [Genome]) {
+    let by_name: Vec<(String, String)> = genomes
+        .iter()
+        .map(|g| (g.name.clone(), g.path.clone()))
+        .collect();
+    for genome in genomes.iter_mut() {
+        let Some(parent) = genome.parent.as_deref() else {
+            continue;
+        };
+        if by_name.iter().any(|(_, path)| path == parent) {
+            continue;
+        }
+        let first = parent.split_whitespace().next().unwrap_or_default();
+        if let Some((_, path)) = by_name
+            .iter()
+            .find(|(name, path)| name == first && *path != genome.path)
+        {
+            genome.parent = Some(path.clone());
+        }
+    }
 }
 
 fn leap_of(path: &CardPath, card: &Card<'_>) -> Option<Leap> {
@@ -368,4 +417,51 @@ fn read_organisms(dir: &Path) -> Vec<Organism> {
             Organism { name, generations }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn genome(path: &str, name: &str, parent: Option<&str>) -> Genome {
+        Genome {
+            path: path.to_owned(),
+            name: name.to_owned(),
+            kind: GenomeKind::Organism,
+            project: "hive".to_owned(),
+            generation: None,
+            parent: parent.map(str::to_owned),
+            gives_rise_to: Vec::new(),
+            genes: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_parent_named_by_a_genome_points_at_its_path() {
+        let mut genomes = vec![
+            genome("genesis/genesis.hmd", "genesis", None),
+            genome(
+                "leaps/protoagent.hmd",
+                "protoagent",
+                Some("genesis at the tag hive/genesis/g0"),
+            ),
+            genome(
+                "organisms/a/g0/genome.hmd",
+                "a",
+                Some("genesis/genesis.hmd"),
+            ),
+            genome("x.hmd", "x", Some("unknown")),
+        ];
+        resolve_parents(&mut genomes);
+        let parents: Vec<_> = genomes.iter().map(|g| g.parent.as_deref()).collect();
+        assert_eq!(
+            parents,
+            vec![
+                None,
+                Some("genesis/genesis.hmd"),
+                Some("genesis/genesis.hmd"),
+                Some("unknown"),
+            ]
+        );
+    }
 }

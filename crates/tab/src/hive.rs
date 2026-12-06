@@ -57,6 +57,35 @@ fn works_on_genomes(workspace: &Workspace, project: &OpenProject, vault: &Vault)
     genomes
 }
 
+/// The Sovereign's operations written in the discussions of the projects
+/// the hive works on: a hive's discussions may live where its organisms
+/// work, rather than in the hive's own vault.
+fn works_on_operations(
+    workspace: &Workspace,
+    project: &OpenProject,
+    vault: &Vault,
+) -> Vec<tab_hive::Operation> {
+    let Some(card) = tab_hive::read_hive_card(vault) else {
+        return Vec::new();
+    };
+    let sovereign = card.clone().sovereign_file();
+    let mut operations = Vec::new();
+    for name in card
+        .works_on
+        .iter()
+        .filter(|n| **n != project.name.as_str())
+    {
+        let Ok(other) = workspace.project(name) else {
+            continue;
+        };
+        let Ok(other_vault) = open(&other) else {
+            continue;
+        };
+        operations.extend(tab_hive::read_operations(other_vault.root(), &sovereign));
+    }
+    operations
+}
+
 /// The hive of `project`: its own genomes, then the product genomes of the
 /// projects it works on, whose paths read `<project>:<path>`.
 pub fn read(workspace: &Workspace, project: &OpenProject) -> Result<Hive> {
@@ -64,6 +93,11 @@ pub fn read(workspace: &Workspace, project: &OpenProject) -> Result<Hive> {
     let mut hive = tab_hive::read_hive(&vault, project.name.as_str());
     hive.genomes
         .extend(works_on_genomes(workspace, project, &vault));
+    if hive.is_hive {
+        hive.operations
+            .extend(works_on_operations(workspace, project, &vault));
+        hive.operations.sort_by(|a, b| a.time.cmp(&b.time));
+    }
     Ok(hive)
 }
 

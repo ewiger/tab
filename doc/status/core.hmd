@@ -72,7 +72,6 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | A changed `Re` target is not streamed | When a new entry changes which earlier entry a `Re` points to, only a re-read shows it | [[tab-0004#the-event]] |
 | "Recent" sessions compare local clock times | Entries carry local times with no zone; a discussion's time zone is an open question | [[tab-0004#open-questions]] |
 | `tab stop` ends the server with a signal, and the server has no graceful shutdown | Nothing it holds needs flushing: every write is atomic and finished before it answers | [[tab-0007#the-server]] |
-| A leap card is not a genome, even when it lists genes | Only a `genome:` mapping makes a genome, so the hive repository's protoagent design shows as a leap and its genes are not read | [[tab-0010#what-hive-reads]] |
 | Reading a hive hashes every file of every sealed generation | Correct and fast at today's sizes; a cache keyed on modification times can come later | [[tab-0010#security-considerations]] |
 | Two seeds written at the same moment under one name can both pass the duplicate check | The check and the write are not one step; one person assembles seeds from one server | [[tab-0010#the-api]] |
 | The Windows paths of `tab open` and `tab stop` are written and not tested | No Windows runner in CI yet | — |
@@ -80,6 +79,9 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
+- **Leap designs as genomes** — a leap card with a gene table reads as an
+  organism genome, and a parent that names a genome points at its path.
+  [[tab-0010#what-hive-reads]]
 - **The Hive endpoints** — `GET /api/projects/{p}/hive`, with the product
   genomes of each registered project under `works_on` named
   `<project>:<path>`, and `POST /api/projects/{p}/hive/seeds`, which writes
