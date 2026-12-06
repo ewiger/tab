@@ -117,6 +117,17 @@ records them.
   checksum before the first run. An organism that has seen what grades it
   carries that knowledge into its successor, and the comparison measures the
   leak.
+- The harness MUST enforce that separation, not ask for it. It runs each
+  organism session sandboxed, with reads limited to its own namespace and a
+  clone of its own made from one commit without the held-out material. A
+  session can otherwise read whatever its account can, and a git worktree
+  shares every branch of the repository it came from.
+- Scored runs MUST be independent. Each starts from its sealed genome alone,
+  and nothing one writes is loaded by another, or every arm learns the
+  held-out set as it goes.
+- During scored runs, every message an external participant gives an
+  organism MUST be fixed in advance and the same in both arms. A long-lived
+  participant who knows the held-out set could otherwise pass a hint.
 - Every arm of a comparison MUST start from the same pinned state of the
   project it works on. Work an earlier generation committed would otherwise
   reach later runs through the environment, not the genome.
