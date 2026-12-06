@@ -40,10 +40,10 @@ board:
         title: "CI: build, test, and lint the vault"
         file: "0003-ci.hmd"
     doing:
-      - id: "0008"
-        title: "Tab as the hive's bus: agents coordinate through Tab itself"
-        file: "0008-tab-as-the-hives-bus.hmd"
       - id: "0001"
         title: "Publish the repository and its first commit"
         file: "0001-publish-the-repository.hmd"
-    done: []
+    done:
+      - id: "0008"
+        title: "Tab as the hive's bus: agents coordinate through Tab itself"
+        file: "archive/0008-tab-as-the-hives-bus.hmd"
