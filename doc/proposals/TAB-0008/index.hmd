@@ -133,7 +133,7 @@ records them.
   what the organisms did themselves.
 - When two arms of an experiment are compared, such as a successor
   generation and an unchanged baseline, each arm MUST work with the same
-  participants, under the same instructions and the same budget. A
+  participants, under the same instructions and the same time bounds. A
   difference in results is otherwise not attributable to heredity.
 - What grades organisms, such as held-out tasks and their hidden checks,
   MUST be kept outside every tree an organism can read, and fixed by a
