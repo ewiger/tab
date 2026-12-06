@@ -25,7 +25,7 @@ describe("the hub view", () => {
     expect(within(tab).getByLabelText("3 waiting")).toBeTruthy();
     expect(within(screen.getByRole("link", { name: "Open atlas" })).getByLabelText("1 waiting")).toBeTruthy();
     expect(within(screen.getByRole("link", { name: "Open garden" })).queryByLabelText(/waiting/)).toBeNull();
-    expect(screen.getByText("nothing waiting, no session today")).toBeTruthy();
+    expect(within(screen.getByRole("link", { name: "Open garden" })).getByText("nothing waiting, no session today")).toBeTruthy();
 
     await waitFor(() => expect(screen.getByTestId("hub-waiting-total").textContent).toBe("· 5"));
     expect(screen.getByText("Relaycast needs a key")).toBeTruthy();

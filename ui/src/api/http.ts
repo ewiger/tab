@@ -10,11 +10,14 @@ import type {
   Event,
   FeedbackRequest,
   Health,
+  Hive,
   InboxItem,
   JoinPrompt,
   Line,
   NewDiscussionRequest,
+  NewSeedRequest,
   Project,
+  Seed,
   Settings,
   SettingsRequest,
   StreamDiagnostic,
@@ -279,5 +282,13 @@ export class HttpClient implements TabClient {
 
   saveCard(project: string, path: string, source: string): Promise<Card> {
     return this.request("PUT", `/projects/${enc(project)}/cards/${encodePath(path)}`, { text: source });
+  }
+
+  hive(project: string): Promise<Hive> {
+    return this.request("GET", `/projects/${enc(project)}/hive`);
+  }
+
+  createSeed(project: string, request: NewSeedRequest): Promise<Seed> {
+    return this.request("POST", `/projects/${enc(project)}/hive/seeds`, { json: request });
   }
 }

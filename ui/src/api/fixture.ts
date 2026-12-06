@@ -12,18 +12,22 @@ import type {
   Event,
   FeedbackRequest,
   Health,
+  Hive,
   InboxItem,
   JoinPrompt,
   Line,
   NewDiscussionRequest,
+  NewSeedRequest,
   Project,
   RecentSession,
+  Seed,
   Settings,
   SettingsRequest,
   WaitingList,
 } from "./types";
 import { waitingOnList, type FixtureDiscussion } from "../fixtures/build";
 import { fixtureDiscussions } from "../fixtures/discussions";
+import { emptyHive, fixtureHives } from "../fixtures/hive";
 import { FIXTURE_NAME, FIXTURE_NOW, FIXTURE_VERSION, fixtureProjects, type FixtureCard, type FixtureProject } from "../fixtures/projects";
 import { linksIn, resolveCardLink } from "../lib/paths";
 
@@ -129,6 +133,7 @@ export class FixtureClient implements TabClient {
   private name: string | null;
   private readonly now: string;
   private subscribers = new Set<Subscriber>();
+  private readonly hives: Record<string, Hive>;
 
   constructor(options: FixtureOptions = {}) {
     const unignored = options.unignored ?? [];
@@ -142,6 +147,7 @@ export class FixtureClient implements TabClient {
     this.discussionList = clone(fixtureDiscussions());
     this.name = options.name === undefined ? FIXTURE_NAME : options.name;
     this.now = options.now ?? FIXTURE_NOW;
+    this.hives = clone(fixtureHives());
   }
 
   private person(): string {
@@ -555,5 +561,35 @@ export class FixtureClient implements TabClient {
       card.title = heading === undefined ? nameOf(path) : heading.trim();
     }
     return this.card(project, path);
+  }
+
+  private hiveOf(project: string): Hive {
+    const name = this.open(project).name;
+    const hive = this.hives[name] ?? emptyHive();
+    this.hives[name] = hive;
+    return hive;
+  }
+
+  async hive(project: string): Promise<Hive> {
+    return clone(this.hiveOf(project));
+  }
+
+  /** As the server's seed write: a slug, genome cards of this hive, and no seed of that name yet. */
+  async createSeed(project: string, request: NewSeedRequest): Promise<Seed> {
+    const hive = this.hiveOf(project);
+    if (!hive.is_hive) throw new ApiError(409, `project ${project} is not a hive: it has no hive/index.hmd and no organisms/`);
+    const name = request.name.trim();
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 60) {
+      throw new ApiError(400, `${JSON.stringify(request.name)} is not a seed name: use lowercase letters, digits and single hyphens, at most 60 characters`);
+    }
+    if (request.genomes.length === 0) throw new ApiError(400, "`genomes` must name at least one genome card");
+    for (const path of request.genomes) {
+      if (!hive.genomes.some((g) => g.path === path)) throw new ApiError(400, `${JSON.stringify(path)} is not a genome card of this hive`);
+    }
+    const path = `seeds/${name}.hmd`;
+    if (hive.seeds.some((s) => s.path === path)) throw new ApiError(409, `the seed ${name} already exists at ${path}`);
+    const seed: Seed = { path, name, genomes: [...new Set(request.genomes)], note: request.note.trim() };
+    hive.seeds.push(seed);
+    return clone(seed);
   }
 }

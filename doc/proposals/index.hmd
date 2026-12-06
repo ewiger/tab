@@ -17,6 +17,7 @@ Reserve a number in this index before creating its folder. The ID is
 | [TAB-0005](TAB-0005/index.hmd) | drafted | Agents and AI: how AI takes part in a Tab project | [ui](../status/ui.hmd) |
 | [TAB-0007](TAB-0007/index.hmd) | drafted | The `tab` command line: the server, the projects, and the discussions | [core](../status/core.hmd) |
 | [TAB-0008](TAB-0008/index.hmd) | drafted | The hive: organisms that evolve in Tab projects | — |
+| [TAB-0010](TAB-0010/index.hmd) | drafted | Hive: the biology view of a project | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0006](TAB-0006/index.hmd) | deferred | Agent Relay: the later provider of the communication interface | — |
 
 The Progress column is written by hand. [The generated view](../status/proposals.hmd)
