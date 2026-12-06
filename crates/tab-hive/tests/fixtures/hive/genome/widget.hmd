@@ -1,0 +1,20 @@
+---
+genome:
+    name: widget
+    kind: product
+    parent: none
+---
+
+# The widget's genome
+
+| Gene | Contract | Active | Expressed | Record |
+|---|---|---|---|---|
+| [[widget#Export]] | Exports a widget as a file | yes | yes | W-1 |
+| [[widget#Import]] | Imports a widget from a file | yes | no | W-2 |
+| [[widget#Sync]] | Keeps two widgets alike | no, later | no | W-3 |
+
+## Export
+
+## Import
+
+## Sync

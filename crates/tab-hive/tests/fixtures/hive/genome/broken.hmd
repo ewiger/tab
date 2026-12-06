@@ -1,0 +1,5 @@
+---
+genome: [this, is, not, a, mapping
+---
+
+# A card whose frontmatter does not parse

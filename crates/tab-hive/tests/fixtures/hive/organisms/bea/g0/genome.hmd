@@ -1,0 +1,12 @@
+---
+parent: ada/g0
+genome:
+    name: bea
+    generation: 0
+---
+
+# Bea, generation 0, forked from Ada
+
+| Gene | Active |
+|---|---|
+| [[genesis#Expression]] | yes |

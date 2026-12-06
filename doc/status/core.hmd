@@ -6,6 +6,8 @@ import:
   - from /proposals/TAB-0004 import index as tab-0004
   - from /proposals/TAB-0005 import index as tab-0005
   - from /proposals/TAB-0007 import index as tab-0007
+  - from /proposals/TAB-0008 import index as tab-0008
+  - from /proposals/TAB-0010 import index as tab-0010
 ---
 
 # STATUS — the core
@@ -17,6 +19,12 @@ local application that serves the HTTP API on a loopback address.
 Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
+
+**Hive has a reader.** `tab-hive` reads a vault as biology: organism and
+product genomes with their genes, the organisms and their generations with
+the seal of each, runs, leaps, seeds and the Sovereign's operations. It reads
+Tab's own product genome and the hive repository. The two endpoints that
+serve it to the UI come next.
 
 **The server and the command line serve every part of a project but live
 updates.** The per-project API lists a project's discussions, serves their
@@ -43,6 +51,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **Persist the event index, and accepted rewrites.** Keep the last read across restarts, serve a rewritten entry's earlier text, and let a person accept a rewrite | The index lives in memory and starts empty with each server | [[tab-0004#the-event-index]], [[tab-0004#diagnostics]] |
 | backlog | **Read only what was appended.** Read a changed file from past its last entry, not whole | Whole re-reads are fast at today's sizes | [[tab-0004#the-event-index]] |
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
+| doing | **The Hive endpoints.** Serve the hive of a project, with the product genomes of the projects it works on, and write a seed | The reader is done; the UI waits on these | [[tab-0010#the-api]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 ## Broken
 
@@ -66,6 +75,14 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
+- **The hive reader** — `tab-hive`: genomes found by their `genome:`
+  frontmatter anywhere in the vault, their genes from the first table with a
+  `Gene` column, organisms and generations under `organisms/`, seals checked
+  against `SHA256SUMS` with a listed path outside the folder reported broken
+  and never read, runs, leaps, seeds, and the decision entries of the
+  Sovereign's feedback file read with their operation and subject; a card
+  that does not parse is skipped [[tab-0010#what-hive-reads]],
+  [[tab-0010#security-considerations]].
 - **The identities** — `MemberId`, `RuntimeSessionId` and
   `CollaborationSessionId` as distinct types in `tab-core`
   [[tab-0001#identity]].
@@ -155,6 +172,7 @@ cargo test
 
 ## Changelog
 
+- 2026-12-06: the hive reader is done; the Hive endpoints are open.
 - 2026-11-30: following live, the in-memory event index, the waiting lists,
   `tab discussion new` and `join`, and the hub's fields are done.
 - 2026-11-30: the UI in the binary, `tab open`, `tab stop` and setting the name
