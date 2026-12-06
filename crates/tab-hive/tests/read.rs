@@ -179,7 +179,7 @@ fn a_seed_is_written_once_from_genomes_of_the_hive() {
         ],
         note: "Ada expressed the widget's export.".into(),
     };
-    let written = write_seed(&mut vault, &seed).unwrap();
+    let written = write_seed(&mut vault, &seed, &[]).unwrap();
     assert_eq!(written.path, "seeds/ada-and-widget.hmd");
 
     let hive = read_hive(&vault, "hive");
@@ -191,7 +191,7 @@ fn a_seed_is_written_once_from_genomes_of_the_hive() {
     assert_eq!(read, &written);
 
     assert!(matches!(
-        write_seed(&mut vault, &seed),
+        write_seed(&mut vault, &seed, &[]),
         Err(SeedError::Exists(_))
     ));
     let foreign = NewSeed {
@@ -200,7 +200,7 @@ fn a_seed_is_written_once_from_genomes_of_the_hive() {
         note: String::new(),
     };
     assert!(matches!(
-        write_seed(&mut vault, &foreign),
+        write_seed(&mut vault, &foreign, &[]),
         Err(SeedError::NotAGenome(p)) if p == "leaps/jump.hmd"
     ));
     assert!(!dir.path().join("seeds/other.hmd").exists());

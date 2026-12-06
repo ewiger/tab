@@ -803,6 +803,7 @@ dependencies = [
  "serde_json",
  "tab-core",
  "tab-discussion",
+ "tab-hive",
  "tab-vault",
  "tempfile",
  "thiserror",

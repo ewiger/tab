@@ -8,13 +8,13 @@ use std::str::FromStr;
 use serde::Serialize;
 use tab_vault::{Vault, VaultError};
 
-use crate::{SEEDS_DIR, Seed, read_genomes, read_seeds};
+use crate::{SEEDS_DIR, Seed, is_hive, read_genomes, read_seeds};
 
 /// The longest seed name.
-const MAX_NAME: usize = 64;
+const MAX_NAME: usize = 60;
 
 /// A seed's name: a slug, lowercase ASCII letters and digits in words joined
-/// by single hyphens, at most 64 characters. It is also the card's file
+/// by single hyphens, at most 60 characters. It is also the card's file
 /// name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SeedName(String);
@@ -81,6 +81,8 @@ pub struct NewSeed {
 /// Why a seed was not written.
 #[derive(Debug)]
 pub enum SeedError {
+    /// The vault is not a hive.
+    NotAHive,
     /// The seed names no genome.
     NoGenomes,
     /// A path that is not a genome card of this vault.
@@ -98,6 +100,9 @@ pub enum SeedError {
 impl fmt::Display for SeedError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::NotAHive => {
+                f.write_str("the project is not a hive: it has no hive/index.hmd or organisms/")
+            }
             Self::NoGenomes => f.write_str("a seed needs at least one genome"),
             Self::NotAGenome(path) => write!(f, "{path:?} is not a genome card of this hive"),
             Self::Exists(name) => write!(f, "a seed named {name} already exists"),
@@ -151,9 +156,18 @@ fn card_text(name: &SeedName, genomes: &[String], note: &str) -> Result<String, 
 }
 
 /// Writes `seeds/<name>.hmd`, and nothing else but the `seeds/` folder when
-/// it is missing. Refuses a seed without genomes, a path that is not a
-/// genome card of this vault, and a name already taken.
-pub fn write_seed(vault: &mut Vault, seed: &NewSeed) -> Result<Seed, SeedError> {
+/// it is missing. Refuses a vault that is not a hive, a seed without
+/// genomes, a path that is neither a genome card of this vault nor one of
+/// `also_known` (such as the genomes of the projects the hive works on, as
+/// `<project>:<path>`), and a name already taken.
+pub fn write_seed(
+    vault: &mut Vault,
+    seed: &NewSeed,
+    also_known: &[String],
+) -> Result<Seed, SeedError> {
+    if !is_hive(vault) {
+        return Err(SeedError::NotAHive);
+    }
     let mut genomes: Vec<String> = Vec::new();
     for path in &seed.genomes {
         let path = path.trim().to_owned();
@@ -167,7 +181,7 @@ pub fn write_seed(vault: &mut Vault, seed: &NewSeed) -> Result<Seed, SeedError> 
     let known = read_genomes(vault, "");
     if let Some(foreign) = genomes
         .iter()
-        .find(|path| !known.iter().any(|g| &g.path == *path))
+        .find(|path| !known.iter().any(|g| &g.path == *path) && !also_known.contains(path))
     {
         return Err(SeedError::NotAGenome(foreign.clone()));
     }
@@ -209,6 +223,7 @@ mod tests {
         for bad in ["", "First", "a b", "-a", "a-", "a--b", "../a", "a.hmd", "é"] {
             assert!(bad.parse::<SeedName>().is_err(), "{bad}");
         }
-        assert!("a".repeat(65).parse::<SeedName>().is_err());
+        assert!("a".repeat(60).parse::<SeedName>().is_ok());
+        assert!("a".repeat(61).parse::<SeedName>().is_err());
     }
 }

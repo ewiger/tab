@@ -15,8 +15,8 @@ workspace = true
 serde = { version = "1.0.229", features = ["derive"] }
 serde_yaml_ng = "0.10.0"
 sha2 = "0.11.3"
-tab-discussion = { version = "0.0.0", path = "../tab-discussion" }
-tab-vault = { version = "0.0.0", path = "../tab-vault" }
+tab-discussion = { path = "../tab-discussion" }
+tab-vault = { path = "../tab-vault" }
 
 [dev-dependencies]
 serde_json = "1.0.154"

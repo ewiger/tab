@@ -29,7 +29,7 @@ use crate::projects::{Project, ProjectName, RegistryError};
 use crate::settings::{PersonName, SettingsView};
 use crate::ui::Ui;
 use crate::workspace::{OpenProject, Workspace};
-use crate::{cards, create, discussions, feedback, join, stream};
+use crate::{cards, create, discussions, feedback, hive, join, stream};
 
 /// The address the server binds when neither `--addr` nor `TAB_ADDR` names
 /// one. Loopback only: the local application is not reachable from other
@@ -476,6 +476,23 @@ async fn card_save(
     .await
 }
 
+/// The project read as biology.
+async fn hive_read(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        hive::read(&state.workspace, &state.workspace.project(&p)?)
+    })
+    .await
+}
+
+/// Assembles a seed, the one card Hive writes.
+async fn hive_seed(State(state): State<AppState>, Path(p): Path<String>, body: Bytes) -> Response {
+    blocking(StatusCode::CREATED, move || {
+        let request: hive::SeedRequest = parse_body(&body)?;
+        hive::add_seed(&state.workspace, &state.workspace.project(&p)?, request)
+    })
+    .await
+}
+
 /// Every path no route takes: a JSON 404 under `/api`, the UI elsewhere.
 async fn fallback(State(state): State<AppState>, method: Method, uri: Uri) -> Response {
     let path = uri.path();
@@ -560,6 +577,11 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
         .route(
             "/api/projects/{p}/cards/{*path}",
             get(card_detail).put(card_save),
+        )
+        .route("/api/projects/{p}/hive", get(hive_read))
+        .route(
+            "/api/projects/{p}/hive/seeds",
+            axum::routing::post(hive_seed),
         )
         .fallback(fallback)
         .method_not_allowed_fallback(method_not_allowed)

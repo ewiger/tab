@@ -173,11 +173,17 @@ pub fn read_hive_card(vault: &Vault) -> Option<HiveCard> {
     })
 }
 
+/// Whether the vault is a hive: it holds `hive/index.hmd` or `organisms/`.
+pub fn is_hive(vault: &Vault) -> bool {
+    let root = vault.namespace_root();
+    root.join(HIVE_CARD).is_file() || root.join(ORGANISMS_DIR).is_dir()
+}
+
 /// Reads the vault as biology. Genomes are tagged with `project`.
 pub fn read_hive(vault: &Vault, project: &str) -> Hive {
     let hive_card = read_hive_card(vault);
     let organisms_dir = vault.namespace_root().join(ORGANISMS_DIR);
-    let is_hive = hive_card.is_some() || organisms_dir.is_dir();
+    let is_hive = is_hive(vault);
 
     let mut hive = Hive {
         is_hive,
