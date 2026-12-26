@@ -1,0 +1,9 @@
+Before mending: the code of f69d5d6, 2026-12-26 20:59
+server: an agent writes while a save arrives: 200, disk holds "mine\n" -> AGENT'S TEXT LOST
+stress, 15 s: saves taken 57919, refused 1986; as the agent saw it {"writes":6052,"saves":5996,"lost":1775}
+cm: typed while a save was under way: DURING LOST; person told of the agent's change: false
+cm: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+monaco: typed while a save was under way: DURING LOST; person told of the agent's change: false
+monaco: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+workbench: typed while a save was under way: DURING kept; person told of the agent's change: false
+workbench: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk

@@ -1,0 +1,15 @@
+2026-12-26T20:40:53.911Z  Chrome for Testing, headless, load average 6.1 7.9 9.5
+loads that failed: 0
+shell: first text 85 ms cold, 74 ms again; 3 files, 0.22 MB, 0.07 MB gzipped; heap 3.0 MB; page process 165 MB
+    includes: React, Tab's small shell, a plain text field; no editor, no language client
+cm: first text 126 ms cold, 82 ms again; 3 files, 1.01 MB, 0.34 MB gzipped; heap 6.4 MB; page process 191 MB
+    includes: the shell + CodeMirror, its language client, its diff
+monaco: first text 269 ms cold, 177 ms again; 6.5 files, 4.95 MB, 1.28 MB gzipped; heap 14.9 MB; page process 256 MB
+    includes: the shell + Monaco with 5 languages, its language client and the mends, its diff
+third: first text 453 ms cold, 243 ms again; 13.5 files, 10.26 MB, 2.64 MB gzipped; heap 28.3 MB; page process 330 MB
+    includes: the shell + Monaco from VS Code's library, VS Code's extension host and language client, 3 grammars, themes
+parts: first text 593 ms cold, 369 ms again; 17 files, 14.66 MB, 3.66 MB gzipped; heap 40.9 MB; page process 408 MB
+    includes: a React layout of ours + VS Code's tree, search, source control, editor with tabs, problems and terminal panel; no title, status or icon bars
+workbench: first text 599 ms cold, 386 ms again; 20 files, 14.62 MB, 3.64 MB gzipped; heap 41.2 MB; page process 397 MB
+    includes: no React, no shell of ours; all of VS Code's screen: tree, tabs, search, source control, terminal panel, problems, settings
+Not in any figure: the language servers, which are the same for all, and Chrome's other processes. Workers run in the page's process, and are not in the heap.
