@@ -1,38 +1,20 @@
 [package]
 name = "tab"
 description = "The Tab local application: the command line, the HTTP API, and the server for the web UI"
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-repository.workspace = true
-publish = false
-
-# Two packages: `tab` here at the root, and TabHub, which keeps its database
-# and its Supabase dependencies out of Tab. Plain `cargo test` and
-# `cargo clippy` cover both.
-[workspace]
-resolver = "3"
-members = ["crates/tabhub"]
-default-members = [".", "crates/tabhub"]
-
-[workspace.package]
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.98"
-license = "BUSL-1.1"
+license = "GPL-3.0-only"
 repository = "https://github.com/ewiger/tab"
+publish = false
 
-[workspace.lints.rust]
+[lints.rust]
 unsafe_code = "forbid"
 
-[workspace.lints.clippy]
+[lints.clippy]
 all = { level = "deny", priority = -1 }
 unwrap_used = "deny"
 expect_used = "deny"
-
-[lints]
-workspace = true
 
 [dependencies]
 axum = "0.8.9"

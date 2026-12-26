@@ -357,7 +357,6 @@ cargo test
   open question on Boards this record answers.
 - [TAB-0010](../TAB-0010/index.hmd): Hive, the section beside it, read from
   cards in the same way.
-- [TAB-0009](../TAB-0009/index.hmd): TabHub, which serves the same shell.
 
 ## Changelog
 

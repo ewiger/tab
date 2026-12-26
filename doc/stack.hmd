@@ -13,21 +13,14 @@ keep it current when the stack changes. The reasons for the stack are in
 | The local application and its HTTP API | Rust | `src/` |
 | The web UI | TypeScript, React | `ui/` |
 | The knowledge base | HyperMarkDown | `doc/` |
-| TabHub's server and store | Rust | `crates/tabhub/` |
-| TabHub's database schema | SQL, for Supabase's PostgreSQL | `supabase/` |
 
 ## Rust
 
-- Rust, edition 2024. `rust-version` in the workspace `Cargo.toml` is the
+- Rust, edition 2024. `rust-version` in `Cargo.toml` is the
   floor, and `rust-toolchain.toml` pins the compiler everyone builds with.
-- Two crates in one Cargo workspace: `tab`, whose package is the repository
-  root, and `tabhub`, under `crates/tabhub/`. Shared package fields and lints
-  live in the root manifest, and each crate opts in with
-  `[lints] workspace = true`.
-- A new part is a module, not a crate. A third crate needs a reason a module
-  cannot meet, as TabHub's is: it keeps `sqlx` and Supabase out of Tab's
-  dependencies.
-- No `unsafe`: the workspace forbids it.
+- One crate, `tab`, whose package is the repository root. A new part is a module,
+  and a second crate needs a reason a module cannot meet.
+- No `unsafe`: the manifest forbids it.
 - Fallible work returns `Result`. No `unwrap()` or `expect()` outside tests;
   clippy denies both. A clippy warning is a defect.
 - Make illegal states unrepresentable: newtypes over bare `String`, `enum`
@@ -40,7 +33,8 @@ keep it current when the stack changes. The reasons for the stack are in
   does.
 - The binary is thin. Logic only `main` can reach is logic that cannot be
   tested.
-- Add a dependency with `cargo add`. `Cargo.lock` is committed.
+- Add a dependency with `cargo add`. `Cargo.lock` is committed. Its license has to
+  be compatible with the GPL, version 3, which Tab is under.
 - The command line is parsed with `clap`, using its derive API.
 - The HTTP layer is `axum` on `tokio`, with `serde_json` for bodies.
 
@@ -55,18 +49,13 @@ keep it current when the stack changes. The reasons for the stack are in
   installs with `npm ci`.
 - The UI reaches the system only through the HTTP API. It never reads the
   vault or a database directly, so the same UI serves the local and the
-  packaged application, and TabHub when it hosts Tab. The one exception is
-  signing in to TabHub, which goes to Supabase Auth through
-  `@supabase/supabase-js`; no other Supabase service is called from the UI.
+  packaged application, and TabHub when it hosts Tab.
 
-## TabHub
+## Hosting
 
-- `tab` does not depend on `tabhub`, on `sqlx`, or on a Supabase client.
-- TabHub reaches PostgreSQL through `sqlx`, from the server only.
-- The schema changes only through migrations in `supabase/migrations/`, and
-  every table in `public` has row-level security enabled.
-- Secrets come from the environment and are never committed.
-- `supabase start` runs the whole backend locally; it needs Docker.
+Tab knows nothing of accounts, of a hosted database or of a hosting service.
+Those are TabHub's, a separate project that may use Tab; Tab never depends on
+it.
 
 ## HyperMarkDown and HQL
 

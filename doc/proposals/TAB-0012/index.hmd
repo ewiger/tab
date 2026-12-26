@@ -435,7 +435,6 @@ follow = true               # let the screen change while Tab speaks
 - [TAB-0002](../TAB-0002/index.hmd): the shell this extends.
 - [TAB-0005](../TAB-0005/index.hmd): agents, their roles and their authority.
 - [TAB-0006](../TAB-0006/index.hmd): Agent Relay.
-- [TAB-0009](../TAB-0009/index.hmd): TabHub.
 - [TAB-0011](../TAB-0011/index.hmd): Boards, and its separation from execution.
 - [The Agent Client Protocol](https://agentclientprotocol.com/).
 - [Claude Code's dictation](https://code.claude.com/docs/en/voice-dictation).

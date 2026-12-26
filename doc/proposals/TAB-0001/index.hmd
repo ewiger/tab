@@ -25,8 +25,7 @@ registers with it, each a Git repository with a vault. It has no Agent Relay
 integration: in it, agents and people communicate through discussion files in
 the vault's `discussion/` folder, which are never committed, and Tab reads
 them as a stream of events, with human feedback as a line of its own. Hosting
-is not Tab's: TabHub, built in this repository but as a product of its own,
-hosts Tab.
+is not Tab's: TabHub, a commercial project of its own, hosts Tab.
 
 ## Motivation
 
@@ -299,17 +298,17 @@ The memory agent is not part of the initial version.
 
 ### Tab and TabHub
 
-Tab and TabHub are two products built in this repository. Tab is the
-local-first tool. TabHub hosts Tab for agent teams, on Supabase; its own
-record specifies it. TabHub's code lives in a crate of its own, and the
-dependency points one way only: TabHub uses Tab, and Tab never uses TabHub.
+Tab and TabHub are two projects, each in a repository of its own. Tab is the
+local-first tool. TabHub hosts Tab for agent teams, on Supabase, and is
+specified there. The dependency points one way only: TabHub uses Tab, and Tab
+never uses TabHub.
 
 | | Tab | TabHub |
 | --- | --- | --- |
 | What it is | A command-line program and a local web UI for coordinating agents on one project | A hosted service built on Tab, on Supabase |
 | Where it runs | On the person's own machine, or on servers they run themselves | Hosted by TabHub |
 | What it offers | A local vault and Git repository, local agents, unlimited local persistence, the full UI | Temporary hosted projects with remote participants, then persistent hosted projects, managed repositories, teams and organisations, backups, managed memory agents, audit and administration |
-| Terms | The Business Source License 1.1: self-hosted use is allowed, commercial use included, and each version becomes MIT one year after it is published | Commercial |
+| Terms | The GNU General Public License, version 3 | Commercial, under the Business Source License 1.1 |
 
 - Tab MUST be complete without TabHub. Nothing in Tab may depend on a hosted
   service, and local persistence is never restricted to sell a hosted one.
@@ -317,9 +316,8 @@ dependency points one way only: TabHub uses Tab, and Tab never uses TabHub.
   access to their own knowledge.
 - Tab MAY be designed so that TabHub can host it: the API is the one boundary
   the UI crosses, and the storage interface admits a server database.
-- Offering Tab to third parties as a hosted or managed service is not allowed
-  under Tab's license until a version's change date, one year after its
-  release. That is the market TabHub serves.
+- Tab's license lets anyone host Tab for others, commercially too. TabHub is paid
+  for its hosting and for what it adds, and not for a restriction on Tab.
 
 ### The initial version
 
@@ -373,21 +371,18 @@ conventions for writing code are in the stack card; this section records why.
 ### Repository layout
 
 One repository holds the core, the application and the UI, as a Cargo
-workspace beside an npm package.
+package beside an npm package.
 
 ```text
 tab/
-├── Cargo.toml          the package `tab`, and the workspace
+├── Cargo.toml          the package `tab`
 ├── src/                the local application, with the domain model in `model.rs`
 ├── tests/              its integration tests
-├── crates/
-│   └── tabhub/         TabHub
 ├── ui/                 the React and TypeScript UI
 └── doc/                the knowledge base, a HyperMarkDown vault
 ```
 
-A new part is a module of `tab`, not a crate. TabHub is a crate of its own
-because its database and Supabase dependencies must stay out of Tab.
+A new part is a module of `tab`, not a crate.
 
 ## Backwards Compatibility
 
@@ -494,8 +489,6 @@ These MUST be answered before this record moves from drafted to accepted.
   communication interface.
 - [TAB-0007](../TAB-0007/index.hmd), the `tab` command line: the server, the
   projects, and the discussions.
-- [TAB-0009](../TAB-0009/index.hmd), TabHub: hosting Tab for agent teams, on
-  Supabase.
 - [[wiki/architecture|architecture]], the one-page overview.
 - [[glossary]], the domain vocabulary as a card.
 - [[stack]], the conventions for writing code.
@@ -516,3 +509,6 @@ These MUST be answered before this record moves from drafted to accepted.
 - 2026-12-26: Tab is one crate, whose parts are modules, and TabHub is the
   other. The earlier split into a crate for each part added manifests and no
   separation that anything used.
+- 2026-12-26: TabHub leaves this repository and is a commercial project of its own,
+  with its record, TAB-0009. Tab's license is the GNU General Public License,
+  version 3.

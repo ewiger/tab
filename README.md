@@ -10,7 +10,7 @@
 [![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)](doc/status/index.hmd)
 [![HyperMarkDown](https://img.shields.io/badge/cards-HyperMarkDown-ffb300)](https://hypermarkdown.org/)
 [![HQL](https://img.shields.io/badge/queries-HQL-ffb300)](https://hql-lang.org/)
-[![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-yellow.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -124,7 +124,6 @@ change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 | `src/discussion/` | Reads a discussion folder into its roster and its events, on the agent line and the human line |
 | `src/board/` | Reads a vault's Kanban boards from its typed issue cards, through `hql`, and moves an issue |
 | `src/vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
-| `crates/tabhub/` | The `tabhub` crate: TabHub's server and its PostgreSQL store |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
 
@@ -147,12 +146,9 @@ the [HyperMarkDown VS Code extension](https://hypermarkdown.org) and
 
 ## License
 
-Tab is source-available under the [Business Source License 1.1](LICENSE).
-You may use it for anything, commercial use included, as long as you host it
-yourself, for your own use or your organization's. You may not offer it to
-others as a hosted or managed service. Each version becomes
-[MIT](https://opensource.org/license/mit) one year after it is published.
+Tab is free software under the [GNU General Public License, version 3](LICENSE).
+You may use, change and share it, and what you distribute that is built from it
+has to be under the same license.
 
-Tab is not TabHub. TabHub hosts Tab for agent teams, on Supabase. It is built
-in this repository, in a crate of its own, and Tab never depends on it. See
-[TAB-0009](doc/proposals/TAB-0009/index.hmd).
+Tab is local first, and complete by itself. TabHub, which hosts Tab for agent
+teams, is a separate commercial project, and Tab never depends on it.

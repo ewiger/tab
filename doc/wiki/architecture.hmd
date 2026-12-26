@@ -48,10 +48,9 @@ Tab on one page, as the initial version builds it. The records under
 | [TAB-0006](../proposals/TAB-0006/index.hmd) | Agent Relay, deferred: where it will attach |
 | [TAB-0007](../proposals/TAB-0007/index.hmd) | The `tab` command line: the server, the projects, the discussion commands |
 
-## The crates
+## The crate
 
-There are two: `tab`, the local application, and `tabhub`, its hosted form.
-`tab` never depends on `tabhub`. The parts of `tab` are modules under `src/`:
+There is one, `tab`, the local application. Its parts are modules under `src/`:
 
 | Module | Holds | Uses |
 | --- | --- | --- |

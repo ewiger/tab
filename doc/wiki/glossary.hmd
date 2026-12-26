@@ -70,7 +70,7 @@ records the boundaries they sit in.
   what is waiting on the person in each.
 - **Project view** — one project's screens: Inbox, Sessions, Knowledge and
   Activity.
-- **TabHub** — the hosted form of Tab, for agent teams, on Supabase. Built in
-  this repository, in a crate of its own.
+- **TabHub** — the hosted form of Tab, for agent teams, on Supabase. A
+  commercial project of its own.
 - **Tab (team)** — in TabHub, a project's team: the people and the agents who
   work on it.

@@ -1,7 +1,6 @@
 ---
 type: TabKanbanCard
-column: todo
-priority: 1
+column: done
 opened: 2026-12-26
 ---
 # 0020 — TabHub becomes a project of its own
@@ -24,16 +23,18 @@ the owner has decided, and they do not hold the split up.
 **Then, split:**
 
 - **To TabHub:** its server and its store, `supabase/`, its tracker, its proposal,
-  its genome card, and [[/issues/0007-start-tabhub|the issue that starts it]].
+  its genome card, and the issue that starts it, 0007.
 - **In Tab:** the README, the stack, the glossary, the CI and the proposals no
   longer say that TabHub is built here. The boundary stays: Tab knows nothing of
   accounts, of Supabase or of a hosted database.
 
-## To decide
+## Decided
 
-- Where the repository is, who can see it, and under which licence.
-- Whether TabHub's history moves with it, or it starts from a copy.
-- How TabHub gets the shell it shares with Tab, and the server's types.
+- TabHub has a repository of its own, under the Business Source License, and its
+  history moved with it.
+- Tab is under the GNU General Public License, version 3.
+- How TabHub gets the shell it shares with Tab is an open question of TabHub's
+  record.
 
 ## Done when
 
@@ -48,4 +49,3 @@ the owner has decided, and they do not hold the split up.
 ## Related
 
 - [[/proposals/TAB-0001/index|TAB-0001]]
-- [[/proposals/TAB-0009/index|TAB-0009]]
