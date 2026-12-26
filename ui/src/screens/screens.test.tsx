@@ -109,6 +109,21 @@ describe("a session's conversation", () => {
     expect(within(list).getByText("A few proposals").closest("article")?.getAttribute("data-line")).toBe("human");
   });
 
+  it("sends a message with no subject under its first line", async () => {
+    const user = userEvent.setup();
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    await conversation();
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send instanceof HTMLButtonElement && send.disabled).toBe(true);
+    expect(send.title).toBe("Write a message first");
+    await user.type(screen.getByRole("textbox", { name: "Feedback text" }), "Only English.");
+    await user.click(send);
+    await waitFor(async () => {
+      const written = (await client.events("tab", SESSION, "human")).at(-1);
+      expect(written?.subject).toBe("Only English.");
+    });
+  });
+
   it("filters to the entries addressed to the person", async () => {
     const user = userEvent.setup();
     openAt(`#/p/tab/sessions/${SESSION}`);
