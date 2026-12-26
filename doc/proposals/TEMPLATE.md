@@ -90,7 +90,7 @@ How the change rolls out, as an ordered list.
 ## Reference Implementation
 The real files and modules to change, and the tests to add:
 
-- `crates/<crate>/src/<module>.rs` for <what>
+- `src/<module>.rs` for <what>
 - `ui/src/<component>.tsx` for <what>
 
 ## Test Plan

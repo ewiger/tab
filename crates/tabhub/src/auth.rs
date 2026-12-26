@@ -9,10 +9,10 @@
 
 use std::time::{Duration, Instant};
 
+use crate::store::PersonId;
 use jsonwebtoken::jwk::JwkSet;
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
 use serde::Deserialize;
-use tabhub_store::PersonId;
 use tokio::sync::RwLock;
 
 /// The audience Supabase gives the tokens of signed-in people.

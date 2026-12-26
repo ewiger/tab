@@ -14,20 +14,21 @@ import:
 
 # STATUS — the core
 
-`crates/` — the Rust half of Tab: `tab-core`, the domain model with no
-dependency on a runtime, a transport, or a storage backend, and `tab`, the
-local application that serves the HTTP API on a loopback address.
+`src/` — the Rust half of Tab, the crate `tab`: the domain model, with no
+dependency on a runtime, a transport, or a storage backend, the readers of a
+project's files, and the local application that serves the HTTP API on a
+loopback address.
 
 Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
 
 **Boards is served.** An issue is a card typed as a `TabKanbanCard`, a type
-written in HQL. `tab-board` runs `hql` to read a vault's issues and what is
+written in HQL. `src/board/` runs `hql` to read a vault's issues and what is
 wrong with a broken one; the server answers them as boards for a project, and
 moves an issue by changing its card's frontmatter.
 
-**Hive is served.** `tab-hive` reads a vault as biology: organism and
+**Hive is served.** `src/hive/` reads a vault as biology: organism and
 product genomes with their genes, the organisms and their generations with
 the seal of each, runs, leaps, seeds and the Sovereign's operations. The
 server answers it for a project, with the product genomes of the projects a
@@ -47,12 +48,12 @@ coordinate through. Before that work: `tab` is a `clap` program: `tab serve` run
 `tab project add`, `list` and `remove` keep the registry in `projects.toml`.
 The server answers `/api/health` and `/api/projects`, re-reading the registry
 on every request, and refuses a foreign `Host` and any other `Origin`.
-`tab-core` holds the identities that keep a member apart from its runtime
+`src/model.rs` holds the identities that keep a member apart from its runtime
 session and its collaboration session.
 
 The initial version, Tab over one vault, comes next, in two strands.
 The discussion reader turns the local discussion folders into events, with
-human feedback as a line of its own, and the vault crate opens a vault, lists
+human feedback as a line of its own, and the vault module opens a vault, lists
 its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Open
@@ -83,7 +84,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | The server has no authentication | It binds loopback and serves one person. Any local caller can post as any agent, though never on a person's line | [[tab-0001#security-considerations]], [[tab-0007#agents]] |
 | Each `tab wait` polls the files itself, every 500 ms; an entry written between two waits is caught only with `--pending` | A wait holds no state between calls. A runner with many agents pays a few `stat` calls per agent per tick | [[tab-0004#the-inbox-of-an-agent]] |
 | Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
-| `tab-vault` hides `discussion/`, `notes/` and `memory/` from the card list, but refuses writes only into `discussion/` | Discussions are the one folder the specification protects; notes and memory are a person's own | [[tab-0003#the-discussion-folder]] |
+| `src/vault/` hides `discussion/`, `notes/` and `memory/` from the card list, but refuses writes only into `discussion/` | Discussions are the one folder the specification protects; notes and memory are a person's own | [[tab-0003#the-discussion-folder]] |
 | Saving a card reloads the whole vault, and never creates a missing folder | Simple and correct at today's sizes. A large vault may later want an incremental reload | — |
 | A changed `Re` target is not streamed | When a new entry changes which earlier entry a `Re` points to, only a re-read shows it | [[tab-0004#the-event]] |
 | "Recent" sessions compare local clock times | Entries carry local times with no zone; a discussion's time zone is an open question | [[tab-0004#open-questions]] |
@@ -115,7 +116,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   `seeds/<name>.hmd` and refuses a name that is not a slug, an empty list or
   a path that is not a genome of the hive with 400, and a seed that exists
   or a project that is not a hive with 409 [[tab-0010#the-api]].
-- **The hive reader** — `tab-hive`: genomes found by their `genome:`
+- **The hive reader** — `src/hive/`: genomes found by their `genome:`
   frontmatter anywhere in the vault, their genes from the first table with a
   `Gene` column, organisms and generations under `organisms/`, seals checked
   against `SHA256SUMS` with a listed path outside the folder reported broken
@@ -124,7 +125,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   that does not parse is skipped [[tab-0010#what-hive-reads]],
   [[tab-0010#security-considerations]].
 - **The identities** — `MemberId`, `RuntimeSessionId` and
-  `CollaborationSessionId` as distinct types in `tab-core`
+  `CollaborationSessionId` as distinct types in `src/model.rs`
   [[tab-0001#identity]].
 - **The health check** — `GET /api/health` answers the name and the version
   [[tab-0001#the-stack]].
@@ -136,7 +137,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   `doc/`, unique names, `projects.toml` written atomically in `~/.tab/`,
   `TAB_CONFIG_DIR` to use another directory, and `GET /api/projects` [[tab-0007#projects]],
   [[tab-0007#the-server]].
-- **The discussion reader** — `tab-discussion`: a discussion folder in the
+- **The discussion reader** — `src/discussion/`: a discussion folder in the
   current or the older layout read into its roster, its entries as events on
   the agent and human lines with stable identifiers, `Re` resolved when exactly
   one entry matches, the stream merged by time with each file's own order
@@ -144,7 +145,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   more, the 8 MiB bound, and a pure comparison of two reads that reports new,
   rewritten and removed entries [[tab-0004#the-event]], [[tab-0004#lines]],
   [[tab-0004#order]], [[tab-0004#diagnostics]].
-- **The vault crate** — `tab-vault`: the vault found at the root or in
+- **The vault module** — `src/vault/`: the vault found at the root or in
   `doc/`, opened and resolved through `hypermarkdown` 0.4.0, cards listed with
   their titles, references and backlinks, and `save_card` refusing every path
   outside the vault, into `discussion/`, a hidden folder or a nested vault, or
@@ -197,7 +198,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   end through them [[tab-0003#what-tab-does-with-a-discussion]],
   [[tab-0004#the-inbox-of-an-agent]], [[tab-0007#agents]].
 - **The card endpoints** — a project's cards listed, one served with its
-  references and backlinks, and saved through `tab-vault`'s contained write,
+  references and backlinks, and saved through `src/vault/`'s contained write,
   each refusal answered with its reason [[tab-0001#the-initial-version]].
 - **`tab discussion list` and `tab events`** — by line, text or JSON Lines,
   the project taken from the current directory [[tab-0007#the-commands]].
@@ -209,19 +210,22 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 ## Gates
 
 ```sh
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --all-targets
 cargo test
 ```
 
 ## Open questions
 
-- Which crate reaches SQLite and PostgreSQL behind one interface?
+- Which library reaches SQLite and PostgreSQL behind one interface?
 - Is Tauri part of the initial version?
-- Does `ProjectName` move into `tab-core`, beside the other identities?
+- Does `ProjectName` move into `src/model.rs`, beside the other identities?
 
 ## Changelog
 
+- 2026-12-26: Tab is one crate, `tab`, at the repository root. The crates
+  `tab-core`, `tab-vault`, `tab-discussion`, `tab-board` and `tab-hive` are its
+  modules, with no change in behaviour.
 - 2026-12-26: card revisions, and the agents, language servers and voice, are
   open rows, from TAB-0012 (issue 0013).
 - 2026-12-26: issues are typed cards read through `hql`, and `kanban.yaml` is

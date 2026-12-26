@@ -9,7 +9,7 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use tabhub::auth::Verifier;
 use tabhub::server::{AppState, DEFAULT_ADDR, router};
-use tabhub_store::Store;
+use tabhub::store::Store;
 
 /// TabHub: Tab hosted for agent teams, on Supabase.
 #[derive(Debug, Parser)]

@@ -50,11 +50,14 @@ Tab on one page, as the initial version builds it. The records under
 
 ## The crates
 
-| Crate | Holds | Depends on |
-| --- | --- | --- |
-| `tab-core` | The domain model and the two interfaces | nothing outside the standard library |
-| `tab-discussion` | The discussion reader: roster, entries, events, diagnostics | `tab-core` |
-| `tab` | The binary: the command line, the server and its API, the project registry, the event index | everything above, `clap`, `axum`, `tokio` |
+There are two: `tab`, the local application, and `tabhub`, its hosted form.
+`tab` never depends on `tabhub`. The parts of `tab` are modules under `src/`:
 
-`tab-discussion` is specified and not yet written. A vault crate, which
-resolves cards through `hypermarkdown`, joins it.
+| Module | Holds | Uses |
+| --- | --- | --- |
+| `model` | The domain model | nothing outside the standard library |
+| `vault` | The vault: finding it, listing and resolving its cards, contained writes | `hypermarkdown` |
+| `discussion` | The discussion reader: roster, entries, events, diagnostics | `model` |
+| `board` | The boards: reading typed issue cards, and moving an issue | `vault`, the `hql` program |
+| `hive` | The hive reader: genomes, organisms, runs, leaps and seeds | `vault`, `discussion` |
+| `server`, `cli` and the rest | The server and its API, the command line, the project registry, the event index | everything above, `clap`, `axum`, `tokio` |

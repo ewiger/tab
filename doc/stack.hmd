@@ -9,27 +9,35 @@ keep it current when the stack changes. The reasons for the stack are in
 
 | Part | Language | Where |
 | --- | --- | --- |
-| The domain model | Rust | `crates/tab-core/` |
-| The local application and its HTTP API | Rust | `crates/tab/` |
+| The domain model | Rust | `src/model.rs` |
+| The local application and its HTTP API | Rust | `src/` |
 | The web UI | TypeScript, React | `ui/` |
 | The knowledge base | HyperMarkDown | `doc/` |
-| TabHub's server and store | Rust | `crates/tabhub/`, `crates/tabhub-store/` |
+| TabHub's server and store | Rust | `crates/tabhub/` |
 | TabHub's database schema | SQL, for Supabase's PostgreSQL | `supabase/` |
 
 ## Rust
 
 - Rust, edition 2024. `rust-version` in the workspace `Cargo.toml` is the
   floor, and `rust-toolchain.toml` pins the compiler everyone builds with.
-- One Cargo workspace at the root, one crate per directory under `crates/`.
-  Shared package fields and lints live in the workspace manifest, and each
-  crate opts in with `[lints] workspace = true`.
+- Two crates in one Cargo workspace: `tab`, whose package is the repository
+  root, and `tabhub`, under `crates/tabhub/`. Shared package fields and lints
+  live in the root manifest, and each crate opts in with
+  `[lints] workspace = true`.
+- A new part is a module, not a crate. A third crate needs a reason a module
+  cannot meet, as TabHub's is: it keeps `sqlx` and Supabase out of Tab's
+  dependencies.
 - No `unsafe`: the workspace forbids it.
 - Fallible work returns `Result`. No `unwrap()` or `expect()` outside tests;
   clippy denies both. A clippy warning is a defect.
 - Make illegal states unrepresentable: newtypes over bare `String`, `enum`
   for closed sets, exhaustive `match`.
-- `tab-core` depends on no runtime, transport, database, or HTTP crate. Those
-  enter through traits that other crates implement.
+- The domain model, `src/model.rs`, uses no runtime, transport, database, or
+  HTTP crate, and no other module of `tab`. Those enter through traits that
+  other modules implement.
+- `vault`, `discussion`, `board` and `hive` read a project's files and know
+  nothing of `server` or `cli`. The compiler does not check this, so a review
+  does.
 - The binary is thin. Logic only `main` can reach is logic that cannot be
   tested.
 - Add a dependency with `cargo add`. `Cargo.lock` is committed.
@@ -53,8 +61,7 @@ keep it current when the stack changes. The reasons for the stack are in
 
 ## TabHub
 
-- No Tab crate depends on a `tabhub` crate, on `sqlx`, or on a Supabase
-  client.
+- `tab` does not depend on `tabhub`, on `sqlx`, or on a Supabase client.
 - TabHub reaches PostgreSQL through `sqlx`, from the server only.
 - The schema changes only through migrations in `supabase/migrations/`, and
   every table in `public` has row-level security enabled.
@@ -77,7 +84,7 @@ keep it current when the stack changes. The reasons for the stack are in
 ## Gates
 
 ```sh
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --all-targets
 cargo test
 (cd ui && npm ci && npm run build)
