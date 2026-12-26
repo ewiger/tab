@@ -1,0 +1,26 @@
+:root { color-scheme: light dark; --line: light-dark(#d8d8d4, #3a3a3a); --soft: light-dark(#f5f5f2, #242424); --ask: light-dark(#fff4d6, #3d3212); --add: light-dark(#e2f5e5, #17331c); --del: light-dark(#fbe5e5, #3b1c1c); --stop: #b3261e; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 270px 1fr; font: 14px/1.5 system-ui; }
+header { grid-column: 1 / 3; display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+header button { margin-left: auto; }
+aside { border-right: 1px solid var(--line); padding: 12px; overflow: auto; }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#bar { display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+#what { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#log { flex: 1; overflow: auto; padding: 14px; }
+#log > * { max-width: 860px; margin: 0 auto 10px; }
+ul { list-style: none; padding: 0; } li button { width: 100%; text-align: left; margin-bottom: 4px; }
+button, select, textarea, input { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: inherit; }
+button:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #3574d6; }
+[aria-current=true] { border-color: #3574d6; }
+.stop { background: var(--stop); color: white; border-color: var(--stop); }
+.quiet { opacity: .65; } .text, pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.user { background: var(--soft); padding: 8px 12px; border-radius: 8px; }
+.thought { opacity: .65; font-style: italic; } .child { padding-left: 22px; border-left: 2px solid var(--line); }
+.tool, .ask { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.tool pre, .ask pre { margin: 6px 0; max-height: 300px; overflow: auto; font-size: 12px; background: var(--soft); padding: 8px; }
+.ask { background: var(--ask); } .ask button { margin: 4px 6px 0 0; }
+.diff span { display: block; } .diff .a { background: var(--add); } .diff .d { background: var(--del); }
+.error { color: light-dark(#a3261e, #ff9d94); }
+#say { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); } #say[hidden], #bar[hidden] { display: none; } #say textarea { flex: 1; }
+#queue { padding: 0 14px; } #queue div { padding: 4px 0; }
