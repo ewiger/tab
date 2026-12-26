@@ -1,0 +1,23 @@
+OK   models - default:low/medium/high/xhigh/max opus:low/medium/high/xhigh/max fable:low/medium/high/xhigh/max sonnet:low/medium/high/xhigh/max haiku:low/medium/high/xhigh/max
+OK   commands - 48
+OK   agents - claude Explore general-purpose Plan statusline-setup
+OK   mcp status - tab:connected
+OK   effort 
+OK   plan usage - session subscription_type rate_limits_available rate_limits behaviors
+OK   image + Tab's own tool - Red; you have probe.txt open, line 2 selected. (asked for: mcp__tab__open_file)
+OK   an edit changed by the person - one
+TWO (changed by the person)
+three
+
+OK   a refusal with a reason - The edit was refused, with the message "use the word papaya instead." I'm not retrying, and I haven't made that change.
+OK   rewind, dry run - {"canRewind":true,"filesChanged":[],"insertions":0,"deletions":0}
+OK   rewind - {"canRewind":true,"skippedLinks":0} file: "one\nTWO (changed by the person)\nthree\n"
+OK   plan mode - plan of 304 characters shown before approval
+OK   a message during the turn - cherry (turns: 1)
+OK   move a running command to the background - true; went on
+OK   context - 24017 of 400000, by System tools, MCP tools, MCP server instructions, MCP tools (deferred), System tools (deferred), Skills, Messages, Autocompact buffer, Free space
+OK   suggested next message - add line four to probe.txt
+OK   /usage as a message - turns: 1
+OK   rename, tag, archive, unarchive - A probe tab
+OK   fork, then delete the fork - ok
+OK   list - 4 sessions of this folder

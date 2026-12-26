@@ -1,0 +1,14 @@
+OK   image + a file given by link + Tab's own tool - The image is red, the linked file is probe.txt, and the file open in Tab is probe.txt with line 2 selected. [end_turn] asked: tab: open_file
+OK   a refusal: what the agent hears - The edit was refused: "User refused permission to run tool". I won't retry it, so probe.txt is unchanged and line 1 still reads "one". [end_turn] options: Yes(allow_once), Yes, allow all edits during this session(allow_always), No(reject_once)
+OK   plan mode - options: Yes, manually approve edits / Yes, and use auto mode / No, keep planning; plan in the request: 414 characters
+OK   a message during the turn, session/prompt - cherry
+OK   the same, _session/steering - {"outcome":"injected"} plum
+FAIL suggested next message - none came 
+OK   limits of the plan - pools
+OK   title - {"title":"A probe through the protocol"}
+OK   list - A probe through the protocol | A probe | Background slow.py run | Hello to Hallo in greet.py | Greet.py typo
+OK   fork, then delete the fork - ok
+FAIL session/archive - "Method not found": session/archive -32601
+FAIL session/rewind - "Method not found": session/rewind -32601
+OK   a hook answers first: is the request taken back? - asked 1, taken back 1: [{"requestId":5}]
+updates seen: available_commands_update, current_mode_update, config_option_update, usage_update, tool_call, tool_call_update, session_info_update, agent_message_chunk, cursor_update

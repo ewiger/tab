@@ -1,0 +1,139 @@
+
+== Claude Code, through the protocol
+{
+ "protocolVersion": 1,
+ "agentCapabilities": {
+  "_meta": {
+   "claudeCode": {
+    "promptQueueing": true
+   },
+   "authStatus": {}
+  },
+  "promptCapabilities": {
+   "image": true,
+   "embeddedContext": true
+  },
+  "mcpCapabilities": {
+   "http": true,
+   "sse": true,
+   "acp": true
+  },
+  "auth": {
+   "logout": {},
+   "status": {}
+  },
+  "quota": {},
+  "providers": {},
+  "loadSession": true,
+  "sessionCapabilities": {
+   "additionalDirectories": {},
+   "close": {},
+   "delete": {},
+   "fork": {},
+   "list": {},
+   "options": {},
+   "resume": {},
+   "status": {},
+   "systemPrompt": {
+    "mode": {
+     "override": {}
+    }
+   },
+   "title": {}
+  }
+ },
+ "agentInfo": {
+  "name": "@agentclientprotocol/claude-agent-acp",
+  "title": "Claude Agent",
+  "version": "0.120.1"
+ },
+ "authMethods": [],
+ "_meta": {
+  "sessionRead": {
+   "supported": true
+  },
+  "steering": {
+   "supported": true
+  }
+ }
+}
+session: {"modes":{"currentModeId":"auto","availableModes":[{"id":"default","name":"Manual","description":"Always ask before making changes"},{"id":"acceptEdits","name":"Accept edits","description":"Automatically accept all file edits"},{"id":"plan","name":"Plan","description":"Create a plan before making changes"},{"id":"auto","name":"Auto","description":"Claude handles permission decisions"},{"id":"bypassPermissions","name":"Bypass permissions","description":"Accepts all permissions"}]},"options":[{"id":"model","category":"model","now":"opus","values":["default","opus","fable","sonnet","haiku"]},{"id":"effort","category":"thought_level","now":"medium","values":["default","low","medium","high","xhigh","max"]},{"id":"ultracode","category":"model_config","now":"off","values":["on","off"]},{"id":"mode","category":"mode","now":"auto","values":["default","acceptEdits","plan","auto","bypassPermissions"]}]}
+updates: available_commands_update
+
+== OpenCode
+{
+ "protocolVersion": 1,
+ "agentCapabilities": {
+  "loadSession": true,
+  "mcpCapabilities": {
+   "http": true,
+   "sse": true
+  },
+  "promptCapabilities": {
+   "embeddedContext": true,
+   "image": true
+  },
+  "sessionCapabilities": {
+   "close": {},
+   "fork": {},
+   "list": {},
+   "resume": {}
+  }
+ },
+ "authMethods": [
+  {
+   "description": "Run `opencode auth login` in the terminal",
+   "name": "Login with opencode",
+   "id": "opencode-login"
+  }
+ ],
+ "agentInfo": {
+  "name": "OpenCode",
+  "version": "1.15.13"
+ }
+}
+session: {"options":[{"id":"model","category":"model","now":"opencode/big-pickle","values":["ollama/gemma4","opencode/big-pickle","opencode/deepseek-v4.1-flash-free","opencode/flint-v1.1-free","opencode/hy4-flash-free","opencode/iceman-free","opencode/mimo-v2.6-flash-free","opencode/muse-ember-1.1-free","opencode/nemotron-3.5-lightning-free","opencode/nemotron-3.5-super-vl-free"]},{"id":"mode","category":"mode","now":"build","values":["build","plan"]}]}
+updates: available_commands_update
+
+== Copilot
+{
+ "protocolVersion": 1,
+ "agentCapabilities": {
+  "loadSession": true,
+  "mcpCapabilities": {
+   "http": true,
+   "sse": true
+  },
+  "promptCapabilities": {
+   "image": true,
+   "audio": false,
+   "embeddedContext": true
+  },
+  "sessionCapabilities": {
+   "list": {}
+  }
+ },
+ "agentInfo": {
+  "name": "Copilot",
+  "title": "Copilot",
+  "version": "1.0.51"
+ },
+ "authMethods": [
+  {
+   "id": "copilot-login",
+   "name": "Log in with Copilot CLI",
+   "description": "Run `copilot login` in the terminal",
+   "_meta": {
+    "terminal-auth": {
+     "command": "/Users/yy/.nvm/versions/node/v24.14.0/lib/node_modules/@github/copilot/node_modules/@github/copilot-darwin-arm64/copilot",
+     "args": [
+      "login"
+     ],
+     "label": "Copilot Login"
+    }
+   }
+  }
+ ]
+}
+session: {"modes":{"availableModes":[{"id":"https://agentclientprotocol.com/protocol/session-modes#agent","name":"Agent","description":"Default agent mode for conversational interactions"},{"id":"https://agentclientprotocol.com/protocol/session-modes#plan","name":"Plan","description":"Plan mode for creating and executing multi-step plans"},{"id":"https://agentclientprotocol.com/protocol/session-modes#autopilot","name":"Autopilot","description":"Autonomous mode that enables allow-all and runs until task completion without user interaction (experimental)"}],"currentModeId":"https://agentclientprotocol.com/protocol/session-modes#agent"},"options":[{"id":"mode","category":"mode","now":"https://agentclientprotocol.com/protocol/session-modes#agent","values":["https://agentclientprotocol.com/protocol/session-modes#agent","https://agentclientprotocol.com/protocol/session-modes#plan","https://agentclientprotocol.com/protocol/session-modes#autopilot"]},{"id":"model","category":"model","now":"gpt-5.3-codex","values":["auto","gpt-5.3-codex","gpt-4.1","claude-sonnet-4.6","claude-haiku-4.5","mai-code-2-flash","mai-code-2.1","mai-code-2"]},{"id":"reasoning_effort","category":"thought_level","now":"medium","values":["none","low","medium","high"]},{"id":"allow_all","category":"permissions","now":"off","values":["on","off"]}]}
+updates: available_commands_update, available_commands_update

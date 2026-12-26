@@ -1,0 +1,14 @@
+session: claude-acp · ready · haiku · @agentclientprotocol/claude-agent-acp 0.120.1
+changed edit. file: "one\nZWEI\nthree\n" 
+  agent: Line two now reads: ZWEI
+
+A hook changed my edit: I replaced "two" with "TWO", but the file now has "ZWEI" on line two, as the re-read confirms.
+refused with a reason. file: "one\nZWEI\nthree\n" 
+  agent: The Edit was refused. The exact message was: "Write papaya instead, but not now."
+
+I did not retry, so line three of probe.txt is still "three".
+race, the other hook refuses after 1 s: clicked at 301 ms; the command ran: true; the page says: Answer: allow-once
+race, the other hook refuses after 1 s: clicked at 852 ms; the command ran: true; the page says: Answer: allow-once
+race, the other hook refuses after 1 s: clicked at 952 ms; the command ran: false; the page says: Answer: allow-once
+race, the other hook refuses after 1 s: too late, the request was gone; the command ran: false; the page says: Answer: withdrawn
+page errors: []
