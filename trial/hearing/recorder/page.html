@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Record for the hearing bench</title>
+<style>
+:root{color-scheme:light dark;--line:light-dark(#d5d8dd,#3a3f47);--soft:light-dark(#f4f5f7,#1f2329);--go:light-dark(#0a6b4b,#4cc495);--rec:light-dark(#b3261e,#ff8a80)}
+body{font:16px/1.5 system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem 6rem}
+h1{font-size:1.5rem;margin:2rem 0 0}h2{font-size:1.1rem;margin:0}
+section{border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;margin:1.2rem 0}
+section.on{border-color:var(--rec);box-shadow:0 0 0 2px var(--rec)}
+.read{font-size:1.25rem;line-height:1.6}.read p{margin:.5rem 0}
+button{font:inherit;padding:.5rem 1.1rem;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:inherit;cursor:pointer}
+button.rec{font-weight:600}.on button.rec{background:var(--rec);color:light-dark(#fff,#000)}
+textarea{font:inherit;width:100%;box-sizing:border-box;margin:.2rem 0 .6rem;padding:.4rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;min-height:4.5rem}
+label{font-size:.9rem;display:block;margin-top:.6rem}
+.row{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}.state{color:var(--go)}.err{color:var(--rec);position:sticky;top:0;background:Canvas}
+meter{width:8rem}audio{height:2rem}aside{background:var(--soft);border-radius:10px;padding:.8rem 1.2rem}small{opacity:.75}
+</style></head><body>
+<h1>Record for the hearing bench</h1>
+<p>Speak as you normally do: do not slow down or tidy your accent. If you stumble, go on.
+This page sends nothing off this machine. Recordings go to <code id="folder"></code>.</p>
+<aside><b>To compare with Claude Code on the same speech</b> (it sends its audio to Anthropic, as it always does):
+<ol><li>Open Claude Code beside this page, in the folder <code>tab-main</code>, with an empty prompt.
+<li>Press <b>Record</b> here first. Then start Claude Code's microphone, and speak: both hear you.
+<li>Stop Claude Code's microphone, then press <b>Stop</b> here.
+<li>Move Claude Code's words from its prompt into the field below, <b>without correcting them</b>. There is no need to send them.</ol>
+Without this, just record: only the comparison is then missing.</aside>
+<p id="err" class="err" role="alert"></p><main></main>
+<script>
+const $=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
+const fail=m=>document.querySelector('#err').textContent=m
+let live=null
+function wav(chunks,rate){const n=chunks.reduce((a,c)=>a+c.length,0),b=new DataView(new ArrayBuffer(44+n*2))
+ const s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt()))
+ s(0,'RIFF');b.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true)
+ b.setUint32(24,rate,true);b.setUint32(28,rate*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,n*2,true)
+ let o=44;for(const c of chunks)for(const x of c){b.setInt16(o,Math.max(-1,Math.min(1,x))*32767,true);o+=2}
+ return new Blob([b],{type:'audio/wav'})}
+async function start(meter){
+ // The plain microphone signal, so that Claude Code can listen at the same time.
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+ const ctx=new AudioContext();await ctx.resume()
+ const code="registerProcessor('tap',class extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}})"
+ await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})))
+ const tap=new AudioWorkletNode(ctx,'tap',{channelCount:1,channelCountMode:'explicit'}),chunks=[]
+ let peak=0;tap.port.onmessage=e=>{chunks.push(e.data);let p=0;for(const x of e.data)p=Math.max(p,Math.abs(x));peak=Math.max(peak,p);meter.value=Math.max(p,meter.value*.95)}
+ ctx.createMediaStreamSource(stream).connect(tap);tap.connect(ctx.destination)
+ return{async stop(){await new Promise(r=>setTimeout(r,250));stream.getTracks().forEach(t=>t.stop());const rate=ctx.sampleRate;await ctx.close();return{blob:wav(chunks,rate),peak}}}}
+async function save(id,data,note){let ok=false;try{ok=(await fetch('/text/'+id,{method:'POST',body:JSON.stringify(data)})).ok}catch{}note.textContent=ok?'Saved':'Not saved: is the server running?'}
+function card(b,st){
+ const box=$('section'),state=$('span',{className:'state'}),meter=$('meter',{max:1,value:0,ariaLabel:'Microphone level'})
+ const rec=$('button',{className:'rec',type:'button'}),play=$('audio',{controls:true}),after=$('div')
+ const note=$('small',{role:'status'}),timed={},fields={}
+ const field=(kind,label,value)=>{const f=fields[kind]=$('textarea',{value:value??''});f.oninput=()=>{note.textContent='';clearTimeout(timed[kind]);timed[kind]=setTimeout(()=>save(b.id,{[kind]:f.value},note),500)};return $('label',{},label,f)}
+ const ref=field('reference',b.sentences?'What you said. Change it only where you said something else.':'What you really said, word for word. Start from Claude Code’s words if you have them, play the recording, and correct them.',st.reference)
+ const cc=field('claude-code','What Claude Code wrote, uncorrected',st['claude-code'])
+ const copy=$('button',{type:'button',textContent:'Copy it down, to correct it there'});copy.onclick=()=>{fields.reference.value=fields['claude-code'].value;save(b.id,{reference:fields.reference.value},note)}
+ after.append(cc);if(!b.sentences)after.append(copy);after.append(ref,note)
+ const show=()=>{rec.textContent=st.audio?'Record again':'Record';play.hidden=after.hidden=!st.audio;if(st.audio)play.src='/audio/'+b.id+'?'+Date.now()}
+ rec.onclick=async()=>{fail('')
+  if(live&&live.id!==b.id)return fail('Another recording is running. Stop it first.')
+  rec.disabled=true
+  try{
+   if(!live){const run=await start(meter);const t0=Date.now();live={id:b.id,run,timer:setInterval(()=>state.textContent=`Recording, ${Math.round((Date.now()-t0)/1000)} s`,500)};box.classList.add('on');rec.textContent='Stop'}
+   else{clearInterval(live.timer);const{run}=live;live=null;box.classList.remove('on');const{blob,peak}=await run.stop();meter.value=0
+    const r=await fetch('/audio/'+b.id,{method:'POST',body:blob})
+    if(!r.ok)throw Error('The recording was not saved.')
+    const m=await r.json();state.textContent=`Saved, ${m.seconds} s`+(peak<.02?'. Almost silent: check the microphone':peak>=.99?'. Too loud in places: move back a little':'')
+    Object.values(timed).forEach(clearTimeout);st.audio=true;fields['claude-code'].value='';fields.reference.value=b.sentences?b.sentences.join(' '):'';note.textContent='';show()}
+  }catch(e){state.textContent='';fail(e.name==='NotAllowedError'?'The browser has no permission for the microphone. Allow it for this page, and for the browser in System Settings.':e.message);show()}
+  rec.disabled=false}
+ box.append($('h2',{textContent:b.title}),b.sentences?$('div',{className:'read'},...b.sentences.map(s=>$('p',{textContent:s}))):$('p',{textContent:b.prompt+' About a minute.'}),$('div',{className:'row'},rec,meter,state,play),after)
+ show();if(st.audio)state.textContent='Recorded';return box}
+fetch('/state').then(r=>r.json()).then(({script,state,folder})=>{
+ document.querySelector('#folder').textContent=folder
+ const m=document.querySelector('main')
+ for(const[part,title]of[['read','1. Read these aloud'],['talk','2. Talk freely'],['short','3. Say only this']])m.append($('h1',{textContent:title}),...script[part].map(b=>card(b,state[b.id])))})
+.catch(e=>fail(e.message))
+addEventListener('beforeunload',e=>{if(live)e.preventDefault()})
+</script></body></html>

@@ -1,0 +1,45 @@
+{
+  "read": [
+    {"id": "r1", "title": "The board", "sentences": [
+      "Move the issue about publishing the repository to done, and open the next card on the Kanban board.",
+      "What is still in progress in the core tracker?",
+      "Add a new issue called revisions for saved cards, with priority two.",
+      "The frontmatter of that card says todo, but the board shows it in review."]},
+    {"id": "r2", "title": "HyperMarkDown and HQL", "sentences": [
+      "Every document in the vault is a HyperMarkDown card.",
+      "Run hmd lint from the doc folder, and then hql render, to write the generated tables again.",
+      "The HQL cell in the Kanban status page is stale, so show me the code behind it.",
+      "Which cards have a wiki link that names no card?"]},
+    {"id": "r3", "title": "Agents", "sentences": [
+      "Ask Bob to compare Monaco with CodeMirror in the trial editor worktree.",
+      "Carol checks the Agent Client Protocol against the Claude Code extension.",
+      "Tell Grace that the token must never be written to the log.",
+      "Write down in TAB-0012 that emergency shutdown is the phrase that stops every agent.",
+      "Stop Frank, but let Heidi finish her review of the orchestrator."]},
+    {"id": "r4", "title": "Code", "sentences": [
+      "Open settings.rs and find where we call serde for the person name.",
+      "Cargo clippy complains about an unwrap in the tab-vault crate.",
+      "The axum handler should return 409 when the revision has changed.",
+      "Rename the TypeScript type, then run npm test in the UI folder."]},
+    {"id": "r5", "title": "Git and TabHub", "sentences": [
+      "Create a branch called feature/voice-settings from main.",
+      "Do not push it, just commit on the trial/hearing branch.",
+      "TabHub keeps its data in Supabase, with row level security on every table.",
+      "The sqlx migration fails when PostgreSQL is not running in Docker."]},
+    {"id": "r6", "title": "Voice", "sentences": [
+      "Compare Qwen, Cohere, Parakeet and Whisper on the same recordings.",
+      "The recogniser gets the vocabulary of the project, so it should know the word HyperMarkDown.",
+      "If the WebSocket is closed, keep the words that are already on the screen.",
+      "I would rather read the text first, and correct it before it is sent."]}
+  ],
+  "talk": [
+    {"id": "t1", "title": "What next", "prompt": "Tell the orchestrator what you want done on Tab this week, and why. Name the parts, the agents and the cards as you usually do."},
+    {"id": "t2", "title": "A bug", "prompt": "Describe something in Tab that annoys you or is broken: where you see it, what happens, and what should happen instead."},
+    {"id": "t3", "title": "Tab and TabHub", "prompt": "Explain to a new colleague what Tab, TabHub, HyperMarkDown and HQL are, and how they fit together."}
+  ],
+  "short": [
+    {"id": "c1", "title": "The phrase that stops every agent", "sentences": ["Emergency shutdown."]},
+    {"id": "c2", "title": "Stop, alone", "sentences": ["Stop."]},
+    {"id": "c3", "title": "In a tour", "sentences": ["Go back."]}
+  ]
+}
