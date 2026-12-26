@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import { useApp } from "../lib/app";
 import { HIVE_ENABLED } from "../lib/features";
+import { Chat } from "../guide/Chat";
+import { GuideProvider, useGuide, VoiceBar } from "../guide/Guide";
 import { LiveProvider } from "../lib/live";
 import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
@@ -52,6 +54,18 @@ function useShortcuts(project: string | null) {
   }, [project, setDialog]);
 }
 
+/** A project's menu and screen, with the chat beside them unless the screen holds it itself. */
+function Frame({ beside, children }: { beside: boolean; children: ReactNode }) {
+  const { guide, state } = useGuide();
+  const chat = beside && state.chat;
+  return (
+    <div className={`project-frame${chat ? " project-frame--chat" : ""}`}>
+      {children}
+      {chat && <Chat onClose={() => guide.openChat(false)} />}
+    </div>
+  );
+}
+
 /**
  * The frame every screen sits in. On the hub view, the top bar alone; in a
  * project, the top bar, the project menu, and the screen's workspace.
@@ -70,12 +84,15 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         {project === null ? (
           <div className="hub-frame">{children}</div>
         ) : (
-          <PanelProvider>
-            <div className="project-frame">
-              <ProjectMenu project={project} route={route} />
-              {children}
-            </div>
-          </PanelProvider>
+          <GuideProvider key={project} project={project}>
+            <PanelProvider>
+              <Frame beside={route.screen !== "layouts"}>
+                <ProjectMenu project={project} route={route} />
+                {children}
+              </Frame>
+            </PanelProvider>
+            <VoiceBar />
+          </GuideProvider>
         )}
         <Dialogs />
       </div>

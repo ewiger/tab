@@ -80,6 +80,18 @@ export function ProjectMenu({ project, route }: { project: string; route: Route 
           </li>
         ))}
       </ul>
+      <ul className="project-menu__list">
+        <li>
+          <a
+            className={`project-menu__item${route.screen === "layouts" ? " is-current" : ""}`}
+            href={hrefFor({ screen: "layouts", project, layout: "stage", issue: null })}
+            aria-current={route.screen === "layouts" ? "page" : undefined}
+          >
+            <span>Layouts</span>
+            <span className="later-tag">trial</span>
+          </a>
+        </li>
+      </ul>
       <hr className="project-menu__divider" />
       <ul className="project-menu__list project-menu__list--later">
         {LATER.map((s) => (

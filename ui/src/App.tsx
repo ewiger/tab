@@ -3,6 +3,7 @@ import { projectProblem } from "./api/derive";
 import { AppProvider, useAsync } from "./lib/app";
 import { HIVE_ENABLED } from "./lib/features";
 import { hrefFor, useRoute, type Route } from "./lib/router";
+import { Layouts } from "./guide/Layouts";
 import { Boards } from "./screens/Boards";
 import { Hive } from "./screens/Hive";
 import { Hub } from "./screens/Hub";
@@ -43,6 +44,8 @@ function Screen({ route }: { route: Route }) {
       return <Hive key={route.project} project={route.project} tab={route.tab} />;
     case "boards":
       return <Boards key={route.project} project={route.project} board={route.board} issue={route.issue} />;
+    case "layouts":
+      return <Layouts key={route.project} project={route.project} layout={route.layout} issue={route.issue} />;
     case "later":
       return <Later section={route.section} />;
     case "missing":

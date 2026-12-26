@@ -17,6 +17,7 @@ export type Route =
   | { screen: "hive"; project: string; tab: HiveTab | null }
   | { screen: "boards"; project: string; board: string | null; issue: string | null }
   | { screen: "later"; project: string; section: LaterSection }
+  | { screen: "layouts"; project: string; layout: LayoutId; issue: string | null }
   | { screen: "missing"; hash: string };
 
 /** The tabs of a session. A link that names none opens the conversation when it names an entry, and Status otherwise. */
@@ -27,6 +28,15 @@ export type StatusView = "report" | "log";
 
 /** What the log starts with: every event, or the status questions and their answers. */
 export type LogShow = "all" | "status";
+
+/** The arrangements of the editor, the chat and the board that the prototype offers. */
+export type LayoutId = "stage" | "columns" | "chat";
+
+export const LAYOUT_IDS: readonly LayoutId[] = ["stage", "columns", "chat"];
+
+function isLayout(s: string | null): s is LayoutId {
+  return (LAYOUT_IDS as readonly (string | null)[]).includes(s);
+}
 
 /** The tabs of the Hive section; null opens the first the project has. */
 export type HiveTab = "population" | "genomes" | "interactions" | "leaps" | "seeds";
@@ -94,6 +104,10 @@ export function parseRoute(hash: string): Route {
     }
     case "boards":
       return rest.length === 0 ? { screen: "boards", project, board: query.get("board"), issue: query.get("issue") } : { screen: "missing", hash };
+    case "layouts": {
+      const layout = query.get("layout");
+      return { screen: "layouts", project, layout: isLayout(layout) ? layout : "stage", issue: query.get("issue") };
+    }
     case "later": {
       const which = rest[0];
       return which !== undefined && isLater(which) ? { screen: "later", project, section: which } : { screen: "missing", hash };
@@ -134,6 +148,8 @@ export function hrefFor(route: Route): string {
       const q = query.toString();
       return `#/p/${enc(route.project)}/boards${q === "" ? "" : `?${q}`}`;
     }
+    case "layouts":
+      return `#/p/${enc(route.project)}/layouts?layout=${route.layout}${route.issue === null ? "" : `&issue=${enc(route.issue)}`}`;
     case "later":
       return `#/p/${enc(route.project)}/later/${route.section}`;
     case "missing":
