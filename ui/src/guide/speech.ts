@@ -8,7 +8,7 @@
 export interface SpeechSettings {
   /** False with the sound off: sentences are shown, for as long as reading them takes. */
   sound: boolean;
-  /** `kokoro:af_heart`, `system:` with a `voiceURI`, or null for the default. */
+  /** `kokoro:af_sarah`, `system:` with a `voiceURI`, or null for the default. */
   voice: string | null;
   rate: number;
 }
@@ -30,7 +30,8 @@ export interface Speaker {
   prepare?(texts: string[]): void;
 }
 
-export const DEFAULT_VOICE = "kokoro:af_heart";
+/** Kokoro's Sarah, chosen by ear. A voice the person picked goes before it. */
+export const DEFAULT_VOICE = "kokoro:af_sarah";
 
 export interface KokoroVoice {
   id: string;
@@ -96,6 +97,8 @@ export function sentences(text: string): string[] {
   return text.split(/(?<=[.?!])\s+/).filter((s) => s.trim() !== "");
 }
 
+class NoSuchVoice extends Error {}
+
 export function createSpeaker(settings: () => SpeechSettings): Speaker {
   // Each sentence has a number; events of an earlier one are ignored.
   let current = 0;
@@ -136,6 +139,7 @@ export function createSpeaker(settings: () => SpeechSettings): Speaker {
       body: JSON.stringify({ text, voice, speed, now: wanted !== null }),
       signal: wanted,
     });
+    if (response.status === 400 && (await response.text()).includes('"voice:')) throw new NoSuchVoice(voice);
     if (!response.ok) throw new Error(`the voice answered ${response.status}`);
     const sound = await context.decodeAudioData(await response.arrayBuffer());
     sounds.set(key, sound);
@@ -219,7 +223,7 @@ export function createSpeaker(settings: () => SpeechSettings): Speaker {
         window.speechSynthesis.speak(held);
       };
 
-      const withKokoro = async () => {
+      const withKokoro = async (id: string, instead: string | null) => {
         const fallBack = () => {
           if (mine === current && !started) withSystem("Kokoro does not answer, so this is the system's voice.");
         };
@@ -231,7 +235,7 @@ export function createSpeaker(settings: () => SpeechSettings): Speaker {
           if (mine !== current) return;
           asking = new AbortController();
           const { signal } = asking;
-          const parts = sentences(spoken(text)).map((s) => fetchSound(context, s, chosen.slice(7), rate, signal));
+          const parts = sentences(spoken(text)).map((s) => fetchSound(context, s, id, rate, signal));
           // A part that fails is met when its turn comes.
           for (const p of parts) p.catch(() => undefined);
           for (const part of parts) {
@@ -247,20 +251,24 @@ export function createSpeaker(settings: () => SpeechSettings): Speaker {
               source.onended = () => resolve();
             });
             source.start();
+            if (!started && instead !== null) onTrouble?.(instead);
             start();
             if (mine !== current) return;
             await done;
             if (mine !== current) return;
           }
           end();
-        } catch {
+        } catch (error) {
           if (started) end();
-          else fallBack();
+          else if (mine === current && error instanceof NoSuchVoice && `kokoro:${id}` !== DEFAULT_VOICE) {
+            clearTimeout(timer);
+            void withKokoro(DEFAULT_VOICE.slice(7), `Kokoro has no voice named ${id}, so this is Sarah.`);
+          } else fallBack();
         }
       };
 
       if (!sound) return silently(null);
-      if (chosen.startsWith("kokoro:")) void withKokoro();
+      if (chosen.startsWith("kokoro:")) void withKokoro(chosen.slice(7), null);
       else withSystem(null);
     },
   };

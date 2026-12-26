@@ -47,7 +47,7 @@ const QUIET = 0.004;
 
 const began = performance.now();
 const tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });
-await tts.generate("Ready.", { voice: "af_heart" });
+await tts.generate("Ready.", { voice: "af_sarah" });
 console.log(`Kokoro is ready after ${Math.round(performance.now() - began)} ms`);
 
 /** 16-bit mono WAV, without the silence Kokoro puts before the first word. */

@@ -230,6 +230,10 @@ function SettingsSheet({ state, guide }: { state: GuideState; guide: GuideContro
         <label>
           Voice
           <select value={settings.voice ?? DEFAULT_VOICE} onChange={(e) => guide.configure({ voice: e.target.value })}>
+            {/* A voice that was picked and is gone stays visible as what was picked. */}
+            {kokoro !== null && kokoro.length > 0 && settings.voice?.startsWith("kokoro:") && !kokoro.some((v) => `kokoro:${v.id}` === settings.voice) && (
+              <option value={settings.voice}>{settings.voice.slice(7)} (not there)</option>
+            )}
             <optgroup label={kokoro?.length === 0 ? "Kokoro does not run" : "Kokoro"}>
               {kokoro?.map((v) => (
                 <option key={v.id} value={`kokoro:${v.id}`}>
