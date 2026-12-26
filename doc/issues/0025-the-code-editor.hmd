@@ -23,6 +23,11 @@ the HyperMarkDown extension for VS Code.
 - Problems, creating a missing card, HQL cells, D2 and Mermaid diagrams, and the graph
   of the vault are all in the first version.
 - Pressing *Run* is the consent to run an HQL cell. Nothing runs when a card opens.
+- The editor saves by itself, and `Cmd+S` saves at once. When the file has changed on
+  disk, it stops saving that file and shows both versions, so that neither the person's
+  text nor an agent's is lost.
+- Multi-cursor, Vim keys, the person's own shortcuts and theme, and staging in Git are
+  all in the first version. Vim keys can be turned off.
 - The terminal is not in the first version.
 
 ## The order of the work
@@ -51,7 +56,11 @@ the HyperMarkDown extension for VS Code.
   listed as missing with the reason.
 - A switch to the preview and back keeps the place and the unsaved text.
 - An agent's change is reviewed here, and accepted or refused in parts.
-- A change on disk is told at once, and no save loses it.
+- A change on disk is told at once, and no save loses it, also when the editor saves by
+  itself while an agent writes the same file.
+- A person can work with several cursors, with Vim keys, and with shortcuts and a theme of
+  their own, which are still there after a restart.
+- A person can stage and unstage a file or a part of it, and commit.
 - The other screens do not load the editor, and open as fast as before.
 - Its shortcuts work inside it, and Tab's work outside it.
 - Reads and writes stay inside the project, and people's feedback files are closed
