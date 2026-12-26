@@ -46,11 +46,11 @@ fn encode_segment(text: &str) -> String {
     out
 }
 
-/// The UI's address for a project's inbox, or for the hub.
+/// The UI's address for a project's boards, or for the hub.
 pub(super) fn url(addr: SocketAddr, project: Option<&ProjectName>) -> String {
     let host = browser_host(addr);
     match project {
-        Some(name) => format!("http://{host}/#/p/{}/inbox", encode_segment(name.as_str())),
+        Some(name) => format!("http://{host}/#/p/{}/boards", encode_segment(name.as_str())),
         None => format!("http://{host}/#/"),
     }
 }
@@ -141,13 +141,13 @@ mod tests {
         let name: ProjectName = "tab".parse().unwrap();
         assert_eq!(
             url(addr, Some(&name)),
-            "http://127.0.0.1:7340/#/p/tab/inbox"
+            "http://127.0.0.1:7340/#/p/tab/boards"
         );
         assert_eq!(url(addr, None), "http://127.0.0.1:7340/#/");
         let odd: ProjectName = "my proj#1".parse().unwrap();
         assert_eq!(
             url(addr, Some(&odd)),
-            "http://127.0.0.1:7340/#/p/my%20proj%231/inbox"
+            "http://127.0.0.1:7340/#/p/my%20proj%231/boards"
         );
         let any: SocketAddr = "0.0.0.0:7000".parse().unwrap();
         assert_eq!(url(any, None), "http://localhost:7000/#/");

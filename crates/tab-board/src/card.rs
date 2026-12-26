@@ -1,78 +1,69 @@
-//! An issue card read as the Kanban convention writes it: the heading with
-//! its number and title, the `**Column**:`, `**Opened**:` and `**Related**:`
-//! lines under it, and the sections below. Nothing in it is required; what
-//! is missing reads as none.
+//! What Tab reads of an issue card beside its frontmatter, which `hql` reads:
+//! the number in its heading, the first paragraph of its *What*, and where
+//! its *Related* section is. And the one edit Tab makes to a card: the
+//! `column` and the `priority` of its frontmatter.
 
-/// What the board shows of an issue card.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct IssueCard {
-    /// The number in the heading, `0007` in `# 0007 — Start TabHub`.
-    pub number: Option<String>,
-    /// The `**Column**:` line.
-    pub column: Option<String>,
-    /// The `**Opened**:` line.
-    pub opened: Option<String>,
-    /// The Markdown links of the `**Related**:` line, as `(label, href)`.
-    pub related: Vec<(String, String)>,
-    /// The first paragraph of the *What* section, on one line.
-    pub summary: Option<String>,
-}
+use std::ops::RangeInclusive;
+
+use serde_yaml_ng::{Mapping, Value};
 
 /// The longest summary the board carries, in characters. A card shows two
 /// lines of it; the rest is in the card itself.
 pub(crate) const SUMMARY_CHARS: usize = 280;
 
-/// Reads an issue card. Never fails: a card in any other shape reads as
-/// mostly empty.
-pub(crate) fn parse(source: &str) -> IssueCard {
-    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
-    let mut card = IssueCard::default();
-    let lines: Vec<&str> = source.lines().collect();
-
-    // The header: from the title to the first section.
-    let mut field: Option<(String, String)> = None;
-    let mut fields: Vec<(String, String)> = Vec::new();
-    let mut body_start = lines.len();
-    for (i, raw) in lines.iter().enumerate() {
-        let line = raw.trim_end();
-        if line.starts_with("## ") {
-            body_start = i;
-            break;
-        }
-        if let Some(title) = line.strip_prefix("# ") {
-            if card.number.is_none() {
-                card.number = heading_number(title);
-            }
-            continue;
-        }
-        if let Some((name, value)) = field_line(line) {
-            fields.extend(field.take());
-            field = Some((name, value));
-        } else if line.trim().is_empty() {
-            fields.extend(field.take());
-        } else if let Some((_, value)) = field.as_mut() {
-            // A field's value may wrap onto the lines below it.
-            value.push(' ');
-            value.push_str(line.trim());
-        }
-    }
-    fields.extend(field);
-
-    for (name, value) in fields {
-        match name.to_ascii_lowercase().as_str() {
-            "column" => card.column = Some(value).filter(|v| !v.is_empty()),
-            "opened" => card.opened = Some(value).filter(|v| !v.is_empty()),
-            "related" => card.related = links(&value),
-            _ => {}
-        }
-    }
-    card.summary = summary(lines.get(body_start..).unwrap_or_default());
-    card
+/// What the board shows of an issue card's body.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Body {
+    /// The number in the heading, `0007` in `# 0007 — Start TabHub`.
+    pub number: Option<String>,
+    /// The first paragraph of the *What* section, on one line.
+    pub summary: Option<String>,
+    /// The lines of the *Related* section, from 1.
+    pub related: Option<RangeInclusive<usize>>,
 }
 
-/// `0007` in `0007 — Start TabHub`: the leading digits.
-fn heading_number(title: &str) -> Option<String> {
-    let digits: String = title
+/// Reads a card's body. Never fails: a card in any other shape reads as
+/// mostly empty.
+pub(crate) fn parse(source: &str) -> Body {
+    let lines: Vec<&str> = source.lines().collect();
+    let start = frontmatter(&lines).map_or(0, |end| end + 1);
+    let body = lines.get(start..).unwrap_or_default();
+    Body {
+        number: body
+            .iter()
+            .find_map(|l| l.strip_prefix("# "))
+            .and_then(leading_digits),
+        summary: section(body, "What").and_then(|(at, len)| summary(body.get(at..at + len)?)),
+        related: section(body, "Related").map(|(at, len)| start + at + 1..=start + at + len),
+    }
+}
+
+/// The index of the line that closes the frontmatter, when there is one.
+fn frontmatter(lines: &[&str]) -> Option<usize> {
+    (lines.first()?.trim_end() == "---")
+        .then(|| lines.iter().skip(1).position(|l| l.trim_end() == "---"))
+        .flatten()
+        .map(|at| at + 1)
+}
+
+/// Where the text under `## {name}` starts, and how many lines it has.
+fn section(body: &[&str], name: &str) -> Option<(usize, usize)> {
+    let heading = body.iter().position(|l| {
+        l.strip_prefix("## ")
+            .is_some_and(|h| h.trim().eq_ignore_ascii_case(name))
+    })?;
+    let start = heading + 1;
+    let rest = body.get(start..)?;
+    let len = rest
+        .iter()
+        .position(|l| l.starts_with("## "))
+        .unwrap_or(rest.len());
+    Some((start, len))
+}
+
+/// `0007` in `0007 — Start TabHub`, or in `0007-start-tabhub.hmd`.
+pub(crate) fn leading_digits(text: &str) -> Option<String> {
+    let digits: String = text
         .trim()
         .chars()
         .take_while(char::is_ascii_digit)
@@ -80,64 +71,29 @@ fn heading_number(title: &str) -> Option<String> {
     (!digits.is_empty()).then_some(digits)
 }
 
-/// `**Name**: value`, as `("Name", "value")`.
-fn field_line(line: &str) -> Option<(String, String)> {
-    let rest = line.strip_prefix("**")?;
-    let (name, rest) = rest.split_once("**")?;
-    let value = rest.strip_prefix(':')?;
-    if name.is_empty() || name.contains('*') {
-        return None;
+/// A title without its number: `Start TabHub` for `0007 — Start TabHub`.
+pub(crate) fn plain_title(title: &str) -> &str {
+    let rest = title.trim_start_matches(|c: char| c.is_ascii_digit());
+    let bare = rest.trim_start_matches([' ', '—', '–', '-', ':']);
+    if rest.len() == title.len() || bare.is_empty() {
+        title
+    } else {
+        bare
     }
-    Some((name.trim().to_owned(), value.trim().to_owned()))
 }
 
-/// The inline Markdown links `[label](href)` in `text`, in order.
-pub(crate) fn links(text: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(open) = rest.find('[') {
-        let after = &rest[open + 1..];
-        let Some(close) = after.find("](") else { break };
-        let label = &after[..close];
-        let target = &after[close + 2..];
-        let Some(end) = target.find(')') else { break };
-        if !label.contains('[') {
-            out.push((label.trim().to_owned(), target[..end].trim().to_owned()));
-        }
-        rest = &target[end + 1..];
-    }
-    out
-}
-
-/// The first paragraph under `## What`, joined onto one line and cut to
-/// [`SUMMARY_CHARS`].
-fn summary(body: &[&str]) -> Option<String> {
-    let mut in_what = false;
-    let mut paragraph: Vec<&str> = Vec::new();
-    for raw in body {
-        let line = raw.trim();
-        if let Some(heading) = line.strip_prefix("## ") {
-            if in_what {
-                break;
-            }
-            in_what = heading.trim().eq_ignore_ascii_case("what");
-            continue;
-        }
-        if !in_what {
-            continue;
-        }
-        if line.is_empty() {
-            if paragraph.is_empty() {
-                continue;
-            }
-            break;
-        }
-        paragraph.push(line);
-    }
-    if paragraph.is_empty() {
+/// The first paragraph, joined onto one line and cut to [`SUMMARY_CHARS`].
+fn summary(lines: &[&str]) -> Option<String> {
+    let joined = lines
+        .iter()
+        .map(|l| l.trim())
+        .skip_while(|l| l.is_empty())
+        .take_while(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if joined.is_empty() {
         return None;
     }
-    let joined = paragraph.join(" ");
     if joined.chars().count() <= SUMMARY_CHARS {
         return Some(joined);
     }
@@ -145,59 +101,125 @@ fn summary(body: &[&str]) -> Option<String> {
     Some(format!("{}…", cut.trim_end()))
 }
 
+/// The card's source with `column` and `priority` in its frontmatter set, or
+/// `priority` taken out for none, and every other byte as it was. `None` when
+/// the frontmatter is not laid out so that the two can be changed alone.
+pub(crate) fn with_place(source: &str, column: &str, priority: Option<u64>) -> Option<String> {
+    let mut expected = fields(source)?;
+    expected.insert("column".into(), column.into());
+    match priority {
+        Some(p) => expected.insert("priority".into(), p.into()),
+        None => expected.shift_remove("priority"),
+    };
+
+    let mut lines: Vec<String> = source.split_inclusive('\n').map(str::to_owned).collect();
+    set(&mut lines, "column", Some(column), "type")?;
+    let number = priority.map(|p| p.to_string());
+    set(&mut lines, "priority", number.as_deref(), "column")?;
+    let out = lines.concat();
+    // The proof that nothing else changed its meaning.
+    (fields(&out)? == expected).then_some(out)
+}
+
+/// The frontmatter as the mapping it is.
+fn fields(source: &str) -> Option<Mapping> {
+    let lines: Vec<&str> = source.lines().collect();
+    let end = frontmatter(&lines)?;
+    match serde_yaml_ng::from_str(&lines.get(1..end)?.join("\n")).ok()? {
+        Value::Mapping(fields) => Some(fields),
+        _ => None,
+    }
+}
+
+/// Sets a top-level key of the frontmatter to a plain value, or removes it. A
+/// key that is not there is added under `after`, or first.
+fn set(lines: &mut Vec<String>, key: &str, value: Option<&str>, after: &str) -> Option<()> {
+    let end = {
+        let view: Vec<&str> = lines.iter().map(String::as_str).collect();
+        frontmatter(&view)?
+    };
+    let find = |lines: &[String], key: &str| {
+        lines
+            .iter()
+            .take(end)
+            .position(|l| l.strip_prefix(key).is_some_and(|r| r.starts_with(':')))
+    };
+    match (find(lines, key), value) {
+        (Some(at), Some(value)) => {
+            let line = lines.get_mut(at)?;
+            // What follows the value stays: a comment, and the line's end.
+            let text = line.trim_end().len();
+            let tail = line.find(" #").map_or(text, |c| {
+                line.get(..c).map_or(text, |before| before.trim_end().len())
+            });
+            *line = format!("{key}: {value}{}", line.get(tail..)?);
+        }
+        (Some(at), None) => {
+            lines.remove(at);
+        }
+        (None, Some(value)) => {
+            let eol = if lines.first()?.ends_with("\r\n") {
+                "\r\n"
+            } else {
+                "\n"
+            };
+            let at = find(lines, after).map_or(1, |at| at + 1);
+            lines.insert(at, format!("{key}: {value}{eol}"));
+        }
+        (None, None) => {}
+    }
+    Some(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const CARD: &str = "\
+---
+type: TabKanbanCard
+column: todo   # where it is
+priority: 2
+opened: 2026-12-06
+estimate: large
+---
 # 0008 — Tab as the hive's bus
-
-**Column**: done
-**Opened**: 2026-12-06
-**Related**: [TAB-0008](../../proposals/TAB-0008/index.hmd),
-[TAB-0003](../../proposals/TAB-0003/index.hmd)
 
 ## What
 
 The first attempt at a hive failed
 in part because of side channels.
 
-A second paragraph.
+A second paragraph, about column: todo.
 
-## Done when
+## Related
 
-- something
+- [[/proposals/TAB-0008/index|TAB-0008]]
+
+## Later
 ";
 
     #[test]
-    fn reads_the_header_and_the_summary() {
-        let card = parse(CARD);
-        assert_eq!(card.number.as_deref(), Some("0008"));
-        assert_eq!(card.column.as_deref(), Some("done"));
-        assert_eq!(card.opened.as_deref(), Some("2026-12-06"));
+    fn reads_the_body() {
+        let body = parse(CARD);
+        assert_eq!(body.number.as_deref(), Some("0008"));
         assert_eq!(
-            card.related,
-            vec![
-                (
-                    "TAB-0008".to_owned(),
-                    "../../proposals/TAB-0008/index.hmd".to_owned()
-                ),
-                (
-                    "TAB-0003".to_owned(),
-                    "../../proposals/TAB-0003/index.hmd".to_owned()
-                ),
-            ]
-        );
-        assert_eq!(
-            card.summary.as_deref(),
+            body.summary.as_deref(),
             Some("The first attempt at a hive failed in part because of side channels.")
         );
+        let lines: Vec<&str> = CARD.lines().collect();
+        let related = body.related.unwrap();
+        assert!(
+            lines[related.start() - 1..*related.end()]
+                .contains(&"- [[/proposals/TAB-0008/index|TAB-0008]]")
+        );
+        assert!(!lines[related.start() - 1..*related.end()].contains(&"## Later"));
     }
 
     #[test]
     fn a_card_in_another_shape_reads_as_empty() {
-        let card = parse("Just some text.\n");
-        assert_eq!(card, IssueCard::default());
+        assert_eq!(parse("Just some text.\n"), Body::default());
+        assert_eq!(parse(""), Body::default());
     }
 
     #[test]
@@ -209,8 +231,48 @@ A second paragraph.
     }
 
     #[test]
-    fn a_column_line_that_is_empty_reads_as_none() {
-        let card = parse("# 0001 — x\n\n**Column**:\n");
-        assert_eq!(card.column, None);
+    fn the_place_changes_and_nothing_else() {
+        assert_eq!(
+            with_place(CARD, "doing", Some(5)).unwrap(),
+            CARD.replace("column: todo   #", "column: doing   #")
+                .replace("priority: 2", "priority: 5")
+        );
+        assert_eq!(
+            with_place(CARD, "done", None).unwrap(),
+            CARD.replace("column: todo   #", "column: done   #")
+                .replace("priority: 2\n", "")
+        );
+    }
+
+    #[test]
+    fn a_field_that_is_missing_is_added() {
+        assert_eq!(
+            with_place(
+                "---\r\ntype: TabKanbanCard\r\n---\r\n# x\r\n",
+                "todo",
+                Some(1)
+            )
+            .unwrap(),
+            "---\r\ntype: TabKanbanCard\r\ncolumn: todo\r\npriority: 1\r\n---\r\n# x\r\n"
+        );
+    }
+
+    #[test]
+    fn a_layout_that_cannot_be_edited_alone_is_refused() {
+        for source in [
+            "# no frontmatter\n",
+            "---\n{type: TabKanbanCard, column: todo}\n---\n",
+            "---\ntype: TabKanbanCard\ncolumn:\n  - todo\n---\n",
+            "---\ntype: TabKanbanCard\n\"column\": todo\n---\n",
+        ] {
+            assert_eq!(with_place(source, "doing", Some(1)), None, "{source}");
+        }
+    }
+
+    #[test]
+    fn a_title_loses_its_number() {
+        assert_eq!(plain_title("0007 — Start TabHub"), "Start TabHub");
+        assert_eq!(plain_title("Start TabHub"), "Start TabHub");
+        assert_eq!(plain_title("0007"), "0007");
     }
 }

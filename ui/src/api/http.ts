@@ -15,6 +15,7 @@ import type {
   InboxItem,
   JoinPrompt,
   Line,
+  MoveIssueRequest,
   NewDiscussionRequest,
   NewSeedRequest,
   Project,
@@ -287,6 +288,10 @@ export class HttpClient implements TabClient {
 
   boards(project: string): Promise<Board[]> {
     return this.request("GET", `/projects/${enc(project)}/boards`);
+  }
+
+  moveIssue(project: string, request: MoveIssueRequest): Promise<Board> {
+    return this.request("POST", `/projects/${enc(project)}/boards/moves`, { json: request });
   }
 
   hive(project: string): Promise<Hive> {

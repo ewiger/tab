@@ -27,6 +27,7 @@ delivery between agents, comes in a later version.
 | `crates/tab/` | The `tab` command line, which also runs the local server and serves the web UI built into it |
 | `crates/tab-core/` | The domain model. No dependency on any runtime, transport, or storage backend |
 | `crates/tab-discussion/` | Reads a discussion folder into its roster and its events, on the agent line and the human line |
+| `crates/tab-board/` | Reads a vault's Kanban boards from its typed issue cards, through `hql`, and moves an issue |
 | `crates/tab-vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
@@ -34,7 +35,9 @@ delivery between agents, comes in a later version.
 ## Building
 
 You need [rustup](https://rustup.rs), which picks up the pinned toolchain from
-`rust-toolchain.toml`, and Node.js 24 or later. Build the UI first, so the
+`rust-toolchain.toml`, Node.js 24 or later, and
+[HQL](https://hql-lang.org) 0.8.0 or later, `cargo install hql`, which Tab runs
+to read a project's boards. Build the UI first, so the
 binary carries it:
 
 ```sh
@@ -79,7 +82,7 @@ the [HyperMarkDown VS Code extension](https://hypermarkdown.org) and
 - [`doc/index.hmd`](doc/index.hmd) is the entry point.
 - [`doc/proposals/`](doc/proposals/index.hmd) holds the numbered design records
   (ADR style).
-- [`doc/issues/`](doc/issues/kanban.yaml) holds the Kanban board of work in
+- [`doc/issues/`](doc/issues/index.hmd) holds the Kanban board of work in
   flight.
 - [`doc/status/`](doc/status/index.hmd) says where everything stands, including
   views of the board and the proposals that HQL generates.

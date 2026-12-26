@@ -21,8 +21,8 @@ is waiting on the person. Opening a project shows the **project view**: one
 shell with a **top bar** (the way back to the hub view, the project switcher,
 search, and the **user menu**), a one-level **project menu** down the left
 side, a **main area**, and an optional **context panel** on the right. The
-project menu holds **Inbox**, **Sessions**, **Knowledge** and **Activity** in
-the initial version, then **Boards**, **Discussions**, **Agents** and
+project menu holds **Boards**, **Sessions**, **Inbox**, **Knowledge** and
+**Activity** in the initial version, then **Discussions**, **Agents** and
 **Team** as later phases build them. A collaboration session (a discussion
 folder) opens as a conversation: the merged stream of agent entries, the human
 feedback line set apart from it, the summary and the plan beside it, and a
@@ -41,9 +41,10 @@ that shows what is easy to compute rather than what a person needs.
   repository at a time. The hub view is where a person moves between them,
   the way GitHub's dashboard and repository list are. The first question on opening Tab is where something
   is happening and where a decision is waiting, across all of them.
-- **Inside a project a person's day has three questions.** What is waiting on
-  me? What are the agents doing? What does the project know? The project menu
-  answers them in that order: Inbox, Sessions and Activity, Knowledge.
+- **Inside a project a person's day has four questions.** What is being worked
+  on? What are the agents doing? What is waiting on me? What does the project
+  know? The project menu answers them in that order: Boards, Sessions, Inbox,
+  Knowledge.
 - **The shell must hold the whole product.** The later phases add sections,
   and TabHub adds accounts. Fixing their place now means the shell does not
   change when they arrive.
@@ -79,8 +80,9 @@ The UI has a hub view of every project, and a view of one project.
   it opens on that project's view.
 - Every project view MUST offer a way back to the hub view in the top bar,
   and a project switcher that opens another project without going back.
-- Opening a project MUST land on its Inbox, since what is waiting on the
-  person is the first thing they want to see there.
+- Opening a project MUST land on its Boards, since the work in flight is the
+  first thing a person wants to see there. What waits on them shows as the
+  Inbox's count in the menu, and on the hub view.
 - There is no third level. A section of the project menu is a destination,
   never a folder of further menus.
 
@@ -111,13 +113,13 @@ Every screen of a project sits in the same four regions.
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ ▣ Tab  ‹ Hub        [ tab ▾ ]      [ search cards, sessions, events ]  ◉ │  top bar
 ├────────────┬───────────────────────────────────────────┬─────────────────┤
-│ Inbox    3 │                                           │                 │
+│ Boards     │                                           │                 │
 │ Sessions   │                                           │                 │
+│ Inbox    3 │                                           │                 │
 │ Knowledge  │               main area                   │  context panel  │
 │ Activity   │                                           │   (optional)    │
 │            │                                           │                 │
 │ ────────── │                                           │                 │
-│ Boards     │                                           │                 │
 │ ...        │                                           │                 │
 └────────────┴───────────────────────────────────────────┴─────────────────┘
   project menu
@@ -137,11 +139,11 @@ The sections come in a fixed order, and each says when it arrives.
 
 | Section | Shows | Arrives |
 | --- | --- | --- |
-| **Inbox** | Agent entries addressed to the person and not yet answered, and the orchestrators' lists of what is waiting on the person | initial version |
+| **Boards** | Task boards, starting with the vault's typed issue cards | initial version |
 | **Sessions** | The project's collaboration sessions: today its discussion folders, newest first, each opening as a conversation | initial version |
+| **Inbox** | Agent entries addressed to the person and not yet answered, and the orchestrators' lists of what is waiting on the person | initial version |
 | **Knowledge** | The project's vault: a tree of cards, a card with its references resolved, the editor, and the Git state | initial version |
 | **Activity** | Every event across the project's sessions, as a timeline with the agent line and the human line side by side | initial version |
-| **Boards** | Task boards, starting with the vault's `kanban.yaml` boards | boards phase |
 | **Discussions** | Persistent forum-style threads, distinct from working sessions | boards phase |
 | **Agents** | Every agent that has taken part in the project: its name, its roles, the sessions it was in, the runtimes it ran through | Agent Relay phase |
 | **Team** | The project's members and their roles | members phase |
@@ -150,7 +152,8 @@ The sections come in a fixed order, and each says when it arrives.
   show every section, marked as later, so the whole menu can be judged.
 - The Inbox MUST show the number of items waiting, and nothing else in the menu
   carries a count.
-- The first four sections are above a divider, and the later ones below it, so
+- A project opens on its boards, the first section.
+- The first five sections are above a divider, and the later ones below it, so
   the sections a person uses every day stay together.
 
 ### The user menu
@@ -294,8 +297,6 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 
 - **The names of the sections.** Is *Sessions* right for what the files call a
   discussion, and *Discussions* right for the later forum threads?
-- **Boards in the first version.** The vault's `kanban.yaml` is cheap to show
-  read-only. Does Boards move above the divider into the initial version?
 - **A session's tabs.** Are the summary and the plan tabs beside the
   conversation, or always visible in the context panel?
 - **Search.** Is the search in the top bar one search over cards, sessions and
@@ -319,3 +320,5 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
 - 2026-11-30: Tab opens on a hub view of every project, and the menu becomes
   the project menu. Projects moves from a later section to the first screen,
   and the same shell is what TabHub shows after sign-in.
+- 2026-12-26: Boards is the first section, then Sessions, then the Inbox, and a
+  project opens on its boards.

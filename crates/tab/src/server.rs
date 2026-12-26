@@ -570,10 +570,19 @@ async fn card_save(
     .await
 }
 
-/// The project's Kanban boards, read from its `kanban.yaml` files.
+/// The project's Kanban boards, read from its issue cards.
 async fn board_list(State(state): State<AppState>, Path(p): Path<String>) -> Response {
     blocking(StatusCode::OK, move || {
         boards::read(&state.workspace.project(&p)?)
+    })
+    .await
+}
+
+/// Moves an issue on a board, in its card's frontmatter.
+async fn board_move(State(state): State<AppState>, Path(p): Path<String>, body: Bytes) -> Response {
+    blocking(StatusCode::OK, move || {
+        let request: tab_board::Move = parse_body(&body)?;
+        boards::move_issue(&state.workspace.project(&p)?, &request)
     })
     .await
 }
@@ -687,6 +696,10 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
             get(card_detail).put(card_save),
         )
         .route("/api/projects/{p}/boards", get(board_list))
+        .route(
+            "/api/projects/{p}/boards/moves",
+            axum::routing::post(board_move),
+        )
         .route("/api/projects/{p}/hive", get(hive_read))
         .route(
             "/api/projects/{p}/hive/seeds",

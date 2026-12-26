@@ -1,24 +1,22 @@
 import type { Board, BoardIssue } from "../api/types";
 import type { FixtureCard } from "./projects";
 
-// The board the fixtures read: the tab project's own doc/issues/kanban.yaml,
-// as TAB-0011's API answers it. Issue 0002's card says backlog while the
-// board has it in todo, and 0004 lists a file the vault does not have, so
-// the prototype shows both kinds of check.
+// The board the fixtures read: the tab project's own doc/issues/, as
+// TAB-0011's API answers it. The card of 0002 has no date, and 0004 names a
+// column that does not exist, so the prototype shows a broken card in a lane
+// and one that has none.
 
 const ISSUES = "issues";
 
 function issue(id: string, title: string, slug: string, more: Partial<BoardIssue> = {}): BoardIssue {
   const archived = more.archived ?? false;
-  const file = `${archived ? "archive/" : ""}${id}-${slug}.hmd`;
   return {
     id,
     title,
-    file,
-    card: `${ISSUES}/${file}`,
+    card: `${ISSUES}/${archived ? "archive/" : ""}${id}-${slug}.hmd`,
     archived,
     opened: "2026-11-29",
-    column_line: null,
+    priority: null,
     related: [],
     summary: null,
     checks: [],
@@ -26,54 +24,47 @@ function issue(id: string, title: string, slug: string, more: Partial<BoardIssue
   };
 }
 
-const tab0001 = { label: "TAB-0001", href: "../proposals/TAB-0001.hmd", card: "proposals/TAB-0001.hmd" };
+const tab0001 = { label: "TAB-0001", raw: "[[/proposals/TAB-0001]]", card: "proposals/TAB-0001.hmd" };
 
 function tabBoard(): Board {
   return {
-    path: `${ISSUES}/kanban.yaml`,
-    title: "doc/issues/ Kanban board",
-    description: "The index of doc/issues/.",
-    last_id: 8,
+    path: ISSUES,
+    title: "The work in flight",
     problems: [],
     columns: [
       {
         name: "backlog",
         description: "Issues that are not yet prioritized.",
         declared: true,
-        issues: [
-          issue("0004", "Find out what Agent Relay actually provides", "what-agent-relay-provides", {
-            column_line: null,
-            card: null,
-            opened: null,
-            checks: [{ kind: "missing-card" }],
-          }),
-        ],
+        prioritized: true,
+        issues: [],
       },
       {
         name: "todo",
         description: "Issues that are prioritized and ready to work on.",
         declared: true,
+        prioritized: true,
         issues: [
           issue("0006", "Prototype the UI shell on fixture data", "prototype-the-ui-shell", {
+            priority: 1,
             opened: "2026-11-30",
-            column_line: "todo",
-            related: [{ label: "TAB-0002", href: "../proposals/TAB-0002.hmd", card: null }],
+            related: [{ label: "TAB-0002", raw: "[[/proposals/TAB-0002]]", card: null }],
             summary: "The design of Tab is to be settled on screen. Nothing of the shell can be clicked yet.",
           }),
           issue("0002", "The Agent Relay and UI notes are empty", "the-relay-and-ui-notes-are-empty", {
-            column_line: "backlog",
+            priority: 2,
             related: [tab0001],
             summary: "TAB-0001 was worked out of the local notes, and only one of the three notes had any content.",
-            checks: [{ kind: "column-mismatch", line: "backlog" }],
+            checks: [{ kind: "broken-type", problem: "field `opened`: it is missing" }],
           }),
           issue("0005", "Specify the Tab domain model", "specify-the-domain-model", {
-            column_line: "todo",
+            priority: 3,
             related: [tab0001],
             summary: "TAB-0001 names seventeen entities and says what each one is, but not what each one holds or how they relate.",
           }),
           issue("0003", "CI: build, test, and lint the vault", "ci", {
-            column_line: "todo",
-            related: [{ label: "the stack", href: "../stack.hmd", card: "stack.hmd" }],
+            priority: 4,
+            related: [{ label: "the stack", raw: "[[/stack]]", card: "stack.hmd" }],
             summary: "Nothing checks a pull request. One GitHub Actions workflow runs the gates the stack card lists.",
           }),
         ],
@@ -82,15 +73,16 @@ function tabBoard(): Board {
         name: "doing",
         description: "Issues that are currently being worked on.",
         declared: true,
+        prioritized: true,
         issues: [
           issue("0007", "Start TabHub on a local Supabase stack", "start-tabhub", {
+            priority: 1,
             opened: "2026-11-30",
-            column_line: "doing",
-            related: [{ label: "TAB-0009", href: "../proposals/TAB-0009/index.hmd", card: null }],
+            related: [{ label: "TAB-0009", raw: "[[/proposals/TAB-0009/index]]", card: null }],
             summary: "TabHub hosts Tab for agent teams, on Supabase, and is built in this repository. Nothing of it exists yet.",
           }),
           issue("0001", "Publish the repository and its first commit", "publish-the-repository", {
-            column_line: "doing",
+            priority: 2,
             related: [tab0001],
             summary: "The project exists only as a local folder. It becomes the GitHub repository, with a first commit holding the walking skeleton.",
           }),
@@ -100,13 +92,27 @@ function tabBoard(): Board {
         name: "done",
         description: "Issues that have been completed.",
         declared: true,
+        prioritized: false,
         issues: [
           issue("0008", "Tab as the hive's bus: agents coordinate through Tab itself", "tab-as-the-hives-bus", {
             archived: true,
             opened: "2026-11-30",
-            column_line: "done",
-            related: [{ label: "TAB-0008", href: "../../proposals/TAB-0008/index.hmd", card: null }],
+            related: [{ label: "TAB-0008", raw: "[[/proposals/TAB-0008/index]]", card: null }],
             summary: "The first attempt at a hive failed in part because its agents coordinated in side channels.",
+          }),
+        ],
+      },
+      {
+        name: "unplaced",
+        description: "Cards that name no column of the board.",
+        declared: false,
+        prioritized: false,
+        issues: [
+          issue("0004", "Find out what Agent Relay actually provides", "what-agent-relay-provides", {
+            priority: 1,
+            related: [tab0001],
+            summary: "Nobody has checked which of its features Agent Relay implements.",
+            checks: [{ kind: "broken-type", problem: "field `column`: `column: Column` does not hold" }],
           }),
         ],
       },
@@ -119,71 +125,24 @@ export function fixtureBoards(): Record<string, Board[]> {
   return { tab: [tabBoard()] };
 }
 
-function issueCard(path: string, title: string, body: string): FixtureCard {
-  return { path, title, git: "clean", frontmatter: {}, body };
+/** An issue's card, written from what the board says of it, with what else its body holds. */
+function issueCard(issue: BoardIssue, column: string, more: string): FixtureCard {
+  const title = `${issue.id} — ${issue.title}`;
+  const frontmatter: Record<string, string> = { type: "TabKanbanCard", column };
+  if (issue.priority !== null) frontmatter["priority"] = String(issue.priority);
+  if (issue.opened !== null) frontmatter["opened"] = issue.opened;
+  const related = issue.related.map((r) => `- ${r.raw.replace("]]", `|${r.label}]]`)}\n`).join("");
+  const body = `# ${title}\n\n## What\n\n${issue.summary ?? ""}\n${more}${related === "" ? "" : `\n## Related\n\n${related}`}`;
+  return { path: issue.card, title, git: "clean", frontmatter, body };
 }
 
-/** The issue cards of the tab project's board, in its fixture vault. */
-const tabIssueCards: FixtureCard[] = [
-  issueCard(
-    "issues/0007-start-tabhub.hmd",
-    "0007 — Start TabHub on a local Supabase stack",
-    `# 0007 — Start TabHub on a local Supabase stack
+/** What the cards of some issues hold beside what the board shows. */
+const MORE: Record<string, string> = {
+  "0002": "\n## Done when\n\n- The notes are filled, or their loss is recorded.\n",
+  "0007": "\n## Done when\n\n- `supabase start` runs the stack, and the first migration applies.\n- `tabhub` answers `/api/health` with `\"mode\": \"hub\"`.\n",
+};
 
-**Column**: doing
-**Opened**: 2026-11-30
-**Related**: [TAB-0009](../proposals/TAB-0009/index.hmd)
-
-## What
-
-TabHub hosts Tab for agent teams, on Supabase, and is built in this
-repository. Nothing of it exists yet.
-
-## Done when
-
-- \`supabase start\` runs the stack, and the first migration applies.
-- \`tabhub\` answers \`/api/health\` with \`"mode": "hub"\`.
-`,
-  ),
-  issueCard(
-    "issues/0002-the-relay-and-ui-notes-are-empty.hmd",
-    "0002 — The Agent Relay and UI notes are empty",
-    `# 0002 — The Agent Relay and UI notes are empty
-
-**Column**: backlog
-**Opened**: 2026-11-29
-**Related**: [TAB-0001](../proposals/TAB-0001.hmd)
-
-## What
-
-TAB-0001 was worked out of the local notes, and only one of the three notes
-had any content.
-
-## Done when
-
-- The notes are filled, or their loss is recorded.
-`,
-  ),
-];
-
-/** A short card for every issue of `board` that names one and has none above, written from what the board says. */
-function generatedCards(board: Board, given: readonly FixtureCard[]): FixtureCard[] {
-  const out: FixtureCard[] = [];
-  for (const column of board.columns) {
-    for (const i of column.issues) {
-      if (i.card === null || given.some((c) => c.path === i.card)) continue;
-      const related = i.related.map((r) => `[${r.label}](${r.href})`).join(", ");
-      const lines = [`# ${i.id} — ${i.title}`, "", `**Column**: ${i.column_line ?? column.name}`];
-      if (i.opened !== null) lines.push(`**Opened**: ${i.opened}`);
-      if (related !== "") lines.push(`**Related**: ${related}`);
-      lines.push("", "## What", "", i.summary ?? "", "");
-      out.push(issueCard(i.card, `${i.id} — ${i.title}`, lines.join("\n")));
-    }
-  }
-  return out;
-}
-
-/** Every issue card of the tab project's board: the two written above, and one for each other issue with a card. */
+/** Every issue card of the tab project's board. */
 export function tabBoardCards(): FixtureCard[] {
-  return [...tabIssueCards, ...generatedCards(tabBoard(), tabIssueCards)];
+  return tabBoard().columns.flatMap((c) => c.issues.map((i) => issueCard(i, c.declared ? c.name : "somewhere", MORE[i.id] ?? "")));
 }

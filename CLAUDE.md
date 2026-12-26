@@ -31,9 +31,11 @@ Treat `doc/` as a modular knowledge base. It is a HyperMarkDown vault
 - `doc/stack.hmd` declares the implementation languages, tooling, and code
   conventions.
 - `doc/wiki/` holds concept cards and the conventions of this knowledge base.
-- `doc/issues/` is the Kanban board of work in flight: `kanban.yaml` is its
-  index, and each issue is one `NNNN-slug.hmd` card. See
-  `doc/wiki/kanban.hmd`.
+- `doc/issues/` is the Kanban board of work in flight: each issue is one
+  `NNNN-slug.hmd` card, typed as a `TabKanbanCard` in its frontmatter, and
+  the cards are the board. See `doc/wiki/kanban.hmd`.
+- `doc/.hql/lib/tab/` holds Tab's own HQL: the types and the queries. The `tab`
+  binary carries it.
 - `doc/proposals/` holds numbered ADR/RFC-style records, `TAB-NNNN/index.hmd`,
   from `doc/proposals/TEMPLATE.md`.
 - `doc/status/` says where everything stands: one tracker per thing that

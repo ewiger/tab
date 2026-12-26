@@ -2424,7 +2424,7 @@ select:disabled {
   gap: 0.4rem;
 }
 
-/* Boards: a project's kanban.yaml boards (TAB-0011). The layout follows
+/* Boards: a project's Kanban boards (TAB-0011). The layout follows
    the reference boards: lanes with a fixed head and a count, cards with a
    column-coloured stripe, the persistent id in mono that never wraps, and
    small outlined flags whose colour carries their meaning. */
@@ -2772,4 +2772,44 @@ p.board-problems {
   border-top: 1px solid var(--rule);
   padding-top: 0.6rem;
   font-size: 0.88rem;
+}
+
+/* Moving an issue: the lanes that take it, and where it would land. */
+
+.issue-card.is-dragging {
+  opacity: 0.45;
+}
+
+.board-lane.is-target {
+  border-color: var(--accent);
+}
+
+.board-lane.is-closed {
+  opacity: 0.55;
+}
+
+.board-lane__body > li {
+  position: relative;
+}
+
+.board-lane__body > .drop-above::before,
+.board-lane__body > .drop-end {
+  content: "";
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.board-lane__body > .drop-above::before {
+  position: absolute;
+  inset: calc(-0.275rem - 1px) 0 auto;
+}
+
+/* Drawn in the gap below the last card, so that nothing shifts under the pointer. */
+.board-lane__body > .drop-end {
+  margin: calc(-0.275rem - 1px) 0;
+}
+
+select.issue-panel__column {
+  font-size: 0.85rem;
 }

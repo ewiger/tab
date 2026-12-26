@@ -1,8 +1,9 @@
+---
+type: TabKanbanCard
+column: done
+opened: 2026-12-26
+---
 # 0010 — Keep Tab's own files in `~/.tab/`
-
-**Column**: done
-**Opened**: 2026-12-26
-**Related**: [TAB-0007](../../proposals/TAB-0007/index.hmd)
 
 ## What
 
@@ -22,3 +23,7 @@ from the old directory to `~/.tab/` by hand.
   directory.
 - `TAB_CONFIG_DIR` still names another directory instead.
 - The README, TAB-0007 and the core tracker say so.
+
+## Related
+
+- [[/proposals/TAB-0007/index|TAB-0007]]

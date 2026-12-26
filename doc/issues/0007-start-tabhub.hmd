@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: doing
+priority: 3
+opened: 2026-12-06
+---
 # 0007 — Start TabHub on a local Supabase stack
-
-**Column**: doing
-**Opened**: 2026-12-06
-**Related**: [TAB-0009](../proposals/TAB-0009/index.hmd)
 
 ## What
 
@@ -27,3 +29,7 @@ server, on a Supabase stack that runs on a developer's machine:
   names.
 - No Tab crate gains a dependency on a TabHub crate, on `sqlx` or on Supabase.
 - The gates in the stack card pass, and the hub tracker records the slice.
+
+## Related
+
+- [[/proposals/TAB-0009/index|TAB-0009]]

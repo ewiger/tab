@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-/** The sections of the project menu. */
-export type Section = "inbox" | "sessions" | "knowledge" | "activity" | "hive" | "boards";
+/** The sections of the project menu, in its order. */
+export type Section = "boards" | "sessions" | "inbox" | "knowledge" | "activity" | "hive";
 /** The sections that arrive in later phases. */
 export type LaterSection = "discussions" | "agents" | "team";
 
@@ -38,6 +38,11 @@ function isTab(s: string | null): s is SessionTab {
   return s === "conversation" || s === "summary" || s === "plan";
 }
 
+/** Where a project opens: its boards. */
+export function projectHome(project: string): Route {
+  return { screen: "boards", project, board: null, issue: null };
+}
+
 /** Reads a route from a location hash such as `#/p/tab/inbox`. */
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#/, "");
@@ -51,6 +56,7 @@ export function parseRoute(hash: string): Route {
 
   switch (section) {
     case undefined:
+      return projectHome(project);
     case "inbox":
       return { screen: "inbox", project };
     case "sessions": {

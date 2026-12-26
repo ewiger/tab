@@ -1,6 +1,6 @@
 import { projectProblem } from "../api/derive";
 import { useAsync } from "../lib/app";
-import { hrefFor, type Route } from "../lib/router";
+import { hrefFor, projectHome, type Route } from "../lib/router";
 import { usePopover } from "./usePopover";
 
 /** The same section in another project, where that makes sense. */
@@ -15,10 +15,12 @@ function sameSectionIn(route: Route, project: string): Route {
       return { screen: "activity", project };
     case "hive":
       return { screen: "hive", project, tab: route.tab };
+    case "inbox":
+      return { screen: "inbox", project };
     case "later":
       return { ...route, project };
     default:
-      return { screen: "inbox", project };
+      return projectHome(project);
   }
 }
 

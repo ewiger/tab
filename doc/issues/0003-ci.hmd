@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 4
+opened: 2026-11-29
+---
 # 0003 — CI: build, test, and lint the vault
-
-**Column**: todo
-**Opened**: 2026-11-29
-**Related**: [the stack](../stack.hmd)
 
 ## What
 
@@ -21,3 +23,7 @@ stack card lists:
 - The workflow runs on every push and pull request to `main`, and passes.
 - The `hmd` and `hql` versions it uses are pinned, and match the ones the
   status page names.
+
+## Related
+
+- [[/stack|the stack]]

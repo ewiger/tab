@@ -199,6 +199,20 @@ describe("the HTTP client's newer routes", () => {
     expect(calls).toEqual([{ url, method, headers: { Accept: "application/json" }, body: undefined }]);
   });
 
+  it("sends a move as JSON", async () => {
+    answer = json(200, {});
+    const move = { board: "issues", issue: "0001", from: "todo", to: "doing", before: null };
+    await client.moveIssue("tab", move);
+    expect(calls).toEqual([
+      {
+        url: "/api/projects/tab/boards/moves",
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(move),
+      },
+    ]);
+  });
+
   it("creates a discussion with a JSON body", async () => {
     answer = json(201, { id: "2026-11-30-x-01", folder: "doc/discussion/2026-11-30-x-01", warnings: [] });
     await client.createDiscussion("tab", { slug: "x", goal: "g", orchestrator: "alice" });

@@ -1,5 +1,5 @@
-//! Boards' endpoint: the project's `kanban.yaml` boards, read from its
-//! vault, and nothing written.
+//! Boards' endpoint: the project's boards, read from the issue cards of its
+//! vault, and an issue moved in its card.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -20,11 +20,15 @@ use common::setup;
 const ADDR: &str = "127.0.0.1:7340";
 
 async fn send(config: &Path, method: &str, uri: &str) -> (StatusCode, Value) {
+    send_body(config, method, uri, Body::empty()).await
+}
+
+async fn send_body(config: &Path, method: &str, uri: &str, body: Body) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(uri)
         .header("host", ADDR)
-        .body(Body::empty())
+        .body(body)
         .unwrap();
     let app = tab::server::app_with(
         config.to_path_buf(),
@@ -37,24 +41,11 @@ async fn send(config: &Path, method: &str, uri: &str) -> (StatusCode, Value) {
     (status, serde_json::from_slice(&bytes).unwrap())
 }
 
-const BOARD: &str = r#"board:
-  title: "doc/issues/ Kanban board"
-  description: "The index of doc/issues/."
-  columns: [
-    { name: "todo", description: "Ready." },
-    { name: "doing", description: "In progress." }
-  ]
-  last_id: 2
-  items:
-    todo:
-      - id: "0001"
-        title: "First"
-        file: "0001-first.hmd"
-    doing:
-      - id: "0002"
-        title: "Second"
-        file: "0002-second.hmd"
-"#;
+fn card(id: &str, column: &str, priority: u64) -> String {
+    format!(
+        "---\ntype: TabKanbanCard\ncolumn: {column}\npriority: {priority}\nopened: 2026-12-26\n---\n# {id} — Issue\n\n## What\n\nThe work.\n"
+    )
+}
 
 #[tokio::test]
 async fn a_project_with_no_board_answers_none() {
@@ -65,45 +56,31 @@ async fn a_project_with_no_board_answers_none() {
 }
 
 #[tokio::test]
-async fn the_board_is_read_from_the_files_and_left_as_it_is() {
+async fn the_board_is_read_from_the_cards_and_leaves_them_as_they_are() {
     let (config, _work, root) = setup();
     let issues = root.join("doc/issues");
     fs::create_dir_all(&issues).unwrap();
-    fs::write(issues.join("kanban.yaml"), BOARD).unwrap();
-    fs::write(
-        issues.join("0001-first.hmd"),
-        "# 0001 — First\n\n**Column**: todo\n\n## What\n\nThe first.\n",
-    )
-    .unwrap();
-    fs::write(
-        issues.join("0002-second.hmd"),
-        "# 0002 — Second\n\n**Column**: todo\n\n## What\n\nMoved on the board only.\n",
-    )
-    .unwrap();
+    fs::write(issues.join("0001-first.hmd"), card("0001", "todo", 1)).unwrap();
+    fs::write(issues.join("0002-second.hmd"), card("0002", "todo", 0)).unwrap();
 
     let (status, body) = send(config.path(), "GET", "/api/projects/p/boards").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let board = &body[0];
-    assert_eq!(board["path"], "issues/kanban.yaml");
-    assert_eq!(board["columns"][0]["name"], "todo");
-    assert_eq!(board["columns"][0]["issues"][0]["id"], "0001");
+    assert_eq!(board["path"], "issues");
+    let todo = &board["columns"][1];
+    assert_eq!(todo["name"], "todo");
+    assert_eq!(todo["issues"][1]["id"], "0001");
+    assert_eq!(todo["issues"][1]["card"], "issues/0001-first.hmd");
+    assert_eq!(todo["issues"][1]["checks"], json!([]));
+    assert_eq!(todo["issues"][0]["checks"][0]["kind"], "broken-type");
     assert_eq!(
-        board["columns"][0]["issues"][0]["card"],
-        "issues/0001-first.hmd"
-    );
-    assert_eq!(board["columns"][0]["issues"][0]["checks"], json!([]));
-    assert_eq!(
-        board["columns"][1]["issues"][0]["checks"],
-        json!([{ "kind": "column-mismatch", "line": "todo" }])
-    );
-    assert_eq!(
-        fs::read_to_string(issues.join("kanban.yaml")).unwrap(),
-        BOARD
+        fs::read_to_string(issues.join("0001-first.hmd")).unwrap(),
+        card("0001", "todo", 1)
     );
 }
 
 #[tokio::test]
-async fn boards_take_no_writes() {
+async fn the_boards_themselves_take_no_writes() {
     let (config, _work, _root) = setup();
     let (status, _) = send(config.path(), "POST", "/api/projects/p/boards").await;
     assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
@@ -114,4 +91,36 @@ async fn an_unknown_project_is_not_found() {
     let (config, _work, _root) = setup();
     let (status, _) = send(config.path(), "GET", "/api/projects/nope/boards").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_issue_moves_in_its_card() {
+    let (config, _work, root) = setup();
+    let issues = root.join("doc/issues");
+    fs::create_dir_all(&issues).unwrap();
+    fs::write(issues.join("0001-first.hmd"), card("0001", "todo", 1)).unwrap();
+    fs::write(issues.join("0002-second.hmd"), card("0002", "doing", 1)).unwrap();
+    let uri = "/api/projects/p/boards/moves";
+    let request = json!({
+        "board": "issues", "issue": "0001",
+        "from": "todo", "to": "doing", "before": "0002",
+    });
+
+    let (status, body) =
+        send_body(config.path(), "POST", uri, Body::from(request.to_string())).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["columns"][1]["issues"], json!([]));
+    assert_eq!(body["columns"][2]["issues"][0]["id"], "0001");
+    assert_eq!(
+        fs::read_to_string(issues.join("0001-first.hmd")).unwrap(),
+        card("0001", "doing", 1)
+    );
+
+    // The same move again finds the issue gone from where it was seen.
+    let (status, body) =
+        send_body(config.path(), "POST", uri, Body::from(request.to_string())).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+
+    let (status, _) = send_body(config.path(), "POST", uri, Body::from("{}")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }

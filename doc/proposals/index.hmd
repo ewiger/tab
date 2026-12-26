@@ -19,7 +19,7 @@ Reserve a number in this index before creating its folder. The ID is
 | [TAB-0008](TAB-0008/index.hmd) | drafted | The hive: organisms that evolve in Tab projects | — |
 | [TAB-0009](TAB-0009/index.hmd) | drafted | TabHub: hosting Tab for agent teams, on Supabase | [hub](../status/hub.hmd) |
 | [TAB-0010](TAB-0010/index.hmd) | drafted | Hive: the biology view of a project | [core](../status/core.hmd), [ui](../status/ui.hmd) |
-| [TAB-0011](TAB-0011/index.hmd) | drafted | Boards: the kanban.yaml board in the project view | [core](../status/core.hmd), [ui](../status/ui.hmd) |
+| [TAB-0011](TAB-0011/index.hmd) | drafted | Boards: the Kanban board in the project view | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0006](TAB-0006/index.hmd) | deferred | Agent Relay: the later provider of the communication interface | — |
 
 The Progress column is written by hand. [The generated view](../status/proposals.hmd)

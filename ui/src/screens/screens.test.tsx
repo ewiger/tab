@@ -233,7 +233,7 @@ describe("every screen", () => {
     ["#/p/atlas/inbox", "Waiting on you"],
     ["#/p/garden/knowledge", "garden"],
     ["#/p/tab/later/discussions", "Discussions"],
-    ["#/p/tab/boards", "doc/issues/ Kanban board"],
+    ["#/p/tab/boards", "The work in flight"],
     ["#/p/atlas/boards", "Boards"],
   ])("renders %s", async (hash, heading) => {
     openAt(hash);

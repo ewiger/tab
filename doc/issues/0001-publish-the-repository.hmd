@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: doing
+priority: 1
+opened: 2026-11-29
+---
 # 0001 — Publish the repository and its first commit
-
-**Column**: doing
-**Opened**: 2026-11-29
-**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd)
 
 ## What
 
@@ -25,3 +27,7 @@ knowledge base:
 - `cargo test`, `npm run build` in `ui/`, and `hmd lint` in `doc/` pass on a
   fresh clone.
 - Nothing committed links into `doc/notes/` or `doc/memory/`.
+
+## Related
+
+- [[/proposals/TAB-0001/index|TAB-0001]]

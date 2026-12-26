@@ -20,6 +20,10 @@ jobs:
       - name: Install the pinned toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: hql-0.8.0
+      - name: Install hql, which tab runs to read the boards
+        run: cargo install hql --version 0.8.0 --locked
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets
       - run: cargo test --locked --no-fail-fast

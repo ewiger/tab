@@ -21,9 +21,10 @@ Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
 
-**Boards is served.** `tab-board` reads every `kanban.yaml` of a vault and the
-issue cards it lists, and checks that the two agree; the server answers it,
-read-only, for a project. Nothing is written.
+**Boards is served.** An issue is a card typed as a `TabKanbanCard`, a type
+written in HQL. `tab-board` runs `hql` to read a vault's issues and what is
+wrong with a broken one; the server answers them as boards for a project, and
+moves an issue by changing its card's frontmatter.
 
 **Hive is served.** `tab-hive` reads a vault as biology: organism and
 product genomes with their genes, the organisms and their generations with
@@ -62,7 +63,6 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
 | backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
-| backlog | **Move an issue between columns.** Change `kanban.yaml` and the card's `**Column**:` line together, keeping the YAML's comments, and re-render the generated board | Not in this version: the re-render and the commit need `hql` and git | [[tab-0011#moving-an-issue-later]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 ## Broken
 
@@ -74,6 +74,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Limitation | Why it stands | References |
 | --- | --- | --- |
+| Boards needs `hql` on the `PATH`, or named in `TAB_HQL` | The type is written once, in HQL, and Tab does not repeat its rules. Without `hql` the endpoint answers an error that says how to install it | [[tab-0011#what-boards-reads]] |
+| A project that keeps its board in `kanban.yaml` shows no board | One format; its cards are converted by hand | [[tab-0011#backwards-compatibility]] |
 | The server has no authentication | It binds loopback and serves one person. Any local caller can post as any agent, though never on a person's line | [[tab-0001#security-considerations]], [[tab-0007#agents]] |
 | Each `tab wait` polls the files itself, every 500 ms; an entry written between two waits is caught only with `--pending` | A wait holds no state between calls. A runner with many agents pays a few `stat` calls per agent per tick | [[tab-0004#the-inbox-of-an-agent]] |
 | Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
@@ -89,11 +91,16 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
-- **The Boards endpoint** — `GET /api/projects/{p}/boards`, every
-  `kanban.yaml` of the vault with its columns in flow order, each issue with
-  what its card adds (`Opened`, `Related`, the first paragraph of *What*) and
-  the checks where the board and the card disagree; any other method is
-  refused. [[tab-0011#what-boards-reads]], [[tab-0011#the-checks]],
+- **Moving an issue** — `POST /api/projects/{p}/boards/moves` changes the
+  `column` and the `priority` in the issue's frontmatter, pushes down only the
+  issues in its way, keeps every other byte, and refuses a move made on a board
+  that has changed. The commit and any generated view stay with the person.
+  [[tab-0011#moving-an-issue]]
+- **The Boards endpoint** — `GET /api/projects/{p}/boards`, a board for each
+  folder of cards typed as `TabKanbanCard`, with its columns in flow order,
+  each issue with what its card says, and what is wrong with a broken one. It
+  is read by `hql`, with the type and the program carried in the binary.
+  [[tab-0011#what-boards-reads]], [[tab-0011#the-checks]],
   [[tab-0011#the-api]]
 - **Leap designs as genomes** — a leap card with a gene table reads as an
   organism genome, and a parent that names a genome points at its path.
@@ -160,7 +167,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   paths, a placeholder page when built without the UI, and the request checks
   on every route [[tab-0007#the-program]].
 - **`tab open` and `tab stop`** — find or start the server in the background,
-  open the browser on the project's inbox or on the hub view, and stop only a
+  open the browser on the project's boards or on the hub view, and stop only a
   server Tab started [[tab-0007#the-server]].
 - **The person's settings** — the name a person writes feedback as, in
   `settings.toml`, set with `tab settings set name` or `PUT /api/settings`,
@@ -211,6 +218,10 @@ cargo test
 
 ## Changelog
 
+- 2026-12-26: issues are typed cards read through `hql`, and `kanban.yaml` is
+  gone (issue 0011).
+- 2026-12-26: an issue moves between columns through the API, and `tab open`
+  opens a project on its boards (issue 0009).
 - 2026-12-26: Tab's configuration directory is `~/.tab/` on every operating
   system, no longer the operating system's own (issue 0010).
 - 2026-12-06: the Boards endpoint and `tab-board` (issue 0009).

@@ -17,6 +17,7 @@ import type {
   InboxItem,
   JoinPrompt,
   Line,
+  MoveIssueRequest,
   NewDiscussionRequest,
   NewSeedRequest,
   Project,
@@ -32,6 +33,12 @@ import { fixtureBoards } from "../fixtures/boards";
 import { emptyHive, fixtureHives } from "../fixtures/hive";
 import { FIXTURE_NAME, FIXTURE_NOW, FIXTURE_VERSION, fixtureProjects, type FixtureCard, type FixtureProject } from "../fixtures/projects";
 import { linksIn, resolveCardLink } from "../lib/paths";
+
+/** An issue card's source with its frontmatter's column and priority set. */
+function withPlace(source: string, column: string, priority: number | null): string {
+  const placed = source.replace(/^priority: .*\n/m, "").replace(/^column: .*$/m, `column: ${column}`);
+  return priority === null ? placed : placed.replace(/^(column: .*)$/m, `$1\npriority: ${priority}`);
+}
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -569,6 +576,53 @@ export class FixtureClient implements TabClient {
 
   async boards(project: string): Promise<Board[]> {
     return clone(this.boardsByProject[this.open(project).name] ?? []);
+  }
+
+  /** As the server's move: the issue's card takes the new column, and the cards below it make room. */
+  async moveIssue(project: string, request: MoveIssueRequest): Promise<Board> {
+    const p = this.open(project);
+    const board = (this.boardsByProject[p.name] ?? []).find((b) => b.path === request.board);
+    if (board === undefined) throw new ApiError(404, `no board ${request.board}`);
+    const source = board.columns.find((c) => c.issues.some((i) => i.id === request.issue));
+    const issue = source?.issues.find((i) => i.id === request.issue);
+    if (source === undefined || issue === undefined) throw new ApiError(404, `no issue ${request.issue} on ${board.path}`);
+    if (source.name !== request.from) {
+      throw new ApiError(409, `issue ${issue.id} is in ${source.name} now, not in ${request.from}; look at the board again`);
+    }
+    const target = board.columns.find((c) => c.declared && c.name === request.to);
+    if (target === undefined) throw new ApiError(409, `the board has no column ${request.to}`);
+    if (target !== source && issue.archived) {
+      throw new ApiError(409, `issue ${issue.id} is archived; move its file out of archive/ to work on it again`);
+    }
+    const rest = target.issues.filter((i) => i !== issue);
+    const at = request.before === null ? rest.length : rest.findIndex((i) => i.id === request.before);
+    if (at < 0) throw new ApiError(409, `issue ${request.before} is not in ${target.name} now; look at the board again`);
+    if (target === source && !target.prioritized) return clone(board);
+
+    source.issues = source.issues.filter((i) => i !== issue);
+    if (target.prioritized) {
+      target.issues = [...rest.slice(0, at), issue, ...rest.slice(at)];
+      let last = Math.max(0, ...rest.slice(0, at).map((i) => i.priority ?? 0)) + 1;
+      issue.priority = last;
+      for (const below of rest.slice(at)) {
+        if (below.priority === null || below.priority > last) break;
+        below.priority = ++last;
+      }
+    } else {
+      issue.priority = null;
+      target.issues = [...rest, issue].sort((a, b) => b.id.localeCompare(a.id));
+    }
+    // The move mends a column the card had wrong.
+    if (!source.declared) issue.checks = issue.checks.filter((c) => c.kind !== "broken-type");
+    board.columns = board.columns.filter((c) => c.declared || c.issues.length > 0);
+    for (const i of target.issues) {
+      const card = p.cards.find((c) => c.path === i.card);
+      const placed = card === undefined ? null : withPlace(card.source, target.name, i.priority);
+      if (card === undefined || placed === null || placed === card.source) continue;
+      card.source = placed;
+      if (card.git === "clean") card.git = "modified";
+    }
+    return clone(board);
   }
 
   private hiveOf(project: string): Hive {

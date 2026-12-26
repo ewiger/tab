@@ -84,7 +84,7 @@ fn open_starts_a_server_then_reuses_it_and_stop_stops_it() {
         &["open", "--no-browser", "--addr", &a],
     );
     assert_eq!(out.status.code(), Some(0), "{out:?}");
-    assert_eq!(stdout(&out), format!("http://{a}/#/p/p/inbox\n"));
+    assert_eq!(stdout(&out), format!("http://{a}/#/p/p/boards\n"));
     let health = probe(addr).expect("the server answers");
     let pid: u32 = std::fs::read_to_string(pid_file(config.path(), addr))
         .unwrap()
@@ -109,7 +109,7 @@ fn open_starts_a_server_then_reuses_it_and_stop_stops_it() {
     );
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     let opened: Value = serde_json::from_str(stdout(&out).trim()).unwrap();
-    assert_eq!(opened["url"], format!("http://{a}/#/p/p/inbox"));
+    assert_eq!(opened["url"], format!("http://{a}/#/p/p/boards"));
     assert_eq!(opened["project"], "p");
     assert_eq!(opened["started"], false);
     assert_eq!(probe(addr).unwrap().pid, Some(pid));
@@ -134,7 +134,11 @@ fn open_starts_a_server_then_reuses_it_and_stop_stops_it() {
             &a,
         ],
     );
-    assert_eq!(stdout(&out), format!("http://{a}/#/p/p/inbox\n"), "{out:?}");
+    assert_eq!(
+        stdout(&out),
+        format!("http://{a}/#/p/p/boards\n"),
+        "{out:?}"
+    );
 
     let out = tab(config.path(), &outside, &["stop", "--addr", &a]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");

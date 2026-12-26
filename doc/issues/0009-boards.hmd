@@ -1,25 +1,34 @@
-# 0009 — Boards: the kanban.yaml board in the project view
-
-**Column**: doing
-**Opened**: 2026-12-06
-**Related**: [TAB-0011](../proposals/TAB-0011/index.hmd), [the Kanban convention](../wiki/kanban.hmd)
+---
+type: TabKanbanCard
+column: doing
+priority: 2
+opened: 2026-12-06
+---
+# 0009 — Boards: the Kanban board in the project view
 
 ## What
 
-The board of work in flight is `kanban.yaml` and its cards, and it can only
-be read file by file. The project menu has a *Boards* entry marked as later.
+The board of work in flight is a folder of issue cards, and it can only be read
+file by file. The project menu has a *Boards* entry marked as later.
 
-Boards draws every `kanban.yaml` of a project's vault as a Kanban board in
-the project view, read-only, with the visual patterns of the Harmony
-reference: lanes with a count, a stripe in the column's tone, the persistent
-id in mono, small flags, and the selected issue beside the board. The files
-stay the only state.
+Boards draws a project's issues as a Kanban board in the project view, with
+the visual patterns of the Harmony reference: lanes with a count, a stripe in
+the column's tone, the persistent id in mono, small flags, and the selected
+issue beside the board. The cards stay the only state. A person moves an issue
+on the board, which changes its card, and starts a session from it.
 
 ## Done when
 
 - `GET /api/projects/{p}/boards` answers this repository's board, with no
-  check, and refuses any write.
-- Boards is a section of the project menu, and shows this repository's eight
-  issues in their columns and their order.
-- A card that disagrees with `kanban.yaml` is flagged on the board.
+  check.
+- Boards is a section of the project menu, and shows this repository's issues
+  in their columns and their order.
+- Dragging an issue changes the `column` and the `priority` in its card, and
+  nothing else in it.
+- A card that claims to be an issue and is not is flagged on the board.
 - The core and UI trackers record it, and the owner has walked the board.
+
+## Related
+
+- [[/proposals/TAB-0011/index|TAB-0011]]
+- [[/wiki/kanban|the Kanban convention]]

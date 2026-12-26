@@ -3,12 +3,12 @@ import { useLive } from "../lib/live";
 import { hrefFor, type LaterSection, type Route, type Section } from "../lib/router";
 
 const SECTIONS: { id: Section; label: string }[] = [
-  { id: "inbox", label: "Inbox" },
+  { id: "boards", label: "Boards" },
   { id: "sessions", label: "Sessions" },
+  { id: "inbox", label: "Inbox" },
   { id: "knowledge", label: "Knowledge" },
   { id: "activity", label: "Activity" },
   { id: "hive", label: "Hive" },
-  { id: "boards", label: "Boards" },
 ];
 
 export const LATER: { id: LaterSection; label: string; phase: string; shows: string }[] = [

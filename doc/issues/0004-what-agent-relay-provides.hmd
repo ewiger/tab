@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: backlog
+priority: 1
+opened: 2026-11-29
+---
 # 0004 — Find out what Agent Relay actually provides
-
-**Column**: backlog
-**Opened**: 2026-11-29
-**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd), [TAB-0006](../proposals/TAB-0006/index.hmd)
 
 ## What
 
@@ -26,3 +28,8 @@ Relaycast, and record what works.
 - TAB-0001's open question on Agent Relay's guarantees is answered, and the
   question of where the proof of concept lives is decided.
 - TAB-0006 is reopened and rewritten against what was found.
+
+## Related
+
+- [[/proposals/TAB-0001/index|TAB-0001]]
+- [[/proposals/TAB-0006/index|TAB-0006]]

@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-11-30
+---
 # 0006 — Prototype the UI shell on fixture data
-
-**Column**: todo
-**Opened**: 2026-11-30
-**Related**: [TAB-0002](../proposals/TAB-0002/index.hmd), [the wireframes](../proposals/TAB-0002/wireframes.hmd)
 
 ## What
 
@@ -35,3 +37,8 @@ that the HTTP API will implement.
   TAB-0002 and its wireframes.
 - TAB-0002's open questions on the section names, Boards in the first version,
   and a session's tabs are answered.
+
+## Related
+
+- [[/proposals/TAB-0002/index|TAB-0002]]
+- [[/proposals/TAB-0002/wireframes|the wireframes]]

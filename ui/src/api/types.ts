@@ -412,47 +412,37 @@ export interface NewSeedRequest {
   note: string;
 }
 
-// Boards: the project's kanban.yaml boards (TAB-0011). Read-only; the files
-// are the only state.
+// Boards: the cards of the vault that are typed as issues (TAB-0011). The
+// cards are the only state; the one write moves an issue in its card.
 
-/**
- * Where a board and an issue's card disagree, or the card is missing. The
- * Kanban convention requires none of these to happen; the board shows them
- * instead of choosing a side.
- */
+/** Something wrong with an issue's card, shown on the issue. */
 export type BoardCheck =
-  | { kind: "missing-card" }
-  | { kind: "no-column-line" }
-  | { kind: "column-mismatch"; line: string }
+  /** The card claims to be a `TabKanbanCard`, and `problem` keeps it from being one. */
+  | { kind: "broken-type"; problem: string }
   | { kind: "number-mismatch"; heading: string }
-  | { kind: "duplicate-id" }
-  | { kind: "above-last-id"; last_id: number }
-  | { kind: "unquoted-id" };
+  | { kind: "duplicate-id" };
 
-/** A link of an issue card's `**Related**:` line. */
+/** A reference of an issue card's *Related* section. */
 export interface BoardRelated {
   label: string;
-  /** The link as the card writes it. */
-  href: string;
-  /** The card it leads to, relative to the vault, when it is one. */
+  /** The reference as the card writes it. */
+  raw: string;
+  /** The card it leads to, relative to the vault, when it leads to one. */
   card: string | null;
 }
 
-/** An issue as the board lists it, with what its card adds. */
+/** An issue, as its card says. */
 export interface BoardIssue {
-  /** The persistent identifier as the board writes it, such as `0007`. */
+  /** The persistent identifier, the number its file name starts with, such as `0007`. */
   id: string;
+  /** The card's title, without the number. */
   title: string;
-  /** The `file` the board gives, relative to the board. */
-  file: string;
-  /** The card's path relative to the vault, when the vault has it. */
-  card: string | null;
-  /** Whether the file is under the board's `archive/`. */
+  /** The card's path relative to the vault. */
+  card: string;
+  /** Whether the card is in the board's `archive/`. */
   archived: boolean;
-  /** The card's `**Opened**:` line. */
   opened: string | null;
-  /** The card's `**Column**:` line. */
-  column_line: string | null;
+  priority: number | null;
   related: BoardRelated[];
   /** The first paragraph of the card's *What*, on one line. */
   summary: string | null;
@@ -463,18 +453,31 @@ export interface BoardIssue {
 export interface BoardColumn {
   name: string;
   description: string;
-  /** False for a column that `items` uses and `columns` does not declare. */
+  /** False for the lane of the issues whose card names no column of the board. */
   declared: boolean;
+  /** Whether its issues have a priority a person can change. */
+  prioritized: boolean;
   issues: BoardIssue[];
 }
 
-/** One `kanban.yaml` (`GET /api/projects/{p}/boards`). */
+/** Moves an issue (`POST /api/projects/{p}/boards/moves`). */
+export interface MoveIssueRequest {
+  /** The board's path. */
+  board: string;
+  issue: string;
+  /** The column the person saw it in; the move is refused when it is no longer there. */
+  from: string;
+  /** The column it goes to; the same one to change its priority only. */
+  to: string;
+  /** The issue of `to` it goes above; null for the end of the column. */
+  before: string | null;
+}
+
+/** A folder of issue cards (`GET /api/projects/{p}/boards`). */
 export interface Board {
-  /** The file's path relative to the vault, such as `issues/kanban.yaml`. */
+  /** The folder's path relative to the vault, such as `issues`. */
   path: string;
   title: string;
-  description: string;
-  last_id: number | null;
   columns: BoardColumn[];
   /** What is wrong with the board as a whole, one sentence each. */
   problems: string[];
