@@ -16,13 +16,11 @@ contributors need belongs in a committed card, not in memory. See
 
 ## The code
 
-There are two crates, `tab` and `tabhub`. A new part is a module of one of
-them, not a crate of its own.
+There is one crate, `tab`. A new part is a module, not a crate of its own.
 
 - `src/` is `tab`, the local application. `src/main.rs` is kept thin.
 - `src/model.rs` holds the domain model and has no dependency on an agent
   runtime, a communication provider, or a storage backend.
-- `crates/tabhub/` is TabHub. Nothing in `tab` depends on it.
 - `ui/` is the React and TypeScript web UI.
 
 Follow `doc/stack.hmd` when writing code or adding a dependency.

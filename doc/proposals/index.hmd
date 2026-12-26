@@ -17,11 +17,13 @@ Reserve a number in this index before creating its folder. The ID is
 | [TAB-0005](TAB-0005/index.hmd) | drafted | Agents and AI: how AI takes part in a Tab project | [ui](../status/ui.hmd) |
 | [TAB-0007](TAB-0007/index.hmd) | drafted | The `tab` command line: the server, the projects, and the discussions | [core](../status/core.hmd) |
 | [TAB-0008](TAB-0008/index.hmd) | drafted | The hive: organisms that evolve in Tab projects | — |
-| [TAB-0009](TAB-0009/index.hmd) | drafted | TabHub: hosting Tab for agent teams, on Supabase | [hub](../status/hub.hmd) |
 | [TAB-0010](TAB-0010/index.hmd) | drafted | Hive: the biology view of a project | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0011](TAB-0011/index.hmd) | drafted | Boards: the Kanban board in the project view | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0012](TAB-0012/index.hmd) | drafted | Tab as the workplace: a code editor, agents, and voice | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0006](TAB-0006/index.hmd) | deferred | Agent Relay: the later provider of the communication interface | — |
+
+TAB-0009, on TabHub, moved to TabHub's own repository, and its number is not
+reused.
 
 The Progress column is written by hand. [The generated view](../status/proposals.hmd)
 lists the trackers that actually cite each proposal, so the two can be
