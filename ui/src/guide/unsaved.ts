@@ -18,12 +18,12 @@ export interface Unsaved {
   stop(): void;
 }
 
-/** Watches every field of the page except those inside `[data-guide]`, which stay when the screen changes. */
+/** Watches every field of the page except those inside `[data-guide]`, which stay when the screen changes, and `[data-editor]`, which saves by itself. */
 export function watchUnsaved(): Unsaved {
   const before = new Map<Field, string>();
   const onFocus = (e: FocusEvent) => {
     const field = fieldOf(e.target);
-    if (field === null || field.closest("[data-guide]") !== null || before.has(field)) return;
+    if (field === null || field.closest("[data-guide], [data-editor]") !== null || before.has(field)) return;
     before.set(field, field.value);
   };
   document.addEventListener("focusin", onFocus);

@@ -36,7 +36,7 @@ describe("the Hive route", () => {
     const labels = within(menu)
       .getAllByRole("link")
       .map((a) => a.textContent);
-    expect(labels.slice(0, 6)).toEqual(["Boards", "Knowledge", "Sessions", "Inbox", "Status", "Hive"]);
+    expect(labels.slice(0, 7)).toEqual(["Boards", "Knowledge", "Code", "Sessions", "Inbox", "Status", "Hive"]);
     expect(within(menu).getByRole("link", { name: "Hive" }).getAttribute("aria-current")).toBe("page");
   });
 

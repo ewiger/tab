@@ -113,6 +113,7 @@ const PLACE_NAMES: Record<Place, string> = {
   sessions: "The sessions",
   inbox: "Your inbox",
   knowledge: "Knowledge",
+  code: "Code",
   status: "Status",
   hive: "Hive",
   discussions: "Discussions, which come later",
@@ -545,6 +546,8 @@ export class GuideController {
         return { screen: "boards", project, board: null, issue: null };
       case "knowledge":
         return { screen: "knowledge", project, path: null };
+      case "code":
+        return { screen: "code", project, path: null };
       case "hive":
         return { screen: "hive", project, tab: null };
       case "layouts":

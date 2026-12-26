@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { splitFrontmatter } from "../api/derive";
 import type { Card, CardListItem, GitState } from "../api/types";
 import { Markdown } from "../components/Markdown";
 import { useApp, useAsync } from "../lib/app";
 import { dirname } from "../lib/paths";
-import { hrefFor } from "../lib/router";
+import { hrefFor, navigate } from "../lib/router";
+import { CodeCard, codePath } from "../code/CodeCard";
 import { Workspace } from "../shell/ContextPanel";
+import { useRoom, useWide } from "../shell/Room";
 import { Failed, Loading } from "./common";
 
 interface Folder {
@@ -140,9 +142,17 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
   const [editing, setEditing] = useState(false);
   const [source, setSource] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // The card's path in the code editor, while that shows it.
+  const [inEditor, setInEditor] = useState<string | null>(null);
+  useWide(inEditor !== null);
+  const editorFailed = useCallback((why: string) => {
+    setInEditor(null);
+    setError(`The editor did not open the card. ${why}`);
+  }, []);
 
   useEffect(() => {
     setEditing(false);
+    setInEditor(null);
     setError(null);
   }, [path]);
 
@@ -150,6 +160,16 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
   if (card.state === "error") return <Workspace title="Card"><Failed error={card.error} /></Workspace>;
   const c = card.value;
   const body = splitFrontmatter(c.source).body;
+
+  /** In the code editor when its server has the card, and else in a plain field. */
+  async function edit() {
+    setError(null);
+    const vault = (await client.projects().catch(() => [])).find((p) => p.name === project)?.vault ?? null;
+    const at = await codePath(vault, path);
+    if (at !== null) return setInEditor(at);
+    setSource(c.source);
+    setEditing(true);
+  }
 
   async function save() {
     setError(null);
@@ -163,8 +183,8 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
   }
 
   return (
-    <Workspace title="Card" panel={<CardPanel card={c} project={project} titles={titles} />}>
-      <article className="card-view">
+    <Workspace title="Card" panel={inEditor === null ? <CardPanel card={c} project={project} titles={titles} /> : undefined}>
+      <article className={`card-view${inEditor === null ? "" : " card-view--source"}`}>
         <header className="card-view__head">
           <div>
             <p className="card-view__path muted">{c.path}</p>
@@ -181,16 +201,8 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="button"
-                aria-pressed={editing}
-                onClick={() => {
-                  setSource(c.source);
-                  setEditing(true);
-                }}
-              >
-                Edit
+              <button type="button" className="button" onClick={() => (inEditor === null ? void edit() : setInEditor(null))}>
+                {inEditor === null ? "Edit" : "Preview"}
               </button>
             )}
           </div>
@@ -200,7 +212,9 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
             {error}
           </p>
         )}
-        {editing ? (
+        {inEditor !== null ? (
+          <CodeCard path={inEditor} onFailed={editorFailed} onLeft={changed} onOther={(other) => navigate({ screen: "code", project, path: other })} />
+        ) : editing ? (
           <textarea className="card-editor" aria-label="Card source" value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
         ) : (
           <div className="card-view__body">
@@ -215,6 +229,7 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
 /** The project's vault: the tree, a card, and its backlinks. */
 export function Knowledge({ project, path }: { project: string; path: string | null }) {
   const cards = useAsync((c) => c.cards(project), [project]);
+  const { wide } = useRoom();
   const [open, setOpen] = useState<Set<string>>(new Set());
 
   const list = useMemo(() => (cards.state === "ok" ? cards.value : []), [cards]);
@@ -244,7 +259,7 @@ export function Knowledge({ project, path }: { project: string; path: string | n
     });
 
   return (
-    <div className="knowledge">
+    <div className={`knowledge${wide ? " knowledge--wide" : ""}`}>
       <nav className="tree" aria-label="Vault">
         {cards.state === "loading" && <Loading />}
         {cards.state === "error" && <Failed error={cards.error} />}

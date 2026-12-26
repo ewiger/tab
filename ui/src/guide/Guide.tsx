@@ -4,6 +4,7 @@ import { GuideController, type GuideState, type Page } from "./controller";
 import { createSpeaker } from "./speech";
 import { createEar } from "./ear";
 import { connect } from "./session";
+import { isTyping } from "../lib/keys";
 import { fieldName, watchUnsaved, type Unsaved } from "./unsaved";
 
 const GuideContext = createContext<GuideController | null>(null);
@@ -63,10 +64,6 @@ function browserPage(unsaved: () => Unsaved | null): Page {
 
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
-function inField(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
-}
-
 /** Holds the voice of one project, across all its screens. */
 export function GuideProvider({ project, children }: { project: string; children: ReactNode }) {
   const { client } = useApp();
@@ -96,9 +93,9 @@ export function GuideProvider({ project, children }: { project: string; children
         guide.quiet();
         return;
       }
-      const onControl = e.target instanceof Element && e.target.closest("[data-guide]") !== null && !inField(e.target);
+      const onControl = e.target instanceof Element && e.target.closest("[data-guide]") !== null && !isTyping(e.target);
       if (!onControl) guide.personActs();
-      if (e.key === "v" && !inField(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+      if (e.key === "v" && !isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
         e.preventDefault();
         document.getElementById("voice-button")?.click();
       }

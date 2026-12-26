@@ -5,6 +5,7 @@ import { HIVE_ENABLED } from "./lib/features";
 import { hrefFor, useRoute, type Route } from "./lib/router";
 import { Layouts } from "./guide/Layouts";
 import { Boards } from "./screens/Boards";
+import { Code } from "./screens/Code";
 import { Hive } from "./screens/Hive";
 import { Hub } from "./screens/Hub";
 import { Inbox } from "./screens/Inbox";
@@ -28,6 +29,8 @@ function Screen({ route }: { route: Route }) {
       return <Session key={`${route.project}/${route.id}`} project={route.project} id={route.id} entry={route.entry} tab={route.tab} />;
     case "knowledge":
       return <Knowledge key={route.project} project={route.project} path={route.path} />;
+    case "code":
+      return <Code key={route.project} project={route.project} path={route.path} />;
     case "status":
       return <Status key={route.project} project={route.project} view={route.view} show={route.show} />;
     case "hive":

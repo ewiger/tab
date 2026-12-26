@@ -373,13 +373,16 @@
   border-bottom-color: var(--accent);
 }
 
-.part {
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--surface);
+/* VS Code has a class of this name too. */
+@scope (:root) to ([data-editor]) {
+  .part {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+  }
 }
 
 .part--editor,

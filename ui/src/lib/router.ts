@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** The sections of the project menu, in its order. */
-export type Section = "boards" | "knowledge" | "sessions" | "inbox" | "status" | "hive";
+export type Section = "boards" | "knowledge" | "code" | "sessions" | "inbox" | "status" | "hive";
 /** The sections that arrive in later phases. */
 export type LaterSection = "discussions" | "agents" | "team";
 
@@ -13,6 +13,7 @@ export type Route =
   | { screen: "sessions"; project: string }
   | { screen: "session"; project: string; id: string; entry: string | null; tab: SessionTab }
   | { screen: "knowledge"; project: string; path: string | null }
+  | { screen: "code"; project: string; path: string | null }
   | { screen: "status"; project: string; view: StatusView; show: LogShow }
   | { screen: "hive"; project: string; tab: HiveTab | null }
   | { screen: "boards"; project: string; board: string | null; issue: string | null }
@@ -89,6 +90,8 @@ export function parseRoute(hash: string): Route {
     }
     case "knowledge":
       return { screen: "knowledge", project, path: rest.length === 0 ? null : rest.join("/") };
+    case "code":
+      return { screen: "code", project, path: rest.length === 0 ? null : rest.join("/") };
     case "status": {
       const view = rest[0];
       if (view === undefined) return { screen: "status", project, view: "report", show: "all" };
@@ -136,7 +139,8 @@ export function hrefFor(route: Route): string {
       return `#/p/${enc(route.project)}/sessions/${enc(route.id)}${q === "" ? "" : `?${q}`}`;
     }
     case "knowledge":
-      return `#/p/${enc(route.project)}/knowledge${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
+    case "code":
+      return `#/p/${enc(route.project)}/${route.screen}${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
     case "status":
       return `#/p/${enc(route.project)}/status${route.view === "report" ? "" : `/log${route.show === "all" ? "" : `?show=${route.show}`}`}`;
     case "hive":

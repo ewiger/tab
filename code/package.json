@@ -1,0 +1,10 @@
+{
+  "name": "tab-code",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

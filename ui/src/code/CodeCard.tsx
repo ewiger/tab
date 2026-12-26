@@ -1,0 +1,66 @@
+import { useEffect, useRef } from "react";
+import { errorMessage } from "../api/errors";
+import { EditorPlace, KeysPicker, useEngine } from "./CodeEditor";
+import { codeApi } from "./api";
+import type { Engine } from "./engine";
+
+/** The path of a card from the root of the editor's folder, or null when that folder does not hold it. */
+export function pathInRoot(root: string, vault: string, card: string): string | null {
+  const full = `${vault}/${card}`;
+  return full.startsWith(`${root}/`) ? full.slice(root.length + 1) : null;
+}
+
+/** The card's path for the editor; null when its server does not answer, or works in another folder. */
+export async function codePath(vault: string | null, card: string): Promise<string | null> {
+  if (vault === null) return null;
+  try {
+    return pathInRoot((await codeApi.root()).root, vault, card);
+  } catch {
+    return null;
+  }
+}
+
+function leave(engine: Engine, left: () => void): void {
+  engine.save().then(left, left);
+}
+
+/** A card's source in the code editor, in the place of the card. */
+export function CodeCard({ path, onFailed, onLeft, onOther }: { path: string; onFailed: (error: string) => void; onLeft: () => void; onOther: (path: string) => void }) {
+  const { engine: state, note, keys, setKeys } = useEngine();
+  const engine = state.state === "ready" ? state.engine : null;
+  const other = useRef(onOther);
+  other.current = onOther;
+  useEffect(() => {
+    if (engine === null) return;
+    let live = true;
+    let stop = () => {};
+    engine.open(path).then(
+      () => {
+        // Another tab, or a link that was followed, is no longer this card.
+        if (live) stop = engine.onActive((active) => active !== null && active !== path && other.current(active));
+      },
+      (e: unknown) => live && onFailed(errorMessage(e)),
+    );
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [engine, path, onFailed]);
+  // What is typed and not saved yet is saved on the way out, and then the card is read again.
+  const left = useRef(onLeft);
+  left.current = onLeft;
+  useEffect(() => (engine === null ? undefined : () => leave(engine, left.current)), [engine]);
+  useEffect(() => {
+    if (state.state === "error") onFailed(state.error);
+  }, [state, onFailed]);
+  return (
+    <div className="code code--card">
+      <div className="code__bar">
+        <span className="small muted">{note ?? "Saved as you type."}</span>
+        <span className="code__space" />
+        <KeysPicker keys={keys} onChange={setKeys} />
+      </div>
+      {engine === null ? <p className="muted">Loading the editor…</p> : <EditorPlace engine={engine} />}
+    </div>
+  );
+}

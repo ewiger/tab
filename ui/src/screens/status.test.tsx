@@ -60,7 +60,7 @@ describe("the Status route", () => {
     expect(window.location.hash).toBe("#/p/tab/status/log");
     await user.keyboard("?");
     const rows = within(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).getAllByRole("row").map((r) => r.textContent);
-    expect(rows.slice(2, 8)).toEqual(["gbBoards", "gkKnowledge", "gsSessions", "giInbox", "gtStatus", "gaThe log of activity, in Status"]);
+    expect(rows.slice(2, 9)).toEqual(["gbBoards", "gkKnowledge", "gcCode", "gsSessions", "giInbox", "gtStatus", "gaThe log of activity, in Status"]);
   });
 });
 

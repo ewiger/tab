@@ -7,17 +7,29 @@
 #   dev.sh                     the API and the UI
 #   dev.sh --voice [FOLDER]    and the voice button and the orchestrator, which
 #                              works in FOLDER; see workplace.sh
+#   dev.sh --code [FOLDER]     and the code editor's server, for the files of
+#                              FOLDER, which the editor saves as you type
+#
+# --voice and --code go together. FOLDER is this checkout unless it is given.
 set -eu
 voice=
 folder=
-case "${1:-}" in
-  "") ;;
-  --voice)
-    voice=yes
-    folder=$(cd "${2:-$(dirname "$0")}" && pwd)
-    ;;
-  *) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 2 ;;
-esac
+code=
+files=
+while [ $# -gt 0 ]; do
+  option=$1
+  shift
+  at=$(dirname "$0")
+  case "${1:---}" in
+    --*) ;;
+    *) at=$1; shift ;;
+  esac
+  case "$option" in
+    --voice) voice=yes; folder=$(cd "$at" && pwd) ;;
+    --code) code=yes; files=$(cd "$at" && pwd) ;;
+    *) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  esac
+done
 cd "$(dirname "$0")"
 
 answers() { curl -s -o /dev/null --max-time 2 "$1"; }
@@ -29,6 +41,7 @@ for at in http://127.0.0.1:7340/ http://localhost:5173/; do
 done
 
 [ -d ui/node_modules ] || (cd ui && npm ci)
+[ -z "$code" ] || [ -d code/node_modules ] || (cd code && npm ci)
 cargo build
 
 started=
@@ -41,6 +54,10 @@ started="$!"
 started="$started $!"
 if [ -n "$voice" ]; then
   ./workplace.sh "$folder" &
+  started="$started $!"
+fi
+if [ -n "$code" ]; then
+  node code/server.mjs "$files" &
   started="$started $!"
 fi
 

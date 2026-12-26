@@ -4,20 +4,15 @@ import { HIVE_ENABLED } from "../lib/features";
 import { Chat } from "../guide/Chat";
 import { VoiceDock } from "../guide/Composer";
 import { GuideProvider, useGuide } from "../guide/Guide";
+import { isTyping } from "../lib/keys";
 import { LiveProvider } from "../lib/live";
 import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
 import { Dialogs } from "./Dialogs";
 import { ProjectMenu } from "./ProjectMenu";
+import { RoomProvider, useRoom } from "./Room";
 import { StatusBanner } from "./StatusBanner";
 import { TopBar } from "./TopBar";
-
-function typing(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
 
 /** The keyboard shortcuts listed in the Keyboard shortcuts dialog. */
 function useShortcuts(project: string | null) {
@@ -25,7 +20,7 @@ function useShortcuts(project: string | null) {
   useEffect(() => {
     let pendingG = false;
     const onKey = (e: KeyboardEvent) => {
-      if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "/") {
         e.preventDefault();
         document.getElementById("tab-search")?.focus();
@@ -42,6 +37,7 @@ function useShortcuts(project: string | null) {
         if (e.key === "i") navigate({ screen: "inbox", project });
         if (e.key === "s") navigate({ screen: "sessions", project });
         if (e.key === "k") navigate({ screen: "knowledge", project, path: null });
+        if (e.key === "c") navigate({ screen: "code", project, path: null });
         if (e.key === "t") navigate({ screen: "status", project, view: "report", show: "all" });
         if (e.key === "a") navigate({ screen: "status", project, view: "log", show: "all" });
         if (e.key === "v" && HIVE_ENABLED) navigate({ screen: "hive", project, tab: null });
@@ -58,9 +54,10 @@ function useShortcuts(project: string | null) {
 /** A project's menu and screen, with the chat beside them unless the screen holds it itself. */
 function Frame({ beside, children }: { beside: boolean; children: ReactNode }) {
   const { guide, state } = useGuide();
+  const { wide, menuFolded } = useRoom();
   const chat = beside && state.chat;
   return (
-    <div className={`project-frame${chat ? " project-frame--chat" : ""}`}>
+    <div className={`project-frame${chat ? " project-frame--chat" : ""}${menuFolded ? " project-frame--folded" : ""}${wide ? " project-frame--wide" : ""}`}>
       <PanelProvider chat={chat}>{children}</PanelProvider>
       {chat && <Chat onClose={() => guide.openChat(false)} />}
       <VoiceDock chat={chat || !beside} />
@@ -87,10 +84,12 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           <div className="hub-frame">{children}</div>
         ) : (
           <GuideProvider key={project} project={project}>
-            <Frame beside={route.screen !== "layouts"}>
-              <ProjectMenu project={project} route={route} />
-              {children}
-            </Frame>
+            <RoomProvider>
+              <Frame beside={route.screen !== "layouts"}>
+                <ProjectMenu project={project} route={route} />
+                {children}
+              </Frame>
+            </RoomProvider>
           </GuideProvider>
         )}
         <Dialogs />

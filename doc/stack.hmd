@@ -13,6 +13,7 @@ keep it current when the stack changes. The reasons for the stack are in
 | The local application and its HTTP API | Rust | `src/` |
 | The web UI | TypeScript, React | `ui/` |
 | The orchestrator's server, Tab's voice and hearing | JavaScript on Node, a little C | `session/`, `voice/`, `hearing/` |
+| The code editor's files and language servers, an experiment | JavaScript on Node | `code/` |
 | The trials, which nothing in Tab uses | mixed | `trial/` |
 | The knowledge base | HyperMarkDown | `doc/` |
 
@@ -47,6 +48,10 @@ keep it current when the stack changes. The reasons for the stack are in
 - React with function components and hooks.
 - Vite builds and serves the UI. In development it forwards `/api` to the
   `tab` binary.
+- The code editor is VS Code's, from the `@codingame/monaco-vscode-*` packages, all of
+  one exact version. Only `ui/src/code/` imports them, and it is loaded when an editor is
+  first opened. A style of Tab's that names an element, or a class that VS Code has too,
+  stops at `[data-editor]`.
 - npm is the package manager, and `package-lock.json` is committed. CI
   installs with `npm ci`.
 - The UI reaches the system only through the HTTP API. It never reads the

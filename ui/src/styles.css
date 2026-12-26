@@ -78,8 +78,59 @@
   color-scheme: dark;
 }
 
-* {
-  box-sizing: border-box;
+/* The code editor is VS Code's, with styles of its own and some of the same
+   class names. So what names an element, or such a class, stops at its door. */
+@scope (:root) to ([data-editor]) {
+  * {
+    box-sizing: border-box;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  select,
+  input[type="text"],
+  input[type="search"],
+  textarea {
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 0.3rem 0.5rem;
+  }
+
+  select:disabled {
+    color: var(--ink-2);
+    background: var(--surface-2);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.2rem;
+  }
+
+  .shortcuts {
+    width: 100%;
+    border-collapse: collapse;
+  }
 }
 
 html,
@@ -94,15 +145,6 @@ body {
   color: var(--ink);
   font: 14px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
 }
 
 h1,
@@ -141,19 +183,6 @@ kbd {
   border-radius: 4px;
   background: var(--surface);
   text-align: center;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .muted {
@@ -246,21 +275,6 @@ textarea {
 }
 
 .icon-button:hover {
-  background: var(--surface-2);
-}
-
-select,
-input[type="text"],
-input[type="search"],
-textarea {
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 0.3rem 0.5rem;
-}
-
-select:disabled {
-  color: var(--ink-2);
   background: var(--surface-2);
 }
 
@@ -576,6 +590,8 @@ select:disabled {
 .project-frame {
   display: grid;
   grid-template-columns: 196px minmax(0, 1fr);
+  /* The whole height, whatever else the frame holds. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -990,11 +1006,6 @@ select:disabled {
   align-items: flex-end;
   justify-content: space-between;
   border-bottom: 1px solid var(--rule);
-}
-
-.tabs {
-  display: flex;
-  gap: 0.2rem;
 }
 
 .tabs__tab {
@@ -2016,11 +2027,6 @@ select:disabled {
   gap: 1rem;
 }
 
-.shortcuts {
-  width: 100%;
-  border-collapse: collapse;
-}
-
 .shortcuts td {
   padding: 0.35rem 0;
   border-bottom: 1px solid var(--rule);
@@ -2983,4 +2989,164 @@ p.board-problems {
 
 select.issue-panel__column {
   font-size: 0.85rem;
+}
+
+/* The menu folded to its marks. It opens over the screen while the pointer rests on it, or the keyboard is in it. */
+
+.project-menu__icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.project-menu__label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.project-menu__fold {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0.25rem 0.85rem;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.project-frame.project-frame--folded {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.project-frame--folded.project-frame--chat {
+  grid-template-columns: 52px minmax(0, 1fr) minmax(20rem, 26rem);
+}
+
+.project-menu--folded {
+  position: relative;
+  z-index: 14;
+  width: 52px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.project-menu--peek,
+.project-menu--folded:has(:focus-visible) {
+  width: 196px;
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+}
+
+.project-menu--folded:not(.project-menu--peek, :has(:focus-visible)) .project-menu__label,
+.project-menu--folded:not(.project-menu--peek, :has(:focus-visible)) .later-tag {
+  visibility: hidden;
+}
+
+.project-menu--folded:not(.project-menu--peek, :has(:focus-visible)) .project-menu__item {
+  position: relative;
+  padding-left: 0.4rem;
+}
+
+/* The Inbox's count stays in view. */
+.project-menu--folded:not(.project-menu--peek, :has(:focus-visible)) .count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: scale(0.8);
+}
+
+.project-frame--wide .voice-dock {
+  bottom: 0.6rem;
+  opacity: 0.85;
+}
+
+.project-frame--wide .voice-dock .voice-button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+/* The code editor */
+
+.code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.code__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.35rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.code__space {
+  flex: 1;
+}
+
+.code-place {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.code-editor {
+  position: absolute !important;
+  inset: 0;
+  overflow: hidden;
+}
+
+.code-over {
+  position: fixed !important;
+  inset: 0;
+  z-index: 40 !important;
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  pointer-events: none;
+}
+
+.code-over > * {
+  pointer-events: auto;
+}
+
+.knowledge--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.knowledge--wide > .tree {
+  display: none;
+}
+
+.card-view--source {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  max-width: none;
+  height: 100%;
+  padding: 0.6rem 0 0;
+}
+
+.card-view--source > .card-view__head {
+  align-items: center;
+  margin: 0;
+  padding: 0 1rem 0.4rem;
+}
+
+.card-view--source > .code {
+  grid-row: 3;
 }
