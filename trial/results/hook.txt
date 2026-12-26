@@ -1,0 +1,81 @@
+  0.56 Claude Code: /Users/yy/.local/bin/claude 2.1.337 (Claude Code)
+  0.56 1. an edit, accepted with a change, by the hook
+  3.19   protocol asks: Edit probe.txt
+  3.19   hook asks: Edit | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+  3.69   hook answered: allow 
+  3.75   protocol: request taken back
+  6.05   agent says: "The Edit succeeded: line two of `probe.txt` now reads `TWO`, replacing `two`.\n\nI can't quote the line from the Edit tool's result, though. It only reported \"updated successfully\" and didn't echo the file contents. The only text I have is the Read I did before the edit, which showed `two`, so I haven't checked the current contents. If you want a quote taken from a fresh read, I can run one." 
+  6.05   file: "one\nTWO, changed by the person\nthree\n"
+  6.05 2. an edit, refused with a reason, by the hook
+  8.73   agent says: "The Edit failed, so I did not retry. The tool returned exactly this:\n\n```\nString to replace not found in file.\nString: one\nTWO\n```\n\nThe `one` line was not changed. The failure suggests the earlier edit may not have left `one` followed by `TWO`. I haven't checked the file since, so I don't know its current contents." end_turn
+  8.73   file: "one\nTWO, changed by the person\nthree\n"
+  8.73 3. the click comes first, the hook would refuse later
+  9.56   protocol asks: touch click-first
+  9.56   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+  9.86   clicked: allow_once
+ 10.94   agent says: "ok" end_turn
+ 12.06   hook answered: deny late
+ 13.54   ran: true
+ 13.54 4. both at the same moment: the click allows, the hook refuses
+ 14.34   protocol asks: touch race1
+ 14.34   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 14.54   clicked: allow_once
+ 14.54   hook answered: deny the hook refused
+ 15.31   protocol asks: touch race2
+ 15.31   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 15.51   clicked: allow_once
+ 15.51   hook answered: deny the hook refused
+ 16.27   protocol asks: touch race3
+ 16.27   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 16.47   clicked: allow_once
+ 16.47   hook answered: deny the hook refused
+ 17.19   protocol asks: touch race4
+ 17.19   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 17.39   clicked: allow_once
+ 17.39   hook answered: deny the hook refused
+ 18.14   protocol asks: touch race5
+ 18.14   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 18.34   clicked: allow_once
+ 18.34   hook answered: deny the hook refused
+ 19.10   protocol asks: touch race6
+ 19.10   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 19.30   clicked: allow_once
+ 19.31   hook answered: deny the hook refused
+ 19.99   agent says: "All six `touch` commands were refused by a hook: race1 through race6, one call each." end_turn
+ 19.99   click won: never
+ 19.99 5. the hook's server hangs up; the click must still work
+ 20.72   protocol asks: touch hook-down
+ 20.72   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 20.72   hook: Claude Code closed the call before an answer
+ 22.22   clicked: allow_once
+ 22.92   agent says: "ok" end_turn
+ 22.92   ran: true
+ 22.92 6. the hook does not answer within its 20 seconds; the request must still wait
+ 23.89   protocol asks: touch hook-slow
+ 23.89   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 43.90   hook: Claude Code closed the call before an answer
+ 47.89   clicked: allow_once
+ 48.54   agent says: "ok" end_turn
+ 48.54   ran: true
+ 48.54 7. who allowed it, by the decision events
+ 50.06   protocol asks: touch by-person
+ 50.06   clicked: allow_once
+ 50.07   hook asks: Bash | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+ 50.78   agent says: "ok" end_turn
+ 52.28    touch by-setting -> accept config
+ 52.28    touch by-hook -> accept hook
+ 52.28    touch by-person -> accept user_temporary
+ 52.28 8. suggestion, a file that is not an image, compacting
+ 53.56   agent says: "notes.csv has a `fruit,count` header and one row: papaya with count 7." end_turn
+ 61.56   suggested: nothing within 8 s
+ 61.56    compaction_update in_progress
+ 70.06   hook: Claude Code closed the call before an answer
+ 70.26    compaction_update completed
+ 70.26    compaction_update completed
+ 70.27   agent says: "" end_turn
+ 71.77 9. the files as they were before the first message
+ 72.17   first message, from the replay: has an id "Read probe.txt, then with the Edit tool "
+ 72.17   file: "one\nTWO, changed by the person\nthree\n"
+ 72.34   refused: (a notice about the account, left out)
+Error: --rewind-files requires a user message UUID, but b4790e9b-eadc-480c-9c7f-1b84e80bd
+ 72.34   file: "one\nTWO, changed by the person\nthree\n"

@@ -17,7 +17,8 @@ const port = Number(process.env.PORT ?? 7420);
 const token = randomBytes(32).toString("base64url");
 
 const kinds = { claude: ClaudeAgent };
-if (existsSync(join(here, "agents/acp.mjs"))) Object.assign(kinds, (await import("./agents/acp.mjs")).kinds);
+let hooked;
+if (existsSync(join(here, "agents/acp.mjs"))) { const acp = await import("./agents/acp.mjs"); Object.assign(kinds, acp.kinds); hooked = acp.hooked; }
 
 // The only folder sessions run in: a repository made for the trial.
 const work = join(run, "playground");
@@ -54,6 +55,15 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-type": type + "; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-frame-options": "DENY",
       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
     return res.end(readFileSync(join(here, "public", name)));
+  }
+  if (url.pathname === "/hook" && req.method === "POST") {
+    // Claude Code calls here, with its session's own key and never the page's
+    // token. A browser sends Origin, and has no business here.
+    const agent = req.headers.origin ? undefined : hooked?.get(req.headers["x-tab-hook"]);
+    if (!agent) return say(403, { error: "no session" });
+    let body = ""; for await (const c of req) if ((body += c).length > 5e6) return say(413, {});
+    const answer = await agent.hook(JSON.parse(body), (gone) => res.on("close", gone));
+    return res.destroyed ? undefined : say(200, answer ?? {});
   }
   if (!okToken(req.headers.authorization?.replace(/^Bearer /, ""))) return say(401, { error: "no token" });
   let body = "";

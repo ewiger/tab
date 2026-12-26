@@ -48,7 +48,8 @@ const diff = (c) => el("pre", "diff", null, el("span", "quiet", c.path), ...c.hu
 /** A request shows the whole input, and an edit as the change it would make. */
 function given(name, input) {
   if (name === "Bash") return el("pre", "", input.command);
-  if (input?.old_string != null) return diff({ path: input.file_path, hunks: [{ lines: [...input.old_string.split("\n").map((l) => "-" + l), ...input.new_string.split("\n").map((l) => "+" + l)] }] });
+  // An edit streams in, so its parts can still be missing.
+  if (input?.old_string != null && input.new_string != null) return diff({ path: input.file_path, hunks: [{ lines: [...input.old_string.split("\n").map((l) => "-" + l), ...input.new_string.split("\n").map((l) => "+" + l)] }] });
   if (input?.plan) return el("pre", "", input.plan);
   return el("pre", "", JSON.stringify(input, null, 2));
 }
@@ -79,6 +80,12 @@ function show(e) {
       })));
       a.append(el("br"), button("Send answers", () => act("answer", { ask: e.id, answers })));
     } else a.append(e.change ? diff(e.change) : given(e.name, e.input));
+    const text = e.input?.new_string ?? e.input?.content;
+    if (!e.questions && sessions.find((s) => s.id === open)?.can.change) {
+      const box = el("details", "", null, el("summary", "", text != null ? "Change it, or refuse with a reason" : "Refuse with a reason"));
+      if (text != null) { const t = el("textarea", "change"); t.value = text; t.rows = Math.min(12, text.split("\n").length + 1); t.setAttribute("aria-label", "What to write instead"); box.append(t, button("Allow as changed", () => act("answer", { ask: e.id, text: t.value }))); }
+      const why = el("input", "why"); why.placeholder = "Why not? The agent reads this."; box.append(why, button("Refuse with this reason", () => why.value.trim() && act("answer", { ask: e.id, note: why.value.trim() }))); a.append(box);
+    }
     a.append(...e.options.map((o) => { const b = button(o.label, () => act("answer", { ask: e.id, option: o.id })); return b; }));
   }
   if (e.type === "asked") { const a = parts.get("ask" + e.id); a?.querySelectorAll("button").forEach((b) => (b.disabled = true)); a?.append(el("div", "quiet", "Answer: " + e.answer)); }

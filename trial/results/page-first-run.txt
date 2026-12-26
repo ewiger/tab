@@ -1,0 +1,16 @@
+session: claude-acp · ready · haiku · @agentclientprotocol/claude-agent-acp 0.120.1
+changed edit. file: "one\ntwo\nthree\n" 
+  agent: I read `probe.txt`, but I could not make the change. Both Edit attempts failed: the first because I used the line-number prefix from the Read output, and the second because the permission request was aborted. A re-read shows the file is unchanged, so line two still says "two".
+refused with a reason. file: "one\ntwo\nthree\n" 
+  agent: The Edit to replace `three` with `THREE` was refused. Per your instruction, I did not retry. The exact message was:
+
+> Write papaya instead, but not now.
+
+That message is not part of your request, so I did not write "papaya" or make any other change. `probe.txt` is unchanged: line three still says "three", and line two still says "two".
+race, the other hook refuses after 1 s: clicked at 301 ms; the command ran: true; the page says: Answer: allow-once
+race, the other hook refuses after 1 s: clicked at 902 ms; the command ran: true; the page says: Answer: allow-once
+race, the other hook refuses after 1 s: too late, the request was gone; the command ran: false; the page says: Answer: withdrawn
+race, the other hook refuses after 1 s: too late, the request was gone; the command ran: false; the page says: Answer: withdrawn
+race, the other hook refuses after 1 s: too late, the request was gone; the command ran: false; the page says: Answer: withdrawn
+race, the other hook refuses after 1 s: too late, the request was gone; the command ran: false; the page says: Answer: withdrawn
+page errors: ["TypeError: Cannot read properties of undefined (reading 'split')\n    at given (http://127.0.0.1:7420/app.js:51:162)\n    at show (http://127.0.0.1:7420/app.js:66:67)\n    at ws.onmessage (http://127.0.0.1:7420/app.js:28:29)","TypeError: Cannot read properties of undefined (reading 'split')\n    at given (http://127.0.0.1:7420/app.js:51:162)\n    at show (http://127.0.0.1:7420/app.js:66:67)\n    at ws.onmessage (http://127.0.0.1:7420/app.js:28:29)","TypeError: Cannot read properties of undefined (reading 'split')\n    at given (http://127.0.0.1:7420/app.js:51:162)\n    at show (http://127.0.0.1:7420/app.js:66:67)\n    at ws.onmessage (http://127.0.0.1:7420/app.js:28:29)"]

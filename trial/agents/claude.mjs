@@ -2,7 +2,7 @@
 // `claude` binary and speaks streaming JSON with it.
 import { spawn } from "node:child_process";
 import { query, listSessions, getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
-import { cleanEnv } from "./env.mjs";
+import { cleanEnv, claude } from "./env.mjs";
 
 const text = (c) => typeof c === "string" ? c : (c ?? []).map((b) => b.text ?? `[${b.type}]`).join("\n");
 
@@ -71,7 +71,7 @@ const meaning = (u) => {
 };
 
 export class ClaudeAgent {
-  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: true, tasks: true };
+  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: true, tasks: true, change: true };
   static title = "Claude Code, own interface";
   #wake; #inbox = []; #asks = new Map(); #closed = false;
 
@@ -92,6 +92,7 @@ export class ClaudeAgent {
         cwd, resume, model, permissionMode: mode,
         includePartialMessages: true, enableFileCheckpointing: true,
         env: cleanEnv(),
+        pathToClaudeCodeExecutable: claude,
         // The person's own settings hold allow rules, which answer requests
         // before Tab sees them. The trial leaves them out, unless asked.
         settingSources: process.env.TRIAL_SETTINGS === "all" ? undefined : [],
@@ -136,12 +137,14 @@ export class ClaudeAgent {
     });
   }
 
-  answer(id, { option, note, answers }) {
+  answer(id, { option, note, answers, text }) {
     const ask = this.#asks.get(id);
     if (!ask) return false;
     this.#asks.delete(id);
-    this.emit({ type: "asked", id, answer: answers ? "answered" : option });
-    if (answers) ask.resolve({ behavior: "allow", updatedInput: { ...ask.given, answers } });
+    this.emit({ type: "asked", id, answer: answers ? "answered" : text != null ? "allowed, as changed" : note ? `refused: ${note}` : option });
+    const field = "new_string" in ask.given ? "new_string" : "content" in ask.given ? "content" : undefined;
+    if (text != null && field) ask.resolve({ behavior: "allow", updatedInput: { ...ask.given, [field]: text } });
+    else if (answers) ask.resolve({ behavior: "allow", updatedInput: { ...ask.given, answers } });
     else if (option === "allow") ask.resolve({ behavior: "allow", updatedInput: ask.given });
     else if (option === "always") ask.resolve({ behavior: "allow", updatedInput: ask.given, updatedPermissions: ask.suggestions });
     else ask.resolve({ behavior: "deny", message: note || "The person refused." });

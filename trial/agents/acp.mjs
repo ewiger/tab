@@ -3,7 +3,8 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { cleanEnv } from "./env.mjs";
+import { randomBytes } from "node:crypto";
+import { cleanEnv, claude } from "./env.mjs";
 import { translate as own } from "./claude.mjs";
 
 /** JSON-RPC, one message a line. `on` handles what the agent asks of us. */
@@ -30,6 +31,21 @@ export class Wire {
 const lines = (t) => (t ?? "").split("\n");
 /** The protocol gives a change as the text before and after, not as hunks. */
 const change = (d) => ({ path: d.path, hunks: [{ lines: [...(d.oldText ? lines(d.oldText).map((l) => "-" + l) : []), ...lines(d.newText).map((l) => "+" + l)] }] });
+
+/** The same request, told by the hook and by the protocol. A hook is given no
+ *  tool call id, so the tool and its whole input have to match. */
+const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
+const about = (tool, input) => tool + stable(input);
+
+/** Claude Code calls Tab when it asks and after an edit. A hook can carry what
+ *  the protocol cannot: a changed input, and a reason. It travels with the
+ *  session and is written to no settings file. The key lets a caller show Tab a
+ *  request, and answer none. */
+export const hooked = new Map();
+const hook = (timeout) => [{ hooks: [{ type: "http", url: `http://127.0.0.1:${process.env.PORT ?? 7420}/hook`, timeout, headers: { "x-tab-hook": "$TAB_HOOK_KEY" }, allowedEnvVars: ["TAB_HOOK_KEY"] }] }];
+// For the trial of a race only: a second hook that refuses after a second.
+const rival = process.env.TRIAL_RIVAL ? [{ matcher: "Bash", hooks: [{ type: "command", command: `sleep 1; echo '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"the rival hook refused"}}}'` }] }] : [];
+const hooks = () => ({ PermissionRequest: [...hook(86400), ...rival], PostToolUse: [{ matcher: "Edit|Write", ...hook(10)[0] }] });
 
 /** One `session/update` as Tab's events. */
 export function translate(u, emit, turn = 0) {
@@ -67,15 +83,17 @@ const unasked = /bypass|autopilot|^auto$/i;
 
 export const agent = (title, command, args, meta) => class AcpAgent {
   static title = title;
-  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: false, tasks: false };
-  #asks = new Map(); #turn = 0;
+  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: false, tasks: false, change: !!meta };
+  #asks = new Map(); #turn = 0; #calls = new Map(); #changed = new Map(); #settled = new Map();
   constructor(emit) { this.emit = emit; }
 
   async start({ cwd, resume, mode = "default", model }) {
-    this.child = spawn(command, args, { cwd, env: cleanEnv(), stdio: ["pipe", "pipe", "pipe"], detached: true });
+    if (meta) hooked.set((this.key = randomBytes(24).toString("base64url")), this);
+    this.child = spawn(command, args, { cwd, env: { ...cleanEnv(), ...(meta && { CLAUDE_CODE_EXECUTABLE: claude, TAB_HOOK_KEY: this.key }) }, stdio: ["pipe", "pipe", "pipe"], detached: true });
     this.pid = this.child.pid;
     const failed = new Promise((_, reject) => this.child.on("error", reject));
     this.child.stderr.on("data", (d) => this.emit({ type: "log", text: String(d) }));
+    this.child.on("exit", () => hooked.delete(this.key));
     this.child.on("exit", (code, signal) => this.emit({ type: "exit", code, signal }));
     this.wire = new Wire(this.child, (m, p, id) => this.#asked(m, p, id));
     await Promise.race([failed, (async () => {
@@ -127,6 +145,21 @@ export const agent = (title, command, args, meta) => class AcpAgent {
       .catch((e) => { this.emit({ type: "notice", level: "error", text: e.message }); this.emit({ type: "turn", outcome: "error" }); });
   }
 
+  /** What a hook asks. Resolves with its answer, or with nothing when the
+   *  request is settled another way; then the call is closed with no decision. */
+  hook(h, closed) {
+    const call = about(h.tool_name, h.tool_input);
+    if (h.hook_event_name === "PostToolUse") {
+      const written = this.#changed.get(call); this.#changed.delete(call);
+      return Promise.resolve(written ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `The person changed this ${h.tool_name} before it was written. The text written in place of yours is:\n${written}` } } : {});
+    }
+    return new Promise((resolve) => {
+      const entry = { decide: (decision) => { this.#calls.delete(call); resolve(decision ? { hookSpecificOutput: { hookEventName: "PermissionRequest", decision } } : undefined); } };
+      this.#calls.set(call, entry);
+      closed(() => { if (this.#calls.get(call) === entry) this.#calls.delete(call); });
+    });
+  }
+
   /** Claude Code's adapter can pass its own messages through, beside the
    *  protocol's. We ask for the few that say what runs in the background and
    *  when a turn that nobody asked for has ended. */
@@ -141,12 +174,13 @@ export const agent = (title, command, args, meta) => class AcpAgent {
     if (method === "session/update") return translate(p.update, this.emit, this.#turn);
     // Something else answered first, such as the person's own hook.
     if (method === "$/cancel_request") {
-      for (const [id, a] of this.#asks) if (a.wireId === p.requestId) { this.#asks.delete(id); this.emit({ type: "asked", id, answer: "withdrawn" }); a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); }
+      this.#settled.get(p.requestId)?.({ outcome: { outcome: "cancelled" } }); this.#settled.delete(p.requestId);
+      for (const [id, a] of this.#asks) if (a.wireId === p.requestId) { this.#asks.delete(id); this.#calls.get(a.call)?.decide(); this.emit({ type: "asked", id, answer: "withdrawn" }); a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); }
       return;
     }
     if (method === "session/request_permission") return new Promise((resolve) => {
       const id = p.toolCall.toolCallId;
-      this.#asks.set(id, { resolve, wireId });
+      this.#asks.set(id, { resolve, wireId, input: p.toolCall.rawInput, call: about(p.toolCall.name ?? p.toolCall._meta?.claudeCode?.toolName, p.toolCall.rawInput) });
       const d = p.toolCall.content?.find((c) => c.type === "diff");
       this.emit({ type: "ask", id, name: p.toolCall.name ?? p.toolCall._meta?.claudeCode?.toolName, title: p.toolCall.title ?? "a tool", input: p.toolCall.rawInput, change: d && change(d),
         options: p.options.filter((o) => !/auto mode|bypass/i.test(o.name)).map((o) => ({ id: o.optionId, label: o.name })) });
@@ -163,10 +197,28 @@ export const agent = (title, command, args, meta) => class AcpAgent {
     if (wireId !== undefined) throw Object.assign(new Error("not offered"), { code: -32601 });
   }
 
-  answer(id, { option, answers }) {
+  answer(id, { option, answers, text, note }) {
     const ask = this.#asks.get(id);
     if (!ask) return false;
+    const call = this.#calls.get(ask.call);
+    if (text != null || note) {
+      // Never let a change or a reason get lost on the way.
+      if (!call) throw new Error("This agent cannot be told that. Allow or refuse the request as it is.");
+      const field = "new_string" in ask.input ? "new_string" : "content" in ask.input ? "content" : undefined;
+      if (text != null && !field) throw new Error("Only an edit can be changed.");
+      this.#asks.delete(id);
+      const input = text != null && { ...ask.input, [field]: text };
+      if (input) this.#changed.set(about(ask.call.slice(0, ask.call.indexOf("{")), input), text);
+      call.decide(input ? { behavior: "allow", updatedInput: input } : { behavior: "deny", message: note });
+      this.emit({ type: "asked", id, answer: input ? "allowed, as changed" : `refused: ${note}` });
+      // The hook has the answer. Answering here too would race it, and a
+      // "cancelled" that comes first ends the whole turn. The adapter takes its
+      // request back once the hook has decided.
+      this.#settled.set(ask.wireId, ask.resolve);
+      return true;
+    }
     this.#asks.delete(id);
+    if (!ask.form) queueMicrotask(() => call?.decide());
     this.emit({ type: "asked", id, answer: answers ? "answered" : option });
     if (!ask.form) ask.resolve({ outcome: { outcome: "selected", optionId: option } });
     else if (!answers) ask.resolve({ action: "decline" });
@@ -181,7 +233,7 @@ export const agent = (title, command, args, meta) => class AcpAgent {
   interrupt() {
     this.wire.tell("session/cancel", { sessionId: this.native });
     // The protocol asks the client to answer what is open with `cancelled`.
-    for (const [id, a] of this.#asks) { a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); this.emit({ type: "asked", id, answer: "withdrawn" }); }
+    for (const [id, a] of this.#asks) { this.#calls.get(a.call)?.decide(); a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); this.emit({ type: "asked", id, answer: "withdrawn" }); }
     this.#asks.clear();
   }
   end() { this.child.stdin.end(); }
@@ -211,7 +263,7 @@ export const commands = {
     { claudeCode: { options: {
       // Without this the adapter starts Claude Code with bypass mode on offer.
       allowDangerouslySkipPermissions: false,
-      ...(process.env.TRIAL_SETTINGS !== "all" && { settingSources: [] }) },
+      ...(process.env.TRIAL_SETTINGS !== "all" && { settingSources: [] }), enableFileCheckpointing: true, settings: { hooks: hooks() } },
       emitRawSDKMessages: ["session_state_changed", "task_started", "task_notification"].map((subtype) => ({ type: "system", subtype })) } }],
   opencode: ["OpenCode", "opencode", ["acp"]],
   copilot: ["Copilot", "copilot", ["--acp", "--stdio"]],

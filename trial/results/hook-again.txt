@@ -1,0 +1,22 @@
+  0.52 Claude Code: /Users/yy/.local/bin/claude 2.1.337 (Claude Code)
+  0.52 1b. the same, and a hook after the edit tells the agent what the person changed
+  2.22   protocol asks: Edit probe.txt
+  2.22   hook asks: Edit | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+  2.22   hook answered: allow 
+  2.22   protocol: request taken back
+  2.23   hook asks: Edit | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,tool_response,tool_use_id,duration_ms
+  5.87   agent says: "The edit tool reported success, but a hook says the written text was `ZWEI`. I'll check the file rather than assume which one landed.Line two now says `ZWEI`, not `TWO`. My edit replaced it with `TWO`, but a hook reported that the change was made to `ZWEI` before it was written, and the file confirms that. I haven't changed it back. Do you want `TWO` restored?" end_turn
+  5.87   file: "one\nZWEI\nthree\n"
+  5.87 2b. an edit, refused with a reason, by the hook
+  6.84   protocol asks: Edit probe.txt
+  6.84   hook asks: Edit | fields: session_id,transcript_path,cwd,prompt_id,permission_mode,effort,hook_event_name,tool_name,tool_input,permission_suggestions
+  6.84   hook answered: deny The person refused: write papaya instead, but not now.
+  6.85   protocol: request taken back
+  7.80   agent says: "The Edit tool refused the change to line three. The exact message was: \"The person refused: write papaya instead, but not now.\" I haven't retried, and I haven't written `papaya`. Line three is still `three`." end_turn
+  7.80   file: "one\nZWEI\nthree\n"
+  9.30 9. the files as they were before the first message
+  9.72   the replay's id is the one Claude Code stored: true
+  9.72   first message, from the replay: has an id "Read probe.txt, then with the Edit tool "
+  9.72   file: "one\nZWEI\nthree\n"
+  9.91    Files rewound to state at message 840e1291-9306-408c-b470-f7b5d3be80d2
+  9.91   file: "one\ntwo\nthree\n"
