@@ -2,7 +2,8 @@ import { useEffect, type ReactNode } from "react";
 import { useApp } from "../lib/app";
 import { HIVE_ENABLED } from "../lib/features";
 import { Chat } from "../guide/Chat";
-import { GuideProvider, useGuide, VoiceBar } from "../guide/Guide";
+import { VoiceDock } from "../guide/Composer";
+import { GuideProvider, useGuide } from "../guide/Guide";
 import { LiveProvider } from "../lib/live";
 import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
@@ -60,8 +61,9 @@ function Frame({ beside, children }: { beside: boolean; children: ReactNode }) {
   const chat = beside && state.chat;
   return (
     <div className={`project-frame${chat ? " project-frame--chat" : ""}`}>
-      {children}
+      <PanelProvider chat={chat}>{children}</PanelProvider>
       {chat && <Chat onClose={() => guide.openChat(false)} />}
+      <VoiceDock chat={chat || !beside} />
     </div>
   );
 }
@@ -85,13 +87,10 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           <div className="hub-frame">{children}</div>
         ) : (
           <GuideProvider key={project} project={project}>
-            <PanelProvider>
-              <Frame beside={route.screen !== "layouts"}>
-                <ProjectMenu project={project} route={route} />
-                {children}
-              </Frame>
-            </PanelProvider>
-            <VoiceBar />
+            <Frame beside={route.screen !== "layouts"}>
+              <ProjectMenu project={project} route={route} />
+              {children}
+            </Frame>
           </GuideProvider>
         )}
         <Dialogs />

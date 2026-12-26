@@ -1,14 +1,24 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-const PanelContext = createContext<{ open: boolean; setOpen: (open: boolean) => void }>({
-  open: true,
-  setOpen: () => undefined,
-});
+interface Panels {
+  isOpen: (title: string, wanted: boolean) => boolean;
+  setOpen: (title: string, open: boolean) => void;
+}
 
-/** Holds whether the context panel is open, across the screens of a project. */
-export function PanelProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(true);
-  return <PanelContext.Provider value={{ open, setOpen }}>{children}</PanelContext.Provider>;
+const PanelContext = createContext<Panels>({ isOpen: () => true, setOpen: () => undefined });
+
+/**
+ * Holds whether the context panel is open, across the screens of a project.
+ * Beside the chat there is no room for a second sidebar, so there it stays
+ * folded unless the person picked what it shows, or opened it.
+ */
+export function PanelProvider({ chat, children }: { chat: boolean; children: ReactNode }) {
+  const [alone, setAlone] = useState(true);
+  const [beside, setBeside] = useState<{ title: string; open: boolean } | null>(null);
+  const panels: Panels = chat
+    ? { isOpen: (title, wanted) => (beside?.title === title ? beside.open : wanted), setOpen: (title, open) => setBeside({ title, open }) }
+    : { isOpen: () => alone, setOpen: (_, open) => setAlone(open) };
+  return <PanelContext.Provider value={panels}>{children}</PanelContext.Provider>;
 }
 
 interface Props {
@@ -16,6 +26,8 @@ interface Props {
   title: string;
   /** The panel's content; a screen without one has no panel. */
   panel?: ReactNode;
+  /** The panel shows something the person has just picked. */
+  picked?: boolean;
   children: ReactNode;
 }
 
@@ -23,8 +35,9 @@ interface Props {
  * The main area and the context panel beside it. Closing the panel gives the
  * main area its width; the shell around them does not move.
  */
-export function Workspace({ title, panel, children }: Props) {
-  const { open, setOpen } = useContext(PanelContext);
+export function Workspace({ title, panel, picked = false, children }: Props) {
+  const { isOpen, setOpen } = useContext(PanelContext);
+  const open = isOpen(title, picked);
   const hasPanel = panel !== undefined;
   return (
     <div className={`workspace${hasPanel && open ? " workspace--with-panel" : ""}`}>
@@ -36,14 +49,14 @@ export function Workspace({ title, panel, children }: Props) {
           <aside className="context-panel" aria-label={title}>
             <div className="context-panel__head">
               <span className="context-panel__title">{title}</span>
-              <button type="button" className="icon-button" aria-label="Close the panel" onClick={() => setOpen(false)}>
+              <button type="button" className="icon-button" aria-label="Close the panel" onClick={() => setOpen(title, false)}>
                 ×
               </button>
             </div>
             <div className="context-panel__body">{panel}</div>
           </aside>
         ) : (
-          <button type="button" className="context-panel__reopen" onClick={() => setOpen(true)} aria-label={`Show ${title}`}>
+          <button type="button" className="context-panel__reopen" onClick={() => setOpen(title, true)} aria-label={`Show ${title}`}>
             {title}
           </button>
         ))}

@@ -416,7 +416,40 @@ describe("the voice button", () => {
     expect(agent.link.start).not.toHaveBeenCalled();
     expect(guide.get()).toMatchObject({ offer: true, kept: [{ text: "ask Bob how the editor is going" }] });
     await guide.startOrchestrator("haiku");
-    expect(agent.link.hear).toHaveBeenCalledWith("ask Bob how the editor is going");
+    expect(agent.link.send).toHaveBeenCalledWith("ask Bob how the editor is going");
+    expect(guide.get().kept).toEqual([]);
+  });
+
+  it("sends what was written before the start in order, and leaves what is older to a click", async () => {
+    const { guide, agent } = setup();
+    await guide.hear("first");
+    await guide.hear("second");
+    await guide.startOrchestrator("haiku");
+    expect(agent.link.send.mock.calls).toEqual([["first"], ["second"]]);
+    expect(guide.get()).toMatchObject({ kept: [], sending: [], phase: "ready" });
+  });
+
+  it("passes bare words to a running orchestrator, and keeps clear commands to itself", async () => {
+    const { guide, voice, agent, hash } = setup();
+    agent.set({ state: "ready" });
+    const words = ["status", "inbox", "continue", "next", "wait", "yes", "no", "13", "show me what changed today"];
+    for (const w of words) await guide.hear(w);
+    expect(agent.link.hear.mock.calls.map(([w]) => w)).toEqual(words);
+    expect(hash()).toBe(START);
+    await guide.hear("open the board");
+    voice.begin();
+    expect(hash()).toBe("#/p/tab/boards");
+    expect(agent.link.hear).toHaveBeenCalledTimes(words.length);
+  });
+
+  it("keeps a message that did not arrive, and can send it again", async () => {
+    const { guide, agent } = setup();
+    agent.set({ state: "ready" });
+    agent.link.hear.mockRejectedValueOnce(new Error("no answer"));
+    await guide.hear("what is next");
+    expect(guide.get()).toMatchObject({ sending: [], kept: [{ text: "what is next" }], note: expect.stringContaining("no answer") as string });
+    await guide.send(guide.get().kept[0]?.id ?? 0);
+    expect(agent.link.send).toHaveBeenCalledWith("what is next");
     expect(guide.get().kept).toEqual([]);
   });
 
@@ -475,20 +508,32 @@ describe("the voice button", () => {
     }
   });
 
-  it("is on every screen of a project, and keeps an unsaved entry in place", async () => {
+  it("is one chat on every screen: what is written appears in it, and an unsaved entry keeps its screen", async () => {
     const user = userEvent.setup();
     window.location.hash = "#/p/tab/sessions/2026-11-30-ui-shell-01";
+    window.localStorage.clear();
     render(<App client={new FixtureClient()} />);
-    const bar = screen.getByRole("group", { name: "Voice" });
-    await user.type(within(bar).getByRole("textbox"), "open the board{Enter}");
+    expect(await screen.findByRole("complementary")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Chat" }));
+    // One sidebar at a time.
+    expect(screen.queryByRole("complementary")).toBeNull();
+    const talk = screen.getByRole("log", { name: "The conversation" });
+    // By name each time: there must never be a second place to write.
+    const field = () => screen.getByRole("textbox", { name: "Message" });
+    await user.type(field(), "open the board{Enter}");
     await waitFor(() => expect(window.location.hash).toBe("#/p/tab/boards"));
+    expect(within(talk).getByText("open the board")).toBeTruthy();
+    await user.type(field(), "tell Bob hello{Enter}");
+    expect(talk.textContent).toContain("tell Bob hello waits for an orchestrator");
+    expect(within(talk).getAllByText(/tell Bob hello/)).toHaveLength(1);
+    expect(document.activeElement).toBe(field());
 
     act(() => {
       window.location.hash = "#/p/tab/sessions/2026-11-30-ui-shell-01?tab=conversation";
     });
     await user.type(await screen.findByRole("textbox", { name: "Feedback text" }), "half a thought");
-    await user.type(within(bar).getByRole("textbox"), "open the board{Enter}");
-    await waitFor(() => expect(screen.getByTestId("caption").textContent).toContain("not saved"));
+    await user.type(field(), "open the board{Enter}");
+    await waitFor(() => expect(talk.textContent).toContain("not saved"));
     expect(window.location.hash).toContain("/sessions/");
   });
 });

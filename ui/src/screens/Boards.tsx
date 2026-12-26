@@ -568,7 +568,7 @@ export function Boards({ project, board: boardPath, issue: issueId }: { project:
     );
 
   return (
-    <Workspace title={selected === null ? "Board" : `Issue ${selected.issue.id}`} panel={panel}>
+    <Workspace title={selected === null ? "Board" : `Issue ${selected.issue.id}`} panel={panel} picked={selected !== null}>
       <div className="screen boards">
         <header className="screen__head screen__head--actions">
           <div>

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Markdown } from "../components/Markdown";
+import { Composer, useLink } from "./Composer";
 import { useGuide } from "./Guide";
 import { isRunning, reportWords, type Change, type Item, type Link, type LinkState, type Question, type Report } from "./session";
 
@@ -19,13 +20,8 @@ export const MODELS = [
   { id: "opus", name: "large (Opus)" },
 ];
 
-export function useLink(): { link: Link; view: ReturnType<Link["get"]> } {
-  const { guide } = useGuide();
-  return { link: guide.link, view: useSyncExternalStore(guide.link.subscribe, guide.link.get) };
-}
-
 /** The one way to start an orchestrator: nothing said or typed does it. */
-export function StartOrchestrator({ small = false }: { small?: boolean }) {
+function StartOrchestrator() {
   const { guide } = useGuide();
   const { view } = useLink();
   const [model, setModel] = useState("haiku");
@@ -35,9 +31,9 @@ export function StartOrchestrator({ small = false }: { small?: boolean }) {
     <span className="chat-start">
       <button
         type="button"
-        className={`button button--primary${small ? " button--small" : ""}`}
+        className="button button--primary"
         disabled={off}
-        title={view.state === "absent" ? "The orchestrator's server does not answer. Run dev.sh --voice in Tab's own folder, and open Tab on localhost:5173." : "Starts Claude Code with your sign-in, in the folder that dev.sh was given"}
+        title="Starts Claude Code with your sign-in, in the folder that dev.sh was given"
         onClick={() => {
           setBusy(true);
           void guide.startOrchestrator(model).finally(() => setBusy(false));
@@ -45,18 +41,16 @@ export function StartOrchestrator({ small = false }: { small?: boolean }) {
       >
         {busy || view.state === "starting" ? "Starting…" : "Start an orchestrator"}
       </button>
-      {!small && (
-        <label className="small">
-          Model{" "}
-          <select value={model} onChange={(e) => setModel(e.target.value)}>
-            {MODELS.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <label className="small">
+        Model{" "}
+        <select value={model} onChange={(e) => setModel(e.target.value)}>
+          {MODELS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </label>
     </span>
   );
 }
@@ -179,9 +173,9 @@ function Stopped({ report, link, onError }: { report: Report; link: Link; onErro
   );
 }
 
-/** The conversation with the orchestrator. Words go in at the voice bar, on every screen. */
+/** The conversation: with the orchestrator, and what Tab itself was asked and did. Everything written appears here. */
 export function Chat({ onClose }: { onClose?: () => void }) {
-  const { guide } = useGuide();
+  const { guide, state } = useGuide();
   const { link, view } = useLink();
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -196,7 +190,43 @@ export function Chat({ onClose }: { onClose?: () => void }) {
   // Follows the newest words, unless the person has scrolled up to read.
   useEffect(() => {
     if (low.current && box.current !== null) box.current.scrollTop = box.current.scrollHeight;
-  }, [view.items, view.waiting]);
+  }, [view.items, view.waiting, state.log, state.sending, state.kept]);
+
+  const show = (i: Item): ReactNode => {
+      switch (i.kind) {
+        case "user":
+          return (
+            <p className="part__mine">
+              {i.text}
+            </p>
+          );
+        case "text":
+          return (
+            <div className="chat-text">
+              <Markdown source={i.text} />
+            </div>
+          );
+        case "tool":
+          return <ToolCall item={i} />;
+        case "ask":
+          return <AskCard item={i} link={link} onError={failed} />;
+        case "stopped":
+          return <Stopped report={i.report} link={link} onError={failed} />;
+        case "notice":
+          return (
+            <p className={`chat-notice small chat-notice--${i.level}`}>
+              {i.text}
+            </p>
+          );
+      }
+  };
+  // One thread in the order of time. What the orchestrator says aloud stands there already, as its text.
+  const thread = [
+    ...view.items.map((i) => ({ key: i.key, at: i.at ?? 0, show: () => show(i) })),
+    ...state.log
+      .filter((l) => l.who !== "orchestrator")
+      .map((l) => ({ key: `tab:${l.id}`, at: l.at, show: () => (l.who === "you" ? <p className="part__mine">{l.text}</p> : <p className="chat-tab">{l.text}</p>) })),
+  ].sort((a, b) => a.at - b.at);
 
   return (
     <section className="part chat" aria-label="Chat with the orchestrator" data-guide>
@@ -229,39 +259,16 @@ export function Chat({ onClose }: { onClose?: () => void }) {
       <div
         ref={box}
         className="chat__items"
+        role="log"
+        aria-label="The conversation"
         onScroll={(e) => {
           const b = e.currentTarget;
           low.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
         }}
       >
-        {view.items.map((i) => {
-          switch (i.kind) {
-            case "user":
-              return (
-                <p key={i.key} className="part__mine">
-                  {i.text}
-                </p>
-              );
-            case "text":
-              return (
-                <div key={i.key} className="chat-text">
-                  <Markdown source={i.text} />
-                </div>
-              );
-            case "tool":
-              return <ToolCall key={i.key} item={i} />;
-            case "ask":
-              return <AskCard key={i.key} item={i} link={link} onError={failed} />;
-            case "stopped":
-              return <Stopped key={i.key} report={i.report} link={link} onError={failed} />;
-            case "notice":
-              return (
-                <p key={i.key} className={`chat-notice small chat-notice--${i.level}`}>
-                  {i.text}
-                </p>
-              );
-          }
-        })}
+        {thread.map((t) => (
+          <Fragment key={t.key}>{t.show()}</Fragment>
+        ))}
         {view.waiting.map((w) => (
           <p key={w.id} className="part__mine part__mine--waits">
             {w.text}{" "}
@@ -278,21 +285,42 @@ export function Chat({ onClose }: { onClose?: () => void }) {
             </span>
           </p>
         ))}
+        {state.sending.map((k) => (
+          <p key={k.id} className="part__mine part__mine--waits">
+            {k.text} <span className="small">sending…</span>
+          </p>
+        ))}
+        {state.kept.map((k) => (
+          <p key={k.id} className="part__mine part__mine--waits">
+            {k.text}{" "}
+            <span className="small">
+              {running ? "not sent" : "waits for an orchestrator"}{" "}
+              {running && (
+                <button type="button" className="link-button" onClick={() => void guide.send(k.id)}>
+                  Send
+                </button>
+              )}{" "}
+              <button type="button" className="link-button" onClick={() => guide.drop(k.id)}>
+                Remove
+              </button>
+            </span>
+          </p>
+        ))}
         {!running && (
           <div className="chat-about">
-            <StartOrchestrator />
-            {view.state === "ended" && view.items.length > 0 && (
-              <button type="button" className="button button--small" onClick={() => run(link.resume())}>
-                Go on with this one
-              </button>
+            {view.state === "absent" ? (
+              <p className="small">The orchestrator's server does not answer. Run <code>./dev.sh --voice</code> in Tab's own folder.</p>
+            ) : (
+              <>
+                <StartOrchestrator />
+                {view.state === "ended" && view.items.length > 0 && (
+                  <button type="button" className="button button--small" onClick={() => run(link.resume())}>
+                    Go on with this one
+                  </button>
+                )}
+                <p className="small muted">Claude Code, with your sign-in, in the folder that dev.sh was given. It asks before every action.</p>
+              </>
             )}
-            <ul className="small muted">
-              <li>It is Claude Code, with your sign-in and your allowance.</li>
-              <li>It works in the folder that dev.sh was given, Tab's own unless you named another, and can change it.</li>
-              <li>It asks before every action, reading included, and only a click answers.</li>
-              <li>Claude Code keeps the conversation in its own folder, as it does in a terminal.</li>
-              <li>The first sentence of each answer is spoken. The rest is here to read.</li>
-            </ul>
           </div>
         )}
         {error !== null && (
@@ -301,7 +329,7 @@ export function Chat({ onClose }: { onClose?: () => void }) {
           </p>
         )}
       </div>
-      <footer className="chat__foot muted small">Speak or type in the bar below.{guide.get().kept.length > 0 && ` ${guide.get().kept.length} kept from before: see “Kept”.`}</footer>
+      <Composer />
     </section>
   );
 }

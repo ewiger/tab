@@ -15,13 +15,17 @@ export interface Question {
   options: string[];
 }
 
-export type Item =
+export type Item = (
   | { kind: "user"; key: string; text: string }
   | { kind: "text"; key: string; text: string }
   | { kind: "tool"; key: string; name: string; title: string; detail: string; status: string; output: string; change: Change | null }
   | { kind: "ask"; key: string; id: string; name: string; title: string; detail: string; change: Change | null; options: { id: string; label: string }[]; questions: Question[]; answer: string | null }
   | { kind: "notice"; key: string; level: string; text: string }
-  | { kind: "stopped"; key: string; report: Report };
+  | { kind: "stopped"; key: string; report: Report }
+) & {
+  /** When it came, so that it stands in its place among what Tab itself wrote. */
+  at?: number;
+};
 
 export interface Waiting {
   id: string;
@@ -291,7 +295,11 @@ export function connect(): Link {
     if (seq <= seen) return;
     seen = seq;
     const items = fold(view.items, e, `event:${seq}`);
-    if (items !== view.items) set({ items });
+    if (items !== view.items) {
+      const came = new Map(view.items.map((i) => [i.key, i.at]));
+      const now = typeof e.at === "number" ? e.at : Date.now();
+      set({ items: items.map((i) => (i.at === undefined ? { ...i, at: came.get(i.key) ?? now } : i)) });
+    }
     if (e.type === "queue") {
       set({ waiting: list(e.queue).flatMap((q) => (isObject(q) ? [{ id: str(q.id), text: str(q.text), held: q.held === true }] : [])) });
     }

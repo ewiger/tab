@@ -22,6 +22,7 @@ export interface Line {
   id: number;
   who: "tab" | "you" | "orchestrator";
   text: string;
+  at: number;
 }
 
 export interface Tour {
@@ -61,7 +62,9 @@ export interface GuideState {
   offer: boolean;
   /** Words close to the stop phrase, which Tab has just asked about. */
   unsure: string | null;
-  /** What was said for the orchestrator while there is none. */
+  /** On its way to the orchestrator. */
+  sending: Kept[];
+  /** What did not reach the orchestrator, because none runs or it could not be sent. */
   kept: Kept[];
   /** The chat with the orchestrator is in view beside the screen. */
   chat: boolean;
@@ -95,7 +98,9 @@ const BETWEEN_STEPS_MS = 900;
 const LOG_LENGTH = 60;
 
 const BACK = "Back to where you were.";
-const FOR_ORCHESTRATOR = "That is for the orchestrator. None runs in Tab for this project, so I kept it; press “Start an orchestrator” to have one.";
+const FOR_ORCHESTRATOR = "None runs in Tab for this project, so this waits. It is sent when you start one.";
+/** A command says what to do; a bare word like “status” is a message. */
+const VERB = /^(open|show|go|take|bring|switch)\b/;
 /** Words that could be meant for an open request. Tab does not guess. */
 const ANSWERS = /^(yes|yes please|yeah|yep|ok|okay|sure|no|no thanks|nope|allow|allow it|allow once|approve|approved|accept|confirm|do it|go ahead|refuse|deny|reject)$/;
 const UNSURE = "Do you want to stop every agent? Say it again, or press a button.";
@@ -142,6 +147,10 @@ export class GuideController {
   private readonly project: string;
   private readonly page: Page;
   private ids = 0;
+  /** The line with the words that are being acted on. */
+  private asked = 0;
+  /** What was written since the page opened, and waits for an orchestrator. Older words wait for a click. */
+  private readonly fresh = new Set<number>();
   /** Counts what Tab set out to do; work begun for an earlier count is dropped. */
   private turn = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -182,6 +191,7 @@ export class GuideController {
       choices: [],
       offer: false,
       unsure: null,
+      sending: [],
       kept: readKept(page.load(this.keptKey())),
       chat: page.load("chat") === true,
       settings: readSettings(page.load("settings")),
@@ -219,7 +229,7 @@ export class GuideController {
 
   private write(who: Line["who"], text: string) {
     this.ids += 1;
-    this.set({ log: [...this.state.log, { id: this.ids, who, text }].slice(-LOG_LENGTH) });
+    this.set({ log: [...this.state.log, { id: this.ids, who, text, at: Date.now() }].slice(-LOG_LENGTH) });
   }
 
   /** Ends the speech and whatever was to follow it. Answers the number of what begins now. */
@@ -270,7 +280,7 @@ export class GuideController {
         how.begins?.();
         if (!this.ready) {
           this.ready = true;
-          this.speaker.prepare?.([FOR_ORCHESTRATOR, BACK, `${PLACE_NAMES.boards}.`]);
+          this.speaker.prepare?.([BACK, `${PLACE_NAMES.boards}.`]);
         }
       },
       onTrouble: (why) => turn === this.turn && this.set({ note: why }),
@@ -349,6 +359,8 @@ export class GuideController {
     this.news = [];
     const { phase } = this.state;
     if (phase === "listening") return this.finish();
+    // What is heard is written there.
+    this.openChat(true);
     // While Tab speaks or thinks, that ends at once.
     const turn = this.interrupt();
     this.setTour({ playing: false });
@@ -396,12 +408,13 @@ export class GuideController {
       this.set({ unsure: text });
       return this.say(`I heard “${text}” ${UNSURE}`);
     }
-    if (this.own(parseCommand(text))) {
+    const command = parseCommand(text);
+    if (this.own(command) && this.isCommand(command, text)) {
       void this.hear(text);
       return;
     }
     this.ids += 1;
-    this.set({ draft: { id: this.ids, text }, caption: "This is what I heard.", note: "Read it, and correct it if needed. Enter sends it." });
+    this.set({ draft: { id: this.ids, text }, note: "This is what I heard. Correct it if needed; Enter sends it." });
     this.pump();
   }
 
@@ -410,6 +423,27 @@ export class GuideController {
     if (command.do === "open") return command.kind !== null && readNumber(command.name) !== null;
     if (command.do === "pick") return this.state.choices.length > 0;
     return !["other", "yes", "no", "shutdown"].includes(command.do);
+  }
+
+  /** Whether the words are for Tab. In doubt they are a message, so that nothing written to the agent is lost. */
+  private isCommand(command: Command, words: string): boolean {
+    const said = normalise(words);
+    switch (command.do) {
+      case "place":
+        return VERB.test(said);
+      case "open":
+        return !isRunning(this.link.get().state) || this.own(command);
+      case "back":
+        return this.state.tour !== null || said === "go back";
+      case "next":
+      case "go-on":
+      case "wait":
+      case "repeat":
+      case "end-tour":
+        return this.state.tour !== null;
+      default:
+        return true;
+    }
   }
 
   /** Back to ready, with nothing said. */
@@ -437,12 +471,13 @@ export class GuideController {
   /** What was heard, or typed. The same for both. */
   async hear(text: string): Promise<void> {
     const words = text.trim();
-    if (words === "") return this.quiet();
+    if (words === "") return;
     this.news = [];
     this.interrupt();
     this.setTour({ playing: false });
     this.set({ note: null });
     this.write("you", words);
+    this.asked = this.ids;
     const { choices, offer } = this.state;
     this.set({ choices: [], offer: false, unsure: null, draft: null });
     await this.act(parseCommand(words), words, choices, offer);
@@ -455,6 +490,7 @@ export class GuideController {
       this.set({ chat: true });
       return this.say("I do not answer that for you: only a click in the chat allows or refuses it.");
     }
+    if (!this.isCommand(command, words)) return this.forOrchestrator(words);
     switch (command.do) {
       case "stop":
         this.hushed = true;
@@ -488,7 +524,7 @@ export class GuideController {
       case "wait":
       case "repeat":
       case "end-tour":
-        if (tour === null) return this.say("There is no tour open; say “start the tour” for one.");
+        if (tour === null) return;
         if (command.do === "next") return this.next();
         if (command.do === "go-on") return this.goOn();
         if (command.do === "wait") return this.wait();
@@ -602,20 +638,26 @@ export class GuideController {
     if (!isRunning(this.link.get().state)) {
       // A near miss of the stop phrase is not something to keep as a message.
       if (!surely && /^emergency( \w+){0,3}$/.test(normalise(words))) return this.shutdown();
-      this.ids += 1;
-      this.keep([...this.state.kept, { id: this.ids, text: words }]);
-      this.set({ offer: true });
-      return this.say(FOR_ORCHESTRATOR);
+      this.keepWords(words);
+      return this.set({ phase: "ready", offer: true, caption: FOR_ORCHESTRATOR });
     }
     const turn = this.turn;
+    this.unwrite();
+    this.ids += 1;
+    const { ids: id } = this;
+    this.set({ sending: [...this.state.sending, { id, text: words }] });
     let heard: Heard;
     try {
       heard = await (surely ? this.link.send(words) : this.link.hear(words));
+      // Whatever else the server takes it for, the person wrote it to the agent.
+      if (heard.kind === "other") heard = await this.link.send(words);
     } catch (error: unknown) {
-      this.ids += 1;
-      this.keep([...this.state.kept, { id: this.ids, text: words }]);
-      if (turn === this.turn) this.say(`That did not reach the orchestrator, so I kept it: ${errorMessage(error)}.`);
+      this.keepWords(words);
+      this.set({ note: `That did not reach the orchestrator: ${errorMessage(error)}.` });
+      if (turn === this.turn) this.set({ phase: "ready" });
       return;
+    } finally {
+      this.set({ sending: this.state.sending.filter((s) => s.id !== id) });
     }
     if (heard.kind === "stopped") return this.show(this.shutdownWords(heard.reports));
     if (turn !== this.turn) return;
@@ -626,8 +668,7 @@ export class GuideController {
     if (heard.kind === "sent") {
       this.hushed = false;
       this.openChat(true);
-      const note = heard.held ? "Held: it was just stopped. Send it from the chat." : heard.waits ? "It is busy, and gets this next." : null;
-      this.set({ phase: "ready", caption: `To the orchestrator: ${words}`, note });
+      this.set({ phase: "ready", caption: "", note: null });
     } else this.set({ phase: "ready" });
     this.pump();
   }
@@ -684,6 +725,18 @@ export class GuideController {
     this.page.save("chat", chat);
   }
 
+  /** The words stand in the conversation as a message now, and not also as something said to Tab. */
+  private unwrite() {
+    this.set({ log: this.state.log.filter((l) => l.id !== this.asked) });
+  }
+
+  private keepWords(text: string) {
+    this.unwrite();
+    this.ids += 1;
+    this.fresh.add(this.ids);
+    this.keep([...this.state.kept, { id: this.ids, text }]);
+  }
+
   private keep(kept: Kept[]) {
     this.set({ kept });
     this.page.save(this.keptKey(), kept);
@@ -699,22 +752,20 @@ export class GuideController {
     if (kept === undefined || !isRunning(this.link.get().state)) return;
     this.drop(id);
     this.interrupt();
-    await this.forOrchestrator(kept.text);
+    await this.forOrchestrator(kept.text, true);
   }
 
-  /** Only a press of the button calls this. What was said just before it is its first message. */
+  /** Only a press of the button calls this. What was written since the page opened is sent to it, in order. */
   async startOrchestrator(model: string): Promise<void> {
-    const first = this.state.offer ? this.state.kept.at(-1) : undefined;
     this.openChat(true);
     this.set({ offer: false });
     try {
       await this.link.start(model);
     } catch (error: unknown) {
-      this.say(`The orchestrator did not start: ${errorMessage(error)}.`);
+      this.set({ note: `The orchestrator did not start: ${errorMessage(error)}.` });
       return;
     }
-    if (first !== undefined) await this.send(first.id);
-    else this.say("The orchestrator is ready.");
+    for (const k of this.state.kept.filter((k) => this.fresh.has(k.id))) await this.send(k.id);
   }
 
   // The tour.
@@ -730,6 +781,7 @@ export class GuideController {
   }
 
   async startTour(): Promise<void> {
+    this.openChat(true);
     const turn = this.interrupt();
     this.set({ phase: "thinking", note: null, choices: [], offer: false });
     try {
