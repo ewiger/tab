@@ -1,7 +1,12 @@
 #!/bin/sh
 # Runs the prototype of the voice button and the tour, in the foreground:
-# the page on http://127.0.0.1:7450, over a `tab` of its own on 7451, and
-# Tab's voice on 7452. Ctrl-C ends all of them. It reads the project and writes nothing to it.
+# the page on http://127.0.0.1:7450, over a `tab` of its own on 7451, the
+# orchestrator's server on 7452, and Tab's voice on a socket. Ctrl-C ends all of
+# them, and a running orchestrator too. They read the project and write nothing
+# to it. No orchestrator starts before its button is pressed; it then works in
+# this worktree, and asks before every action.
+#
+# When an orchestrator is left over after a crash: node session/stop-cold.mjs
 #
 #   guide.sh [PATH OF THE PROJECT]     the default is tab-main, beside this worktree
 set -eu
@@ -25,15 +30,21 @@ fi
 [ -d ../voice/node_modules ] || (cd ../voice && npm ci)
 ../voice/fetch-model.sh
 
+[ -d ../session/node_modules ] || (cd ../session && npm ci)
+[ -x ../session/native/tabproc ] || (cd ../session && npm run build)
+
 [ -d dist ] || VITE_TAB_CLIENT=http npm run build
 
 TAB_CONFIG_DIR="$config" "$tab" serve --addr 127.0.0.1:7451 &
 api=$!
-node ../voice/server.mjs 7452 &
+export GUIDE_VOICE="$config/voice.sock"
+node ../voice/server.mjs "$GUIDE_VOICE" &
 voice=$!
+PORT=7452 node ../session/server.mjs &
+session=$!
 ./node_modules/.bin/vite preview --config vite.guide.config.ts &
 page=$!
-trap 'kill $api $voice $page 2>/dev/null || true' EXIT
+trap 'kill $api $voice $session $page 2>/dev/null || true; wait $session 2>/dev/null || true' EXIT
 trap 'exit 0' INT TERM
 echo "Open http://127.0.0.1:7450/#/p/$(basename "$project")/boards"
 wait $page

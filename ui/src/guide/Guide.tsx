@@ -3,6 +3,8 @@ import { useApp } from "../lib/app";
 import { GuideController, type GuideState, type Page, type Phase } from "./controller";
 import { bestVoices, createSpeaker, DEFAULT_VOICE, kokoroVoices, type KokoroVoice } from "./speech";
 import { targetKey } from "./targets";
+import { connect, isRunning } from "./session";
+import { StartOrchestrator, useLink } from "./Chat";
 import { stepHash } from "./tour";
 import { fieldName, watchUnsaved, type Unsaved } from "./unsaved";
 
@@ -72,7 +74,7 @@ function inField(target: EventTarget | null): boolean {
 export function GuideProvider({ project, children }: { project: string; children: ReactNode }) {
   const { client } = useApp();
   const unsaved = useRef<Unsaved | null>(null);
-  const [guide] = useState(() => new GuideController(client, project, browserPage(() => unsaved.current), createSpeaker));
+  const [guide] = useState(() => new GuideController(client, project, browserPage(() => unsaved.current), createSpeaker, connect()));
 
   useEffect(() => {
     const watch = watchUnsaved();
@@ -115,6 +117,7 @@ export function GuideProvider({ project, children }: { project: string; children
       document.removeEventListener("pointerdown", onPointer, true);
       document.removeEventListener("keydown", onKey, true);
       guide.dispose();
+      guide.link.close();
     };
   }, [guide]);
 
@@ -302,7 +305,7 @@ function Sheet({ state, guide }: { state: GuideState; guide: GuideController }) 
           <ol className="guide-log">
             {[...log].reverse().map((l) => (
               <li key={l.id}>
-                <strong>{l.who === "tab" ? "Tab" : "You"}</strong> {l.text}
+                <strong>{{ tab: "Tab", you: "You", orchestrator: "Orchestrator" }[l.who]}</strong> {l.text}
               </li>
             ))}
           </ol>
@@ -316,24 +319,31 @@ function Sheet({ state, guide }: { state: GuideState; guide: GuideController }) 
           <li>“issue 13”, “open TAB-0012”, “open the latest session”, “show the glossary card”</li>
           <li>“go back”, “start the tour”; in a tour “next”, “back”, “wait”, “go on”, “repeat”, “end the tour”, “take me back”</li>
           <li>“stop” ends Tab's own speech and holds its tour, and no agent. This is a proposal.</li>
-          <li>“emergency shutdown” is for every agent. There are none here.</li>
+          <li>“emergency shutdown” stops every agent that Tab runs, at once. For words close to it Tab asks; said again within ten seconds, they stop too.</li>
         </ul>
-        <p className="muted small">Anything else is for the orchestrator.</p>
+        <p className="muted small">Anything else is for the orchestrator. Nothing you say starts it, and nothing you say gives a permission.</p>
       </div>
     </div>
   );
 }
 
 function KeptMessages({ state, guide }: { state: GuideState; guide: GuideController }) {
+  const { view } = useLink();
+  const running = isRunning(view.state);
   return (
     <div className="guide-sheet" role="region" aria-label="Kept for the orchestrator">
       <div className="guide-sheet__section">
         <h3 className="panel-heading">Kept for the orchestrator</h3>
-        <p className="small">Tab runs no orchestrator for this project. This stays in your browser, and goes to no other agent.</p>
+        <p className="small">This stays in your browser until you send it.</p>
         <ul className="guide-kept">
           {state.kept.map((k) => (
             <li key={k.id}>
               <span>{k.text}</span>
+              {running && (
+                <button type="button" className="button button--small" onClick={() => void guide.send(k.id)}>
+                  Send
+                </button>
+              )}
               <button type="button" className="icon-button" aria-label={`Remove “${k.text}”`} onClick={() => guide.drop(k.id)}>
                 ×
               </button>
@@ -341,9 +351,7 @@ function KeptMessages({ state, guide }: { state: GuideState; guide: GuideControl
           ))}
         </ul>
         {state.kept.length === 0 && <p className="muted small">Nothing is kept.</p>}
-        <button type="button" className="button button--small" onClick={() => guide.startOrchestrator()}>
-          Start an orchestrator <span className="stand-in">stand-in</span>
-        </button>
+        {!running && <StartOrchestrator />}
       </div>
     </div>
   );
@@ -353,6 +361,7 @@ function KeptMessages({ state, guide }: { state: GuideState; guide: GuideControl
 export function VoiceBar() {
   const { guide, state } = useGuide();
   const { phase, tour, settings } = state;
+  const { view } = useLink();
   const [text, setText] = useState("");
   const [sheet, setSheet] = useState<"said" | "kept" | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -433,10 +442,18 @@ export function VoiceBar() {
           <button type="submit" className="button button--small">
             {listening ? "Said it" : "Enter"}
           </button>
-          {state.offer && !listening && (
-            <button type="button" className="button button--small" onClick={() => guide.startOrchestrator()}>
-              Start an orchestrator <span className="stand-in">stand-in</span>
-            </button>
+          {state.unsure !== null && !listening && (
+            <>
+              <button type="button" className="button button--danger button--small" onClick={() => void guide.shutdown()}>
+                Stop every agent
+              </button>
+              <button type="button" className="button button--small" onClick={() => void guide.wasMessage()}>
+                No, it is a message
+              </button>
+            </>
+          )}
+          {state.offer && !listening && !isRunning(view.state) && (
+            <StartOrchestrator small />
           )}
         </form>
       </div>
@@ -485,7 +502,10 @@ export function VoiceBar() {
               Kept ({state.kept.length})
             </button>
           )}
-          <button type="button" className="button button--danger button--small" onClick={() => guide.shutdown()} title="Stops every agent of the project. This prototype runs none.">
+          <button type="button" className={`button button--small${view.asks > 0 ? " button--primary" : " button--quiet"}`} aria-pressed={state.chat} onClick={() => guide.openChat(!state.chat)}>
+            {view.asks > 0 ? "Chat: waits for you" : view.state === "working" ? "Chat: working…" : "Chat"}
+          </button>
+          <button type="button" className="button button--danger button--small" onClick={() => void guide.shutdown()} title="Stops every agent that Tab runs, and the programs they started">
             Emergency shutdown
           </button>
         </div>

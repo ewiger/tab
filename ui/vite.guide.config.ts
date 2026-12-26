@@ -2,8 +2,12 @@ import { mergeConfig } from "vite";
 import base from "./vite.config";
 
 // Serves the built prototype on 7450, over an instance of `tab` of its own on
-// 7451 and Tab's voice on 7452. Anything but a read is refused here, before it reaches that instance,
-// so the prototype cannot change a project.
+// 7451, the orchestrator's server on 7452, and Tab's voice on a Unix socket.
+// Anything but a read of a project is refused here, before it reaches `tab`, so
+// the prototype cannot change a project.
+
+declare const process: { env: Record<string, string | undefined> };
+const { env } = process;
 
 interface Request {
   url?: string;
@@ -27,7 +31,16 @@ function readOnly(req: unknown, res: unknown, next: () => void): void {
   response.end(REFUSED);
 }
 
-const api = { ...(base.server?.proxy?.["/api"] as object), target: "http://127.0.0.1:7451" };
+const api = { ...(base.server?.proxy?.["/api"] as object), target: `http://127.0.0.1:${env.GUIDE_TAB_PORT ?? "7451"}` };
+
+const voiceAt = env.GUIDE_VOICE ?? "http://127.0.0.1:7453";
+const voice = voiceAt.startsWith("/") ? { protocol: "http:", host: "tab-voice", port: 80, socketPath: voiceAt } : voiceAt;
+const session = {
+  target: `http://127.0.0.1:${env.GUIDE_SESSION_PORT ?? "7452"}`,
+  changeOrigin: true,
+  ws: true,
+  rewrite: (path: string) => path.replace(/^\/session/, ""),
+};
 
 export default mergeConfig(base, {
   plugins: [
@@ -38,5 +51,12 @@ export default mergeConfig(base, {
       },
     },
   ],
-  preview: { host: "127.0.0.1", port: 7450, strictPort: true, proxy: { "/api": api, "/speech/": { target: "http://127.0.0.1:7452", changeOrigin: true } } },
+  preview: {
+    host: "127.0.0.1",
+    port: Number(env.GUIDE_PORT ?? "7450"),
+    strictPort: true,
+    // Pages of other ports of this machine may read nothing here, the token least of all.
+    cors: false,
+    proxy: { "/api": api, "/session/": session, "/speech/": { target: voice, changeOrigin: true } },
+  },
 });

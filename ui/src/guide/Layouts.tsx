@@ -4,10 +4,10 @@ import { useAsync } from "../lib/app";
 import { hrefFor, navigate, type LayoutId } from "../lib/router";
 import { Failed, Loading } from "../screens/common";
 import { Workspace } from "../shell/ContextPanel";
-import { useGuide } from "./Guide";
+import { Chat } from "./Chat";
 
 // How the editor, the chat and the board could share one screen. The board is
-// read from the project. The editor and the chat are stand-ins, and say so.
+// read from the project. The chat is the orchestrator's. The editor is a stand-in, and says so.
 
 const LAYOUTS: { id: LayoutId; name: string; about: string }[] = [
   { id: "stage", name: "Stage and chat", about: "One thing at a time, large, and the chat always beside it. What Tab shows while it speaks appears on the stage. Recommended." },
@@ -65,28 +65,6 @@ function EditorPart({ project, issue }: { project: string; issue: BoardIssue | n
   );
 }
 
-function ChatPart() {
-  const { state } = useGuide();
-  return (
-    <section className="part part--chat" aria-label="Chat, a stand-in">
-      <header className="part__head">
-        <span className="stand-in">stand-in</span> <strong>The orchestrator's chat goes here.</strong>
-      </header>
-      <div className="part__talk">
-        <p className="part__sketch">Its answers appear here as it writes them.</p>
-        <p className="part__sketch part__sketch--tool">Each tool call, and each changed file, which opens in the editor.</p>
-        <p className="part__sketch part__sketch--ask">A request for permission waits here for you. Speech never answers it.</p>
-        {state.kept.map((k) => (
-          <p key={k.id} className="part__mine">
-            {k.text} <span className="muted small">kept, not sent</span>
-          </p>
-        ))}
-        <p className="muted small">No agent runs in this prototype. What you say or type goes in the bar below, on every screen.</p>
-      </div>
-    </section>
-  );
-}
-
 export function Layouts({ project, layout, issue }: { project: string; layout: LayoutId; issue: string | null }) {
   const boards = useAsync((c) => c.boards(project), [project]);
   const [stage, setStage] = useState<"board" | "editor">(issue === null ? "board" : "editor");
@@ -135,19 +113,19 @@ export function Layouts({ project, layout, issue }: { project: string; layout: L
           {layout === "stage" && (
             <>
               {stagePart(false)}
-              <ChatPart />
+              <Chat />
             </>
           )}
           {layout === "columns" && (
             <>
               {boardPart(true)}
               {editor}
-              <ChatPart />
+              <Chat />
             </>
           )}
           {layout === "chat" && (
             <>
-              <ChatPart />
+              <Chat />
               {stagePart(true)}
             </>
           )}

@@ -1,6 +1,7 @@
 // Tab's voice, for the prototype: Kokoro, on this machine.
 //
-//   node server.mjs [PORT]     loopback only; 7452 by default
+//   node server.mjs PORT        loopback only
+//   node server.mjs SOCKET      a Unix socket, which only this user can open
 //
 // It takes a sentence and answers with its sound. Nothing leaves the machine:
 // loading from the network is switched off, and the model is the file that
@@ -8,12 +9,15 @@
 // for the fixed sentences of the listening page, in models/samples/.
 
 import { createServer } from "node:http";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmodSync } from "node:fs";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { env } from "@huggingface/transformers";
 import { KokoroTTS } from "kokoro-js";
 
-const PORT = Number(process.argv[2] ?? 7452);
+const AT = process.argv[2] ?? "7452";
+const SOCKET = AT.includes("/");
+const HOST = SOCKET ? "tab-voice" : `127.0.0.1:${AT}`;
 const PAGE = process.env.TAB_GUIDE_ORIGIN ?? "http://127.0.0.1:7450";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
@@ -177,7 +181,7 @@ async function body(req) {
 const server = createServer(async (req, res) => {
   try {
     // Another page in the same browser must not make Tab speak or read.
-    if (req.headers.host !== `127.0.0.1:${PORT}` || (req.headers.origin !== undefined && req.headers.origin !== PAGE)) {
+    if (req.headers.host !== HOST || (req.headers.origin !== undefined && req.headers.origin !== PAGE)) {
       return json(res, 403, { error: "This server answers only the prototype's own page." });
     }
     const { pathname } = new URL(req.url, "http://localhost");
@@ -211,4 +215,8 @@ const server = createServer(async (req, res) => {
     else res.end();
   }
 });
-server.listen(PORT, "127.0.0.1", () => console.log(`Tab's voice listens on http://127.0.0.1:${PORT}`));
+if (SOCKET) await rm(AT, { force: true });
+server.listen(...(SOCKET ? [AT] : [Number(AT), "127.0.0.1"]), () => {
+  if (SOCKET) chmodSync(AT, 0o600);
+  console.log(`Tab's voice listens on ${SOCKET ? AT : `http://${HOST}`}`);
+});

@@ -5,6 +5,7 @@ import { FixtureClient } from "../api/fixture";
 import { App } from "../App";
 import { parseCommand, readNumber } from "./commands";
 import { GuideController, type Page } from "./controller";
+import { firstSentence, fold, type Item, type Link, type LinkView, type News } from "./session";
 import { sentences, spoken, type Saying, type Speaker } from "./speech";
 import { find, readIndex, targetKey, targetsOf } from "./targets";
 
@@ -65,6 +66,37 @@ function fakeVoice() {
   };
 }
 
+/** An orchestrator that runs nothing and does what the test says. */
+function fakeLink() {
+  let view: LinkView = { state: "none", items: [], waiting: [], model: null, asks: 0, stopped: false };
+  let ear: (n: News) => void = () => undefined;
+  const nothing = () => Promise.resolve();
+  const link = {
+    get: () => view,
+    subscribe: () => () => undefined,
+    listen: (l: (n: News) => void) => {
+      ear = l;
+      return () => undefined;
+    },
+    start: vi.fn(() => {
+      view = { ...view, state: "ready" };
+      return Promise.resolve();
+    }),
+    resume: nothing,
+    hear: vi.fn<Link["hear"]>(() => Promise.resolve({ kind: "sent", waits: false, held: false })),
+    send: vi.fn<Link["send"]>(() => Promise.resolve({ kind: "sent", waits: false, held: false })),
+    endDetached: nothing,
+    stopAll: vi.fn<Link["stopAll"]>(() => Promise.resolve([])),
+    stop: nothing,
+    end: nothing,
+    release: nothing,
+    drop: nothing,
+    answer: vi.fn<Link["answer"]>(nothing),
+    close: () => undefined,
+  } satisfies Link;
+  return { link, set: (patch: Partial<LinkView>) => (view = { ...view, ...patch }), news: (n: News) => ear(n) };
+}
+
 const START = "#/p/tab/activity";
 
 function setup() {
@@ -74,6 +106,7 @@ function setup() {
   const restored: number[] = [];
   const voice = fakeVoice();
   const client = new FixtureClient();
+  const agent = fakeLink();
   const page: Page = {
     hash: () => hash,
     go: (h) => {
@@ -86,8 +119,8 @@ function setup() {
     load: (k) => store.get(k) ?? null,
     save: (k, v) => store.set(k, v),
   };
-  const guide: GuideController = new GuideController(client, "tab", page, () => voice.speaker);
-  return { guide, voice, client, page, store, restored, hash: () => hash, type: (field: string | null) => (unsaved = field) };
+  const guide: GuideController = new GuideController(client, "tab", page, () => voice.speaker, agent.link);
+  return { guide, agent, voice, client, page, store, restored, hash: () => hash, type: (field: string | null) => (unsaved = field) };
 }
 
 describe("the tour", () => {
@@ -185,6 +218,98 @@ describe("the tour", () => {
   });
 });
 
+describe("the orchestrator", () => {
+  it("says what it writes in order, and shows a screen between two sentences", async () => {
+    const { guide, voice, agent, hash } = setup();
+    agent.set({ state: "ready" });
+    await guide.hear("what is next");
+    agent.news({ kind: "sentence", text: "One." });
+    agent.news({ kind: "show", route: "/boards" });
+    agent.news({ kind: "sentence", text: "Two." });
+    expect(voice.text()).toBe("One.");
+    voice.begin();
+    expect(hash()).toBe(START);
+    voice.end();
+    await waitFor(() => expect(voice.text()).toBe("Two."));
+    expect(hash()).toBe("#/p/tab/boards");
+  });
+
+  it("does not leave an unsaved text for a screen it names", async () => {
+    const { guide, agent, hash, type } = setup();
+    agent.set({ state: "ready" });
+    type("Subject");
+    agent.news({ kind: "show", route: "/boards" });
+    await waitFor(() => expect(guide.get().note).toContain("not saved"));
+    expect(hash()).toBe(START);
+  });
+
+  it("never lets words answer a request for permission", async () => {
+    const { guide, voice, agent } = setup();
+    agent.set({ state: "waiting", asks: 1 });
+    for (const words of ["yes", "Allow it.", "go ahead", "ok"]) await guide.hear(words);
+    voice.begin();
+    expect(guide.get().caption).toContain("only a click");
+    expect(agent.link.answer).not.toHaveBeenCalled();
+    expect(agent.link.hear).not.toHaveBeenCalled();
+  });
+
+  it("is quiet after “stop” until it is spoken to again", async () => {
+    const { guide, voice, agent } = setup();
+    agent.set({ state: "working" });
+    await guide.hear("stop");
+    agent.news({ kind: "sentence", text: "And another thing." });
+    expect(voice.text()).toBeNull();
+    await guide.hear("what now");
+    agent.news({ kind: "sentence", text: "This." });
+    expect(voice.text()).toBe("This.");
+  });
+
+  it("says what a shutdown left running, and when it cannot tell", async () => {
+    const { guide, agent } = setup();
+    agent.set({ state: "working" });
+    const report = { name: "Orchestrator", ok: false, how: "interrupted", ms: 120, programs: [], left: ["sleep 73"], detached: [], blind: false, troubles: [] };
+    agent.link.stopAll.mockResolvedValueOnce([report]);
+    await guide.hear("emergency shutdown");
+    expect(guide.get().caption).toContain("did NOT stop everything");
+    expect(guide.get().caption).toContain("sleep 73");
+    agent.link.stopAll.mockRejectedValueOnce(new Error("no answer"));
+    await guide.shutdown();
+    expect(guide.get().caption).toContain("CANNOT TELL");
+  });
+
+  it("asks about words close to the stop phrase", async () => {
+    const { guide, voice, agent } = setup();
+    agent.set({ state: "working" });
+    agent.link.hear.mockResolvedValueOnce({ kind: "unsure" });
+    await guide.hear("emergency stop");
+    voice.begin();
+    expect(guide.get().caption).toContain("stop every agent?");
+    await guide.wasMessage();
+    expect(agent.link.send).toHaveBeenCalledWith("emergency stop");
+    expect(guide.get().unsure).toBeNull();
+  });
+
+  it("speaks the first sentence, whole and without marks", () => {
+    expect(firstSentence("**Issue 13** is open", false)).toBeNull();
+    expect(firstSentence("**Issue 13** is open. It", false)).toBe("Issue 13 is open.");
+    expect(firstSentence("See [the card](doc/x.hmd) now\nmore", false)).toBe("See the card now");
+    expect(firstSentence("Version 1.5 is", false)).toBeNull();
+  });
+
+  it("joins the pieces of a text and settles a request", () => {
+    const events = [
+      { type: "text", id: "a", role: "thought", delta: "hm" },
+      { type: "text", id: "b", role: "agent", delta: "He" },
+      { type: "text", id: "b", role: "agent", delta: "llo" },
+      { type: "ask", id: "r", name: "Bash", title: "Run", input: { command: "ls", run_in_background: true }, options: [{ id: "x", label: "Allow once" }] },
+      { type: "asked", id: "r", answer: "x" },
+    ];
+    const items = events.reduce<Item[]>((all, e, i) => fold(all, e, String(i)), []);
+    expect(items).toMatchObject([{ kind: "text", text: "Hello" }, { kind: "ask", answer: "Allow once" }]);
+    expect(items[1]).toHaveProperty("detail", expect.stringContaining("run_in_background"));
+  });
+});
+
 describe("the voice button", () => {
   it("ends the speech at once and listens", async () => {
     const { guide, voice } = setup();
@@ -196,7 +321,7 @@ describe("the voice button", () => {
   });
 
   it("keeps what is for the orchestrator, and offers to start one", async () => {
-    const { guide, voice, store } = setup();
+    const { guide, voice, store, agent } = setup();
     await guide.hear("ask Bob how the editor is going");
     voice.begin();
     expect(guide.get().caption).toContain("None runs in Tab");
@@ -204,8 +329,12 @@ describe("the voice button", () => {
     expect(store.get("kept.tab")).toMatchObject([{ text: "ask Bob how the editor is going" }]);
     await guide.hear("yes");
     voice.begin();
-    expect(guide.get().caption).toContain("cannot start one yet");
-    expect(guide.get().kept).toHaveLength(1);
+    // Words do not start one; the button does, and sends what was just said.
+    expect(agent.link.start).not.toHaveBeenCalled();
+    expect(guide.get()).toMatchObject({ offer: true, kept: [{ text: "ask Bob how the editor is going" }] });
+    await guide.startOrchestrator("haiku");
+    expect(agent.link.hear).toHaveBeenCalledWith("ask Bob how the editor is going");
+    expect(guide.get().kept).toEqual([]);
   });
 
   it("offers what a name could mean, and takes the number of one", async () => {
@@ -229,7 +358,7 @@ describe("the voice button", () => {
     expect(guide.get().tour?.playing).toBe(false);
     await guide.hear("emergency shutdown");
     expect(voice.text()).toBeNull();
-    expect(guide.get().caption).toContain("runs no agents");
+    expect(guide.get().caption).toContain("no agent runs in Tab");
     expect(guide.get().kept).toEqual([]);
   });
 
