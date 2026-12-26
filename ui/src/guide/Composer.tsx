@@ -350,8 +350,11 @@ export function Composer() {
           {state.note}
         </p>
       )}
-      <form className="talk__form" onSubmit={submit}>
+      <div className="talk__voice">
         <VoiceButton state={state} guide={guide} />
+        <span aria-hidden="true">{phase === "ready" ? PHASES.ready.press : `${PHASES[phase].label}. ${PHASES[phase].press}`}</span>
+      </div>
+      <form className="talk__form" onSubmit={submit}>
         <textarea
           ref={input}
           rows={1}
