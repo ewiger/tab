@@ -78,6 +78,8 @@ export function GuideProvider({ project, children }: { project: string; children
   const [guide] = useState(() => new GuideController(client, project, browserPage(() => unsaved.current), createSpeaker, connect(), createEar()));
 
   useEffect(() => {
+    // Here and not where it is made: React mounts twice in development, and closes between.
+    guide.link.open();
     const watch = watchUnsaved();
     unsaved.current = watch;
     let top = mainTop();
@@ -320,7 +322,7 @@ function Sheet({ state, guide }: { state: GuideState; guide: GuideController }) 
       <div className="guide-sheet__section">
         <h3 className="panel-heading">What Tab answers itself</h3>
         <ul className="guide-help">
-          <li>“open the board”, “inbox”, “sessions”, “knowledge”, “activity”, “layouts”</li>
+          <li>“open the board”, “inbox”, “sessions”, “knowledge”, “status”, “layouts”</li>
           <li>“issue 13”, “open TAB-0012”, “open the latest session”, “show the glossary card”</li>
           <li>“go back”, “start the tour”; in a tour “next”, “back”, “wait”, “go on”, “repeat”, “end the tour”, “take me back”</li>
           <li>“stop” ends Tab's own speech and holds its tour, and no agent. This is a proposal.</li>

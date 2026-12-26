@@ -13,17 +13,17 @@ import { agent, hooked, kinds as acp } from "./agents/acp.mjs";
 import { StandIn, standin } from "./agents/standin.mjs";
 import { Project } from "./lead.mjs";
 
-const port = Number(process.env.PORT ?? 7452);
+const port = Number(process.env.PORT ?? 7342);
 const here = dirname(fileURLToPath(import.meta.url));
 // A test brings a folder of its own, so that it shares nothing with a server in use.
 const run = process.env.TRIAL_RUN ?? join(here, ".run"), store = join(run, `sessions-${port}.json`);
 mkdirSync(run, { recursive: true, mode: 0o700 });
-const page = process.env.TAB_PAGE ?? "http://127.0.0.1:7450";
+const page = process.env.TAB_PAGE ?? "http://localhost:5173";
 const token = randomBytes(32).toString("base64url");
 
 const kinds = { "claude-acp": acp["claude-acp"], "stand-in": StandIn, "stand-in-acp": agent("Stand-in, through the protocol", process.execPath, [standin, "acp"]) };
 
-// The folder the session works in: this worktree, and never the project itself.
+// The folder the session works in: this checkout, unless workplace.sh names another.
 const work = process.env.TAB_WORK ?? join(here, "..");
 const cwd = realpathSync(work);
 
@@ -35,7 +35,7 @@ const changed = () => {
 };
 const add = (r) => { const s = new Session(kinds, r, changed); if (r.created) s.created = r.created; sessions.set(s.id, s); return s; };
 const launchOne = async (s, b = {}) => { if (project.halted) throw new Error("the agents are being stopped"); await s.start({ ...frugal(s, b), mcp: project.grant(s.id, `http://127.0.0.1:${port}/mcp`) }); return s; };
-const project = new Project(sessions, (m) => tellAll(m), async () => { throw new Error("this trial has one agent"); });
+const project = new Project(sessions, (m) => tellAll(m), async () => { throw new Error("there is one agent for now"); });
 if (existsSync(store)) for (const r of JSON.parse(readFileSync(store, "utf8"))) if (kinds[r.agent]) add(r);
 
 const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -158,7 +158,7 @@ server.on("upgrade", (req, socket, head) => {
 
 server.listen(port, "127.0.0.1", () => {
   writeFileSync(join(run, `token-${port}`), token, { mode: 0o600 });
-  console.log(`The orchestrator's server listens on http://127.0.0.1:${port}; its session would work in ${cwd}`);
+  console.log(`The orchestrator's server listens on http://127.0.0.1:${port} and works in ${cwd}`);
 });
 const quit = async () => { await Promise.allSettled([...sessions.values()].map((s) => s.end())); setTimeout(() => process.exit(0), 300); };
 process.on("SIGINT", quit); process.on("SIGTERM", quit);

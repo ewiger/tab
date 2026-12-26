@@ -106,7 +106,7 @@ const PLACE_NAMES: Record<Place, string> = {
   sessions: "The sessions",
   inbox: "Your inbox",
   knowledge: "Knowledge",
-  activity: "Activity",
+  status: "Status",
   hive: "Hive",
   discussions: "Discussions, which come later",
   agents: "Agents, which come later",
@@ -157,7 +157,6 @@ export class GuideController {
   private readonly ear: Ear;
   /** Spoken words that came close to the stop phrase, and when. */
   private doubt: { same: string; at: number } | null = null;
-  private readonly unlisten: () => void;
   /** What the orchestrator wants said and shown, in its order. */
   private news: News[] = [];
   /** Asked to be quiet, until the person sends something again. The chat still shows it all. */
@@ -190,7 +189,7 @@ export class GuideController {
     };
     this.ids = Math.max(0, ...this.state.kept.map((k) => k.id));
     this.speaker = speakerFor(() => this.state.settings);
-    this.unlisten = link.listen((news) => {
+    link.listen((news) => {
       this.news.push(news);
       this.pump();
     });
@@ -234,9 +233,8 @@ export class GuideController {
     return this.turn;
   }
 
-  /** Everything ends here: the person left the project. */
+  /** Everything ends here: the person left the project. Its link is closed with it, and gives no more news. */
   dispose() {
-    this.unlisten();
     this.interrupt();
     this.set({ phase: "ready" });
     this.setTour({ playing: false });
@@ -516,6 +514,8 @@ export class GuideController {
       case "agents":
       case "team":
         return { screen: "later", project, section: place };
+      case "status":
+        return { screen: "status", project, view: "report", show: "all" };
       default:
         return { screen: place, project };
     }
@@ -570,7 +570,7 @@ export class GuideController {
       text = this.shutdownWords(await this.link.stopAll());
     } catch (error: unknown) {
       const why = errorMessage(error);
-      text = `I CANNOT TELL whether the agents stopped: ${why}. In a terminal, run “node session/stop-cold.mjs” in trial-guide.`;
+      text = `I CANNOT TELL whether the agents stopped: ${why}. In a terminal, run “node session/stop-cold.mjs” in Tab's own folder.`;
       this.set({ note: null });
     }
     // What the person did meanwhile is not interrupted, but the result is always shown.

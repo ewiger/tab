@@ -1,4 +1,4 @@
-// Tab's hearing, for the prototype: Cohere Transcribe, on this machine.
+// Tab's hearing: Cohere Transcribe, on this machine.
 //
 //   node server.mjs SOCKET      a Unix socket, which only this user can open
 //
@@ -20,8 +20,8 @@ import { hear } from "../session/phrases.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const socket = process.argv[2];
 if (!socket?.includes("/")) { console.error("server.mjs SOCKET"); process.exit(2); }
-const page = process.env.TAB_PAGE ?? "http://127.0.0.1:7450";
-const model = process.env.TAB_HEARING_MODEL ?? `${here}../../trial-hearing/trial/hearing/models/cohere-transcribe-2.0-Q8_0.gguf`;
+const page = process.env.TAB_PAGE ?? "http://localhost:5173";
+const model = process.env.TAB_HEARING_MODEL ?? `${here}models/cohere-transcribe-2.0-Q8_0.gguf`;
 const correct = corrector(JSON.parse(readFileSync(`${here}names.json`, "utf8")));
 
 const LONGEST_S = 300, WINDOW_S = 20, EVERY_MS = 1000, SHORTEST = RATE * 0.5, UNLOAD_MS = 10 * 60 * 1000;

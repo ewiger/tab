@@ -1,4 +1,4 @@
-// Tab's voice, for the prototype: Kokoro, on this machine.
+// Tab's voice: Kokoro, on this machine.
 //
 //   node server.mjs PORT        loopback only
 //   node server.mjs SOCKET      a Unix socket, which only this user can open
@@ -15,10 +15,10 @@ import { fileURLToPath } from "node:url";
 import { env } from "@huggingface/transformers";
 import { KokoroTTS } from "kokoro-js";
 
-const AT = process.argv[2] ?? "7452";
+const AT = process.argv[2] ?? "7343";
 const SOCKET = AT.includes("/");
 const HOST = SOCKET ? "tab-voice" : `127.0.0.1:${AT}`;
-const PAGE = process.env.TAB_GUIDE_ORIGIN ?? "http://127.0.0.1:7450";
+const PAGE = process.env.TAB_PAGE ?? "http://localhost:5173";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 env.allowRemoteModels = false;
@@ -182,7 +182,7 @@ const server = createServer(async (req, res) => {
   try {
     // Another page in the same browser must not make Tab speak or read.
     if (req.headers.host !== HOST || (req.headers.origin !== undefined && req.headers.origin !== PAGE)) {
-      return json(res, 403, { error: "This server answers only the prototype's own page." });
+      return json(res, 403, { error: "This server answers only Tab's own page." });
     }
     const { pathname } = new URL(req.url, "http://localhost");
     if (req.method === "GET" && pathname === "/speech/voices") return json(res, 200, { voices: VOICES, samples: SAMPLES });

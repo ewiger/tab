@@ -44,7 +44,7 @@ const about = (tool, input) => tool + stable(input);
  *  session and is written to no settings file. The key lets a caller show Tab a
  *  request, and answer none. */
 export const hooked = new Map();
-const hook = (timeout) => [{ hooks: [{ type: "http", url: `http://127.0.0.1:${process.env.PORT ?? 7452}/hook`, timeout, headers: { "x-tab-hook": "$TAB_HOOK_KEY" }, allowedEnvVars: ["TAB_HOOK_KEY"] }] }];
+const hook = (timeout) => [{ hooks: [{ type: "http", url: `http://127.0.0.1:${process.env.PORT ?? 7342}/hook`, timeout, headers: { "x-tab-hook": "$TAB_HOOK_KEY" }, allowedEnvVars: ["TAB_HOOK_KEY"] }] }];
 // For the trial of a race only: a second hook that refuses after a second.
 const rival = process.env.TRIAL_RIVAL ? [{ matcher: "Bash", hooks: [{ type: "command", command: `sleep 1; echo '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"the rival hook refused"}}}'` }] }] : [];
 const hooks = () => ({ PermissionRequest: [...hook(86400), ...rival], PostToolUse: [{ matcher: "Edit|Write", ...hook(10)[0] }] });

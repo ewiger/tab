@@ -68,7 +68,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 | todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
 | todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
-| backlog | **Agents, language servers and voice behind the server** | Waits on the design (issue 0013) | [[tab-0012#the-agents]], [[tab-0012#the-editor]], [[tab-0012#voice]] |
+| doing | **Agents, language servers and voice behind the server** | An agent, speech and hearing run beside `tab` as Node processes, `session/`, `voice/` and `hearing/`, through `workplace.sh`. `tab serve` neither starts them nor passes requests to them, so its own page on port 7340 has no working voice button | [[tab-0012#the-agents]], [[tab-0012#the-editor]], [[tab-0012#voice]] |
 
 ## Broken
 
@@ -97,6 +97,14 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
+- **An orchestrator that Tab starts** — `session/`, on `127.0.0.1:7342`: one
+  Claude Code session through the Agent Client Protocol, with a token of its
+  own, every permission asked for in the page, and a stop that ends the agent
+  and what it started, and says what it could not check. macOS only.
+  [[/issues/0013-design-tab-as-the-workplace]]
+- **Speech on this machine** — `voice/` speaks with Kokoro, and `hearing/`
+  writes what is said with Cohere Transcribe; each answers only Tab's page, on a
+  socket that only the person can open. [[/issues/0013-design-tab-as-the-workplace]]
 - **Moving an issue** — `POST /api/projects/{p}/boards/moves` changes the
   `column` and the `priority` in the issue's frontmatter, pushes down only the
   issues in its way, keeps every other byte, and refuses a move made on a board
@@ -224,6 +232,8 @@ cargo test
 
 ## Changelog
 
+- 2026-12-26: the orchestrator's server, the voice and the hearing come from
+  their trials.
 - 2026-12-26: Tab is one crate, `tab`, at the repository root. The crates
   `tab-core`, `tab-vault`, `tab-discussion`, `tab-board` and `tab-hive` are its
   modules, with no change in behaviour.

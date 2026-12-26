@@ -1,5 +1,6 @@
 {
- "name": "tab-trial-session",
+ "name": "tab-session",
+ "license": "GPL-3.0-only",
  "private": true,
  "type": "module",
  "dependencies": {

@@ -74,9 +74,9 @@ waits on the server's hive endpoints to run over HTTP.
 | todo | **HQL cells in Knowledge.** The saved output first, the code on request, a badge on a stale output, and a Run button | Issue 0014. Run waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
-| backlog | **The code editor**, for code and cards | Waits on the design (issue 0013) | [[tab-0012#the-editor]] |
-| backlog | **The agent chat**, on a par with the agents' own applications | Waits on the design (issue 0013) | [[tab-0012#the-agents]] |
-| backlog | **The microphone** in the chat, the composer and the editor | Waits on the design (issue 0013) | [[tab-0012#voice]] |
+| doing | **The code editor**, for code and cards | Two candidates are in `trial/editor/`, one of them the VS Code workbench. Neither is in the UI, and the owner has not chosen | [[tab-0012#the-editor]] |
+| doing | **The agent chat**, on a par with the agents' own applications | One orchestrator, beside every screen. It asks before every action, and has no list of earlier conversations | [[tab-0012#the-agents]] |
+| doing | **The microphone** in the chat, the composer and the editor | It is in the voice button. The composer and the editor have none | [[tab-0012#voice]] |
 
 ## Broken
 
@@ -99,6 +99,12 @@ waits on the server's hive endpoints to run over HTTP.
 
 ## Done
 
+- **The voice button, the tour and the chat** — on every screen of a project:
+  speak or type, open a screen by name, a spoken tour of the project, a chat
+  with the orchestrator, and "emergency shutdown". They need `workplace.sh` and
+  the page on port 5173; without it they say that nothing answers. *Layouts* in
+  the project menu, marked as a trial, shows three arrangements of the screen.
+  [[/issues/0013-design-tab-as-the-workplace]]
 - **Status** — the project menu's Status section in place of Activity, `g t`,
   with two views. The report has the latest status question and the
   orchestrator's answer, a button that asks for a status and does not ask twice,
@@ -188,6 +194,8 @@ npm test
 
 ## Changelog
 
+- 2026-12-26: the voice button, the tour, the chat and the layouts come from
+  their trials into the UI; their three rows say what is missing.
 - 2026-12-26: rendering HyperMarkDown fully and HQL cells are open rows (issue
   0014).
 - 2026-12-26: Status takes the place of Activity, a session opens on its Status

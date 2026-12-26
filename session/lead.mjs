@@ -9,12 +9,12 @@ import { hear } from "./phrases.mjs";
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const text = { type: "string", minLength: 1, maxLength: 8000 }, object = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
 /** The routes of Tab a tool may show. Nothing else is a screen. */
-const ROUTE = /^\/(boards|issues|sessions|inbox|knowledge|activity|layouts|proposals)(\/[A-Za-z0-9][A-Za-z0-9-]{0,80})?$/;
+const ROUTE = /^\/(boards|issues|sessions|inbox|knowledge|status|layouts|proposals)(\/[A-Za-z0-9][A-Za-z0-9-]{0,80})?$/;
 /** Turns the agents may cause one another before the person speaks again. */
 const ROUNDS = 12;
 
 const TOOLS = {
-  show: ["Show the person one of Tab's screens, by its route: /boards, /issues/0013, /proposals/TAB-0012, /sessions, /sessions/<id>, /inbox, /knowledge, /activity or /layouts. It changes nothing.", object({ route: text })],
+  show: ["Show the person one of Tab's screens, by its route: /boards, /issues/0013, /proposals/TAB-0012, /sessions, /sessions/<id>, /inbox, /knowledge, /status or /layouts. It changes nothing.", object({ route: text })],
   say: ["Say one short sentence to the person, aloud. It is also shown.", object({ sentence: { ...text, maxLength: 400 } })],
 };
 

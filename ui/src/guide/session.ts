@@ -87,6 +87,8 @@ export interface Link {
   release(message: string): Promise<void>;
   drop(message: string): Promise<void>;
   answer(ask: string, answer: { option: string } | { answers: Record<string, string> }): Promise<void>;
+  /** Connects, and again whenever the connection is lost, until `close`. After that it can be opened anew. */
+  open(): void;
   close(): void;
 }
 
@@ -237,7 +239,8 @@ export function connect(): Link {
   let id: string | null = null;
   let socket: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let closed = false;
+  /** Which `open` counts. An answer to an earlier one is dropped. */
+  let opening = 0;
   let seen = 0;
   /** Texts whose first sentence was given out. */
   const told = new Set<string>();
@@ -315,17 +318,18 @@ export function connect(): Link {
     set({ state: states[str(last.state)] ?? "ended", model: str(last.model) || null, asks: typeof last.asks === "number" ? last.asks : 0, stopped: last.stopped === true });
   }
 
-  async function open() {
+  async function open(at: number) {
     try {
       const response = await fetch(`${BASE}/token`);
       const value = (await response.json()) as unknown;
       if (!response.ok || !isObject(value) || str(value.token) === "") throw new Error("no token");
-      if (closed) return;
+      if (at !== opening) return;
       token = str(value.token);
       const s = new WebSocket(`${window.location.origin.replace(/^http/, "ws")}${BASE}/events`, ["tab", `token.${token}`]);
       socket = s;
       id = null;
       s.onmessage = (m) => {
+        if (socket !== s) return;
         const got = JSON.parse(String(m.data)) as unknown;
         if (!isObject(got)) return;
         if (got.type === "sessions") sessions(got.sessions);
@@ -337,20 +341,20 @@ export function connect(): Link {
         }
       };
       s.onclose = () => {
-        if (socket === s) socket = null;
-        again();
+        if (socket !== s) return;
+        socket = null;
+        again(at);
       };
     } catch {
-      again();
+      again(at);
     }
   }
-  function again() {
-    if (closed) return;
+  function again(at: number) {
+    if (at !== opening) return;
     set({ state: "absent" });
     clearTimeout(timer);
-    timer = setTimeout(() => void open(), RETRY_MS);
+    timer = setTimeout(() => void open(at), RETRY_MS);
   }
-  void open();
 
   return {
     get: () => view,
@@ -382,10 +386,16 @@ export function connect(): Link {
     release: (message) => mine("release", { message }),
     drop: (message) => mine("drop", { message }),
     answer: (ask, answer) => mine("answer", { ask, ...answer }),
-    close() {
-      closed = true;
+    open() {
       clearTimeout(timer);
-      socket?.close();
+      void open(++opening);
+    },
+    close() {
+      opening++;
+      clearTimeout(timer);
+      const s = socket;
+      socket = null;
+      s?.close();
     },
   };
 }

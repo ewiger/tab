@@ -147,6 +147,6 @@ test("a reused process id is not hit", async () => {
 test("NOT solved: a program handed to launchd", { skip: process.platform !== "darwin" }, async () => {
   const s = await agent(); s.say("outside"); const at = async () => [...(await table()).values()].filter((p) => p.command === "/bin/sleep 77");
   await until(async () => (await at()).length); await s.stop(); const l = await at();
-  execFileSync("/bin/launchctl", ["remove", "local.tab-trial-guide.outside"]);
+  execFileSync("/bin/launchctl", ["remove", "local.tab-session.outside"]);
   assert.equal(l.length, 1, "it goes on, and Tab cannot tell whose it is");
 });

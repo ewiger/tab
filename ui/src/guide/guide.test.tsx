@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FixtureClient } from "../api/fixture";
@@ -108,12 +109,13 @@ function fakeLink() {
     release: nothing,
     drop: nothing,
     answer: vi.fn<Link["answer"]>(nothing),
+    open: () => undefined,
     close: () => undefined,
   } satisfies Link;
   return { link, set: (patch: Partial<LinkView>) => (view = { ...view, ...patch }), news: (n: News) => ear(n) };
 }
 
-const START = "#/p/tab/activity";
+const START = "#/p/tab/status/log";
 
 function setup() {
   let hash = START;
@@ -443,6 +445,36 @@ describe("the voice button", () => {
     expect(guide.get().kept).toEqual([]);
   });
 
+  it("reaches the orchestrator's server when React mounts it twice", async () => {
+    const opened: string[] = [];
+    class Socket {
+      static CLOSING = 2;
+      onmessage: ((m: { data: string }) => void) | null = null;
+      onclose = null;
+      constructor(url: string) {
+        opened.push(url);
+        setTimeout(() => this.onmessage?.({ data: JSON.stringify({ type: "sessions", sessions: [] }) }));
+      }
+      send() {}
+      close() {}
+    }
+    vi.stubGlobal("WebSocket", Socket);
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url === "/session/token" ? Response.json({ token: "t" }) : Response.json({ voices: [] }))));
+    try {
+      window.location.hash = "#/p/tab/boards";
+      render(
+        <StrictMode>
+          <App client={new FixtureClient()} />
+        </StrictMode>,
+      );
+      await userEvent.setup().click(within(screen.getByRole("group", { name: "Voice" })).getByRole("button", { name: "Chat" }));
+      await waitFor(() => expect((screen.getAllByRole("button", { name: "Start an orchestrator" })[0] as HTMLButtonElement).disabled).toBe(false));
+      expect(opened).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("is on every screen of a project, and keeps an unsaved entry in place", async () => {
     const user = userEvent.setup();
     window.location.hash = "#/p/tab/sessions/2026-11-30-ui-shell-01";
@@ -452,7 +484,7 @@ describe("the voice button", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/p/tab/boards"));
 
     act(() => {
-      window.location.hash = "#/p/tab/sessions/2026-11-30-ui-shell-01";
+      window.location.hash = "#/p/tab/sessions/2026-11-30-ui-shell-01?tab=conversation";
     });
     await user.type(await screen.findByRole("textbox", { name: "Feedback text" }), "half a thought");
     await user.type(within(bar).getByRole("textbox"), "open the board{Enter}");

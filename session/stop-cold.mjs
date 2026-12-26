@@ -23,5 +23,5 @@ for (const file of existsSync(jobs) ? readdirSync(jobs).filter((f) => f.endsWith
   }
   rmSync(join(jobs, file), { force: true }); rmSync(join(jobs, a.label + ".plist"), { force: true });
 }
-if (!n) console.log("no agent of this trial is running");
+if (!n) console.log("no agent that Tab started is running");
 process.exitCode = bad ? 1 : 0;

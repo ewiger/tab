@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tool = join(root, "native/tabproc"), jobs = join(process.env.TRIAL_RUN ?? join(root, ".run"), "jobs");
 const mac = process.platform === "darwin", STOP = mac ? 17 : 19;
-export const PREFIX = "local.tab-trial-guide.agent.";
+export const PREFIX = "local.tab-session.agent.";
 
 /** Which helper, and for tests which private calls it has to do without. */
 export const using = { helper: tool, ps: "/bin/ps", without: "" };

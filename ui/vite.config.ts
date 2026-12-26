@@ -1,6 +1,14 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
+declare const process: { env: Record<string, string | undefined> };
+
+// What workplace.sh runs beside `tab`: the orchestrator's server on a port, and
+// Tab's voice and hearing on sockets. Without them the page says that they do
+// not answer, and everything else works.
+const run = `${process.env.TAB_CONFIG_DIR ?? `${process.env.HOME ?? ""}/.tab`}/run`;
+const socket = (name: string) => ({ protocol: "http:", host: `tab-${name}`, port: 80, socketPath: `${run}/${name}.sock` });
+
 // The dev server forwards /api to the `tab` binary on its default address.
 // The server refuses a Host header that is not its own, so the proxy rewrites it.
 //
@@ -30,7 +38,12 @@ interface ProxyEvents {
 export default defineConfig({
   plugins: [react()],
   server: {
+    // Pages of other ports of this machine may read nothing here, the orchestrator's token least of all.
+    cors: false,
     proxy: {
+      "/session/": { target: "http://127.0.0.1:7342", changeOrigin: true, ws: true, rewrite: (path) => path.replace(/^\/session/, "") },
+      "/hearing/": { target: socket("hearing"), changeOrigin: true, ws: true },
+      "/speech/": { target: socket("voice"), changeOrigin: true },
       "/api": {
         target: "http://127.0.0.1:7340",
         changeOrigin: true,
