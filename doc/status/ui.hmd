@@ -109,7 +109,7 @@ waits on the server's hive endpoints to run over HTTP.
   and `#/p/{project}/code/{path}`: tabs, a file by its name with `Cmd+P`, saving by itself,
   a question when the file changed on disk, and the keys of VS Code or Sublime Text. *Edit*
   on a card opens it in the card's place, with *Preview* to go back. It is loaded when it
-  is first opened, and needs `dev.sh --code`. [[/issues/0025-the-code-editor]]
+  is first opened, and needs `dev.sh`. [[/issues/0025-the-code-editor]]
 - **Folding the sides** — the menu folds to its marks with a button or `Cmd+B`, and opens over
   the screen when the pointer rests on it; the chat folds with `Cmd+Alt+B`. Both fold by
   themselves in Code and while a card is edited, and come back afterwards. What the person

@@ -134,11 +134,10 @@ your `PATH`, name it in `TAB_HQL`.
 The UI with hot reload, on real projects:
 
 ```sh
-./dev.sh        # the API on port 7340, and the UI on port 5173
-./dev.sh --code # and the code editor, which saves files as you type
+./dev.sh        # the API on port 7340, the UI on port 5173, and the code editor's files on 7343
 ```
 
-Ctrl-C ends both. `npm run dev` in `ui/` alone shows the UI on example data, with no server. The checks a
+The editor saves this checkout's files as you type; `--code FOLDER` gives it another folder. Ctrl-C ends all. `npm run dev` in `ui/` alone shows the UI on example data, with no server. The checks a
 change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 
 ## Repository layout

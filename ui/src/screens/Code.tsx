@@ -12,7 +12,7 @@ export function EditorFailed({ error }: { error: string }) {
       <h1>The editor did not start</h1>
       <p role="alert">{error}</p>
       <p>
-        Its server runs beside Tab, for one project: <code>./dev.sh --code FOLDER</code>
+        Its server runs beside Tab, and <code>./dev.sh</code> starts it with the rest. Start that again, then reload this page.
       </p>
     </div>
   );

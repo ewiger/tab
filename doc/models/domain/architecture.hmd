@@ -47,7 +47,7 @@ is so.
 | The UI's development server | `localhost:5173` | `dev.sh` |
 | `session/`, the orchestrator's server | `127.0.0.1:7342` | `workplace.sh`, or `dev.sh --voice` |
 | `voice/` and `hearing/` | sockets in `~/.tab/run/` that only the person can open | the same |
-| `code/`, the editor's files and language servers | `127.0.0.1:7343` | `dev.sh --code` |
+| `code/`, the editor's files and language servers | `127.0.0.1:7343` | `dev.sh` |
 
 A build of `tab` carries the UI and serves it at `/`, without the four Node
 processes.

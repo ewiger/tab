@@ -38,7 +38,7 @@ the HyperMarkDown extension for VS Code.
 
 ## What is built
 
-`./dev.sh --code` runs it, and with `--voice` the chat works too.
+`./dev.sh` runs it, and with `--voice` the chat works too.
 
 - *Code* opens the editor with its tabs. A file is found by its name with `Cmd+P`, and
   the address names the open file.
