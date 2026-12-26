@@ -2,7 +2,7 @@
 
 Progress lives in **one place per thing that ships**: a tracker under
 `doc/status/`. Today there are two, [`core.hmd`](../status/core.hmd) for the
-Rust crates and [`ui.hmd`](../status/ui.hmd) for the web UI, and a new one is
+Rust code of Tab and [`ui.hmd`](../status/ui.hmd) for the web UI, and a new one is
 added when a new thing ships. There is no repository-wide task list. Two
 overlapping trackers let a task hide in either, with neither being wrong to
 leave it out.

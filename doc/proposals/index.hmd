@@ -30,7 +30,7 @@ compared.
 ## Progress is tracked per thing that ships
 
 Work is tracked in [`doc/status/`](../status/index.hmd), one tracker per thing
-that ships: [`core.hmd`](../status/core.hmd) for the Rust crates, and
+that ships: [`core.hmd`](../status/core.hmd) for the Rust code, and
 [`ui.hmd`](../status/ui.hmd) for the web UI. Those files are the only place
 work is tracked.
 

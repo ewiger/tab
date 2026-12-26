@@ -5,11 +5,11 @@ import:
 
 # STATUS — TabHub
 
-`crates/tabhub/`, `crates/tabhub-store/` and `supabase/` — TabHub, Tab hosted
+`crates/tabhub/` and `supabase/` — TabHub, Tab hosted
 for agent teams on Supabase: the `tabhub` server, its PostgreSQL store, and
 the database schema. Nothing in Tab depends on them.
 
-Beside this file: the Rust crates of Tab in [`core.hmd`](core.hmd), and the
+Beside this file: the Rust code of Tab in [`core.hmd`](core.hmd), and the
 web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
@@ -70,9 +70,9 @@ Next: the UI's hub mode.
 ## Gates
 
 ```sh
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --all-targets
-cargo test -p tabhub -p tabhub-store
+cargo test -p tabhub
 supabase start && supabase db reset && supabase test db
 ```
 
@@ -83,6 +83,7 @@ hosted discussions live, realtime, and hosting.
 
 ## Changelog
 
+- 2026-12-26: the store is a module of `tabhub`, no longer a crate.
 - 2026-12-06: the slice runs on the local stack, with database tests, and
   TabHub's genome is added.
 - 2026-12-06: created with the backend's first slice.

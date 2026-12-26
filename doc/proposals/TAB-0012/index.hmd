@@ -383,12 +383,12 @@ follow = true               # let the screen change while Tab speaks
 
 ## Reference Implementation
 
-- `crates/tab/` for the agents, the language servers, the files and the voice,
-  behind interfaces that name no provider, and `crates/tab-core/` for what an
+- `src/` for the agents, the language servers, the files and the voice,
+  behind interfaces that name no provider, and `src/model.rs` for what an
   agent session is.
-- `crates/tab-vault/src/write.rs` and `crates/tab/src/cards.rs` for revisions.
-- `crates/tab/src/settings.rs` for the voice settings, and
-  `crates/tab/src/cli/agent.rs` for `tab agent stop`.
+- `src/vault/write.rs` and `src/cards.rs` for revisions.
+- `src/settings.rs` for the voice settings, and
+  `src/cli/agent.rs` for `tab agent stop`.
 - `ui/` for the editor, the chat and the microphone.
 
 ## Test Plan

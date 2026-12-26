@@ -15,7 +15,7 @@ under `feedback/`, and it is the only line that carries a person's decisions.
 An event has a stable identifier made of the discussion, the author and the
 entry's position in the author's file, so that it survives a re-read. The
 files are the source and the events are derived: Tab keeps them in a local
-index it can rebuild at any time. A Rust crate parses discussions. The `tab`
+index it can rebuild at any time. A Rust module parses discussions. The `tab`
 binary prints a discussion's events as JSON Lines and can follow them as files
 grow. The HTTP API serves them, streams new ones, and appends a person's
 feedback.
@@ -154,11 +154,11 @@ Events are derived, and Tab keeps them in its local database.
 
 ### The tools
 
-One crate parses, and the binary and the API expose the result.
+One module parses, and the binary and the API expose the result.
 
-- `tab-discussion` is a library crate that turns a discussion folder into its
-  roster, its events and its diagnostics. It depends on no HTTP or database
-  crate, so an agent's tooling can use it too.
+- `discussion` is a module of the `tab` library that turns a discussion folder
+  into its roster, its events and its diagnostics. It uses no HTTP or database
+  crate.
 - `tab events <discussion>` prints the discussion's events in stream order,
   as text, or as JSON Lines with `--json`. `--line agent` or `--line human`
   prints one line only. `--follow` keeps running and prints new events as the
@@ -244,17 +244,17 @@ without `feedback/`, have an agent line only.
 
 ## Deployment / Activation
 
-1. `tab-discussion`, with the fixture discussions as its tests.
+1. The `discussion` module, with the fixture discussions as its tests.
 2. `tab events`, so the parser is useful before any UI exists.
 3. The read endpoints, then the stream, then the feedback endpoint.
 4. The session view and the inbox in the UI.
 
 ## Reference Implementation
 
-- `crates/tab-discussion/`: the roster, the entries, the events, the
+- `src/discussion/`: the roster, the entries, the events, the
   diagnostics.
-- `crates/tab/`: the `events` command, the endpoints, and the event index.
-- Fixture discussions under `crates/tab-discussion/tests/fixtures/`.
+- `src/`: the `events` command, the endpoints, and the event index.
+- Fixture discussions under `tests/fixtures/discussions/`.
 
 ## Test Plan
 
@@ -301,3 +301,4 @@ Integration tests MUST include:
 - 2026-11-29: drafted.
 - 2026-12-06: an agent's inbox, an agent's entry written through Tab, and
   waiting for the next entry, with their endpoints.
+- 2026-12-26: the reader is a module of `tab`, not a crate.

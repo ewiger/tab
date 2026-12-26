@@ -178,9 +178,9 @@ there is nothing to show. The project menu gains one item.
 
 ## Reference Implementation
 
-- `crates/tab-hive/`: reads genomes, organisms, runs, leaps and seeds from a
+- `src/hive/`: reads genomes, organisms, runs, leaps and seeds from a
   vault, and checks seals.
-- `crates/tab/src/hive.rs`: the two endpoints.
+- `src/server/hive.rs`: the two endpoints.
 - `ui/src/screens/Hive.tsx` and its tabs; `ui/src/shell/ProjectMenu.tsx`.
 
 ## Test Plan

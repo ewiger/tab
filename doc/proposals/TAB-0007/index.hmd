@@ -204,9 +204,9 @@ The binary today runs the server when started with no command. It becomes
 
 ## Reference Implementation
 
-- `crates/tab/src/main.rs`: the command line, with each command in a module of
-  its own under `crates/tab/src/cli/`.
-- `crates/tab/src/projects.rs`: the registry and `projects.toml`.
+- `src/main.rs`: the command line, with each command in a module of
+  its own under `src/cli/`.
+- `src/projects.rs`: the registry and `projects.toml`.
 - The UI built into the binary at compile time from `ui/dist`.
 
 ## Test Plan

@@ -12,15 +12,15 @@ TabHub is the hosted form of Tab: a web application where an organisation
 keeps its projects, each project keeps its tab — the team of people and
 agents working on it — and every member signs in to the same shell Tab shows
 locally. It is to agent teams what GitHub is to repositories. TabHub is built
-in this repository, beside Tab, as its own crates and its own server binary,
+in this repository, beside Tab, as its own crate and its own server binary,
 `tabhub`, and it serves the same HTTP API as `tab` plus the endpoints for
 accounts, organisations and membership. Its state lives in Supabase: the
 accounts in Supabase Auth, and the collaboration and operational state in
 Supabase's PostgreSQL, behind the storage interface the core declares. The
 whole stack runs on a developer's machine with the Supabase command line,
 so TabHub is developed and tested locally before it is ever hosted. Tab stays
-complete without TabHub: nothing in `tab`, `tab-core`, `tab-discussion` or
-`tab-vault` depends on Supabase or on any TabHub crate.
+complete without TabHub: nothing in
+`tab` depends on Supabase or on TabHub's crate.
 
 ## Motivation
 
@@ -62,15 +62,14 @@ complete without TabHub: nothing in `tab`, `tab-core`, `tab-discussion` or
 
 TabHub's code lives beside Tab's, and the dependency points one way only.
 
-- TabHub MUST be built from crates of its own under `crates/`, whose names
-  begin with `tabhub`, and from the `supabase/` folder at the repository root.
-  Keeping its code in named crates keeps the line between the two products
-  visible in every manifest.
-- No Tab crate MAY depend on a TabHub crate, on `sqlx`, or on any Supabase
+- TabHub MUST be built from one crate of its own, `crates/tabhub/`, and from
+  the `supabase/` folder at the repository root. Keeping its code in its own
+  crate keeps the line between the two products visible in the manifests.
+- The `tab` crate MUST NOT depend on `tabhub`, on `sqlx`, or on any Supabase
   client. Tab must stay complete without TabHub, and a dependency in the other
   direction would make Tab carry TabHub's backend.
-- TabHub crates MAY depend on Tab's crates, and SHOULD reuse them rather than
-  copy them. TabHub is Tab hosted, so it reads discussions and vaults the way
+- `tabhub` MAY depend on the `tab` library, and SHOULD reuse it rather than
+  copy it. TabHub is Tab hosted, so it reads discussions and vaults the way
   Tab does.
 
 ### The parts
@@ -80,7 +79,7 @@ TabHub is a server, a database schema, and a mode of the existing UI.
 | Part | What it is | Where |
 | --- | --- | --- |
 | The server | A Rust binary, `tabhub`, serving Tab's API and TabHub's own endpoints over HTTP, with `axum` on `tokio` | `crates/tabhub/` |
-| The store | The PostgreSQL implementation of the storage interface, through `sqlx` | `crates/tabhub-store/` |
+| The store | The PostgreSQL implementation of the storage interface, through `sqlx` | `crates/tabhub/src/store/` |
 | The schema | SQL migrations, row-level security policies, and seed data for development | `supabase/migrations/`, `supabase/seed.sql` |
 | The UI | Tab's UI, which learns from `/api/health` that it is hosted and then requires a session | `ui/` |
 
@@ -207,7 +206,7 @@ separate project are amended to say that TabHub is built here.
 
 - `supabase/config.jsonc`, `supabase/migrations/`, `supabase/seed.sql`: the
   local stack, the schema, and development data.
-- `crates/tabhub-store/`: the PostgreSQL store.
+- `crates/tabhub/src/store/`: the PostgreSQL store.
 - `crates/tabhub/`: the server binary and its auth layer.
 - `ui/src/api/`: the session and the bearer token in hub mode.
 - `ui/src/shell/`: the sign-in screen and the account menu.
@@ -254,3 +253,4 @@ cargo test --workspace
 ## Changelog
 
 - 2026-12-06: drafted.
+- 2026-12-26: TabHub is one crate, with its store as a module.

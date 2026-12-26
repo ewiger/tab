@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use crate::store::{Name, Organization, Page, PersonId, Profile, Project, Slug, Store};
 use axum::extract::{FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
 use axum::http::{StatusCode, header};
@@ -13,7 +14,6 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use tabhub_store::{Name, Organization, Page, PersonId, Profile, Project, Slug, Store};
 
 use crate::auth::Verifier;
 
@@ -77,9 +77,9 @@ impl IntoResponse for ApiError {
     }
 }
 
-impl From<tabhub_store::Error> for ApiError {
-    fn from(e: tabhub_store::Error) -> Self {
-        use tabhub_store::Error as E;
+impl From<crate::store::Error> for ApiError {
+    fn from(e: crate::store::Error) -> Self {
+        use crate::store::Error as E;
         match e {
             E::NotFound => Self::new(StatusCode::NOT_FOUND, "not found"),
             E::Forbidden => Self::new(StatusCode::FORBIDDEN, "not allowed"),

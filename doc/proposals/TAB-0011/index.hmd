@@ -303,7 +303,7 @@ into `discussion/`, or through a symbolic link.
 
 ## Deployment / Activation
 
-1. The `tab-board` crate and the endpoint ship in `tab`, and `hql` is installed
+1. The `board` module and the endpoint ship in `tab`, and `hql` is installed
    beside it.
 2. The UI's Boards section replaces the later *Boards* entry.
 3. TabHub serves the same UI, and so shows the same board.
@@ -313,9 +313,9 @@ into `discussion/`, or through a symbolic link.
 - `doc/.hql/lib/tab/kanban/mod.hql` holds the type, the columns and the order;
   `tab.hql` beside it is the program Tab runs, and `types.hql` and `board.hql`
   answer the same questions in a terminal.
-- `crates/tab-board/src/hql.rs` runs `hql`, `lib.rs` builds the boards,
+- `src/board/hql.rs` runs `hql`, `mod.rs` builds the boards,
   `moves.rs` moves an issue, and `card.rs` edits its frontmatter.
-- `crates/tab/src/boards.rs` and `crates/tab/src/server.rs` serve
+- `src/server/boards.rs` and `src/server/mod.rs` serve
   `GET /api/projects/{p}/boards` and `POST /api/projects/{p}/boards/moves`.
 - `ui/src/screens/Boards.tsx` draws the section; `ui/src/styles.css` styles
   it; `ui/src/lib/router.ts`, `ui/src/shell/ProjectMenu.tsx`, and
@@ -325,12 +325,12 @@ into `discussion/`, or through a symbolic link.
 
 ## Test Plan
 
-- `crates/tab-board/tests/read.rs`: which cards are on a board, the order, what
+- `tests/board/read.rs`: which cards are on a board, the order, what
   a card says, broken claims, a card that does not read, that a project's own
   HQL is not run, and that every issue of this repository holds to the type.
-- `crates/tab-board/tests/moves.rs`: which cards change and which do not, the
+- `tests/board/moves.rs`: which cards change and which do not, the
   priority taken out and given, and each refusal with nothing changed.
-- `crates/tab/tests/boards.rs`: a move over the API; the endpoint reads the
+- `tests/boards.rs`: a move over the API; the endpoint reads the
   cards, leaves them unchanged, refuses a write, and answers no board as an
   empty list.
 - `ui/src/screens/boards.test.tsx`: moving by dragging and from the panel, a

@@ -36,7 +36,7 @@ unchanged, except these:
 
 | Gene | Contract | Active | Expressed |
 |---|---|---|---|
-| Separate crates | TabHub's code lives in its own crates, and no Tab crate depends on it | yes | yes |
+| Separate crate | TabHub's code lives in its own crate, and Tab does not depend on it | yes | yes |
 | Accounts | People sign in through Supabase Auth, and the server trusts only tokens it verifies | yes | no |
 | Organisations and projects | Organisations own projects; a project's tab is its team of people and agents | yes | no |
 | Agent tokens | An agent reaches one project with a token issued to its membership | yes | no |
@@ -44,11 +44,11 @@ unchanged, except these:
 | Hosted UI | Tab's UI, which finds out it is hosted and then requires a session | yes | no |
 | Local stack | The whole of TabHub runs on a developer's machine before it is hosted | yes | yes |
 
-## Separate crates
+## Separate crate
 
-TabHub MUST be built from crates of its own, whose names begin with
-`tabhub`, and from `supabase/`. No Tab crate MAY depend on a TabHub crate or
-on any Supabase client, so that Tab stays complete without TabHub.
+TabHub MUST be built from a crate of its own, `tabhub`, and from `supabase/`.
+The `tab` crate MUST NOT depend on it or on any Supabase client, so that Tab
+stays complete without TabHub.
 
 ## Accounts
 

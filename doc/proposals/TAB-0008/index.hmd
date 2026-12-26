@@ -242,12 +242,12 @@ reads a decision.
 
 ## Reference Implementation
 
-- `crates/tab-core/` for `Organism`, `Generation`, `Seal` and `Operation`,
+- `src/model.rs` for `Organism`, `Generation`, `Seal` and `Operation`,
   with no dependency on how a hive is stored.
-- `crates/tab-vault/` for reading `hive/index.hmd`, the organisms'
+- `src/vault/` for reading `hive/index.hmd`, the organisms'
   namespaces, and checking `SHA256SUMS`.
-- `crates/tab-discussion/` for the `**Operation:**` line on a decision.
-- `crates/tab/` for the hive's endpoints and `--json` output on the command
+- `src/discussion/` for the `**Operation:**` line on a decision.
+- `src/server/` and `src/cli/` for the hive's endpoints and `--json` output on the command
   line.
 - `ui/src/` for the hive view.
 

@@ -136,7 +136,7 @@ change when it arrives.
 
 - The core MUST NOT depend on a particular agent runtime, communication
   provider, or knowledge storage backend. Each is reached through an
-  interface the core declares and another crate implements.
+  interface the core declares and another module implements.
 - The knowledge interface and the communication interface MUST be
   independent of each other. A project can store its knowledge without any
   agent connected, and agents can talk without touching the vault.
@@ -301,7 +301,7 @@ The memory agent is not part of the initial version.
 
 Tab and TabHub are two products built in this repository. Tab is the
 local-first tool. TabHub hosts Tab for agent teams, on Supabase; its own
-record specifies it. TabHub's code lives in crates of its own, and the
+record specifies it. TabHub's code lives in a crate of its own, and the
 dependency points one way only: TabHub uses Tab, and Tab never uses TabHub.
 
 | | Tab | TabHub |
@@ -356,7 +356,7 @@ conventions for writing code are in the stack card; this section records why.
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Domain model | Rust library `tab-core` | One typed model shared by the server, a packaged desktop build, and later TabHub. HyperMarkDown's resolver and HQL are Rust crates, so the core calls them in process |
+| Domain model | A module of the `tab` library, `src/model.rs` | One typed model shared by the server, a packaged desktop build, and later TabHub. HyperMarkDown's resolver and HQL are Rust crates, so the core calls them in process |
 | Local application | Rust binary `tab`: a command-line program that also runs the server, `clap`, and `axum` on `tokio` | One program to install. A small, well-supported async HTTP stack, and the logic stays in libraries so it stays testable |
 | API | HTTP and JSON on a loopback address | The one boundary the UI crosses. The same API serves the local and packaged application, and TabHub |
 | UI | React and TypeScript, built with Vite | One web frontend for the local, the packaged, and the hosted application |
@@ -377,16 +377,17 @@ workspace beside an npm package.
 
 ```text
 tab/
-├── Cargo.toml          the workspace
+├── Cargo.toml          the package `tab`, and the workspace
+├── src/                the local application, with the domain model in `model.rs`
+├── tests/              its integration tests
 ├── crates/
-│   ├── tab-core/       the domain model
-│   └── tab/            the local application binary
+│   └── tabhub/         TabHub
 ├── ui/                 the React and TypeScript UI
 └── doc/                the knowledge base, a HyperMarkDown vault
 ```
 
-A new crate is added under `crates/` when a part needs a dependency that the
-core must not have, such as a storage backend or the Agent Relay client.
+A new part is a module of `tab`, not a crate. TabHub is a crate of its own
+because its database and Supabase dependencies must stay out of Tab.
 
 ## Backwards Compatibility
 
@@ -427,11 +428,11 @@ start at any time, and only its integration waits for the phases before it.
 
 ## Reference Implementation
 
-- `crates/tab-core/src/lib.rs`: the identities that keep a member apart from a
+- `src/model.rs`: the identities that keep a member apart from a
   runtime session and a collaboration session.
-- `crates/tab/src/main.rs`: the server, with `GET /api/health`.
+- `src/server/`: the server, with `GET /api/health`.
 - `ui/src/App.tsx`: the UI, which reports whether it reaches the server.
-- Later in this version: a vault crate that opens a vault and resolves through
+- Later in this version: a vault module that opens a vault and resolves through
   `hypermarkdown`, the card endpoints, and the card list and editor in the UI.
 
 ## Test Plan
@@ -476,7 +477,7 @@ These MUST be answered before this record moves from drafted to accepted.
   built in this repository, or beside Agent Relay?
 - **Desktop packaging.** Is Tauri part of the initial version, or does 0.1 ship
   as a server and a browser tab?
-- **The database layer.** Which crate reaches SQLite and PostgreSQL behind one
+- **The database layer.** Which library reaches SQLite and PostgreSQL behind one
   interface?
 - **The source is incomplete.** The architecture notes' table of remaining
   decisions breaks off after the cloud database. Which rows are missing?
@@ -512,3 +513,6 @@ These MUST be answered before this record moves from drafted to accepted.
   and opens on a hub view of them.
 - 2026-12-06: TabHub is built in this repository, as crates of its own on
   Supabase, and is specified in its own record.
+- 2026-12-26: Tab is one crate, whose parts are modules, and TabHub is the
+  other. The earlier split into a crate for each part added manifests and no
+  separation that anything used.

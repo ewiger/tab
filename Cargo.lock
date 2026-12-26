@@ -2160,64 +2160,17 @@ dependencies = [
  "dirs",
  "futures-util",
  "http-body-util",
+ "hypermarkdown",
  "jiff",
  "serde",
  "serde_json",
- "tab-board",
- "tab-core",
- "tab-discussion",
- "tab-hive",
- "tab-vault",
+ "serde_yaml_ng",
+ "sha2",
  "tempfile",
  "thiserror",
  "tokio",
  "toml",
  "tower",
-]
-
-[[package]]
-name = "tab-board"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "tab-vault",
- "tempfile",
-]
-
-[[package]]
-name = "tab-core"
-version = "0.0.0"
-
-[[package]]
-name = "tab-discussion"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "tab-core",
-]
-
-[[package]]
-name = "tab-hive"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "sha2",
- "tab-discussion",
- "tab-vault",
- "tempfile",
-]
-
-[[package]]
-name = "tab-vault"
-version = "0.0.0"
-dependencies = [
- "hypermarkdown",
- "tempfile",
 ]
 
 [[package]]
@@ -2231,21 +2184,10 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "tabhub-store",
- "thiserror",
- "tokio",
- "tower",
- "uuid",
-]
-
-[[package]]
-name = "tabhub-store"
-version = "0.0.0"
-dependencies = [
- "serde",
  "sqlx",
  "thiserror",
  "tokio",
+ "tower",
  "uuid",
 ]
 

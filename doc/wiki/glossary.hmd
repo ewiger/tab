@@ -71,6 +71,6 @@ records the boundaries they sit in.
 - **Project view** — one project's screens: Inbox, Sessions, Knowledge and
   Activity.
 - **TabHub** — the hosted form of Tab, for agent teams, on Supabase. Built in
-  this repository, in crates of its own.
+  this repository, in a crate of its own.
 - **Tab (team)** — in TabHub, a project's team: the people and the agents who
   work on it.

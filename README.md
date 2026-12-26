@@ -44,7 +44,7 @@ boards. Build the UI first, because the binary carries it:
 cargo install hql --locked
 git clone https://github.com/ewiger/tab && cd tab
 (cd ui && npm ci && npm run build)
-cargo install --path crates/tab --locked
+cargo install --path . --locked
 ```
 
 Then, in the repository of a project:
@@ -119,11 +119,12 @@ change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 
 | Path | What it is |
 | --- | --- |
-| `crates/tab/` | The `tab` command line, which also runs the local server and serves the web UI built into it |
-| `crates/tab-core/` | The domain model. No dependency on any runtime, transport, or storage backend |
-| `crates/tab-discussion/` | Reads a discussion folder into its roster and its events, on the agent line and the human line |
-| `crates/tab-board/` | Reads a vault's Kanban boards from its typed issue cards, through `hql`, and moves an issue |
-| `crates/tab-vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
+| `src/` | The `tab` crate: the command line, which also runs the local server and serves the web UI built into it |
+| `src/model.rs` | The domain model. No dependency on any runtime, transport, or storage backend |
+| `src/discussion/` | Reads a discussion folder into its roster and its events, on the agent line and the human line |
+| `src/board/` | Reads a vault's Kanban boards from its typed issue cards, through `hql`, and moves an issue |
+| `src/vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
+| `crates/tabhub/` | The `tabhub` crate: TabHub's server and its PostgreSQL store |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
 
@@ -153,5 +154,5 @@ others as a hosted or managed service. Each version becomes
 [MIT](https://opensource.org/license/mit) one year after it is published.
 
 Tab is not TabHub. TabHub hosts Tab for agent teams, on Supabase. It is built
-in this repository, in crates of its own, and Tab never depends on it. See
+in this repository, in a crate of its own, and Tab never depends on it. See
 [TAB-0009](doc/proposals/TAB-0009/index.hmd).
