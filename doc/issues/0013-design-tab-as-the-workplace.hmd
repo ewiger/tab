@@ -1,7 +1,7 @@
 ---
 type: TabKanbanCard
-column: todo
-priority: 2
+column: doing
+priority: 1
 opened: 2026-12-26
 ---
 # 0013 — Design the code editor, the agents, and voice in Tab

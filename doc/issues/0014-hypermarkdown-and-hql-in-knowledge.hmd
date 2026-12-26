@@ -1,0 +1,59 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 3
+opened: 2026-12-26
+---
+# 0014 — Render HyperMarkDown fully in Tab, and run HQL cells
+
+## What
+
+Tab shows a card as plain Markdown with its references as links, so a card
+reads worse in Tab than in the VS Code extension, and its HQL cells cannot be
+run.
+
+An embed is shown as a link. Maths, callouts and diagrams are shown as source,
+and local images do not load. An HQL cell is a code block: a hidden cell is
+shown, and nothing says whether a saved output is stale.
+
+The work, in this order:
+
+1. **The renderer.** Replace the one in `ui/src/components/Markdown.tsx` with
+   `@hypermarkdown/core`, the parser and renderer the extension uses. An embed
+   needs the source of the card it names, so find out first how the UI gets it,
+   and check that its resolution agrees with the `hypermarkdown` crate, which
+   stays the authority in Tab.
+2. **HQL cells, read.** Show the saved output first and the code on request,
+   hide a hidden cell, and mark an output that is stale.
+3. **HQL cells, run.** A route that runs one cell through `hql render` in the
+   project's own context, so that a cell can import the project's modules, and
+   saves the output through the vault's write checks. A button on the cell
+   calls it.
+
+Diagrams, local images and diagnostics come after these, as issues of their
+own. The code editor and its live preview belong to TAB-0012, and can use the
+same renderer.
+
+## Done when
+
+- A card with an embed, maths and a callout reads in Knowledge as it does in
+  the extension's preview, and raw HTML in a card is still not rendered.
+- `doc/status/kanban.hmd` shows its tables in Knowledge, with the code behind a
+  switch, its hidden cell hidden, and a badge once a cell's code has changed
+  since its output was saved.
+- Running a cell of that card from Tab writes the same output as `hql render`
+  on the command line, and changes nothing else in the card.
+- Opening a card runs nothing.
+- A cell that fails, one that takes too long, and a missing `hql` each say so,
+  and leave the card as it was. So does a card that changed on disk during the
+  run.
+- What a project's cell can reach, such as files, the network and other
+  programs, has been checked and written down, and the owner has agreed that
+  pressing Run is enough consent for it.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0002/index|TAB-0002]]
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/stack|the stack]]

@@ -1,0 +1,55 @@
+---
+type: TabKanbanCard
+column: doing
+priority: 2
+opened: 2026-12-26
+---
+# 0016 — Status: where we stand, who is working, and what happened
+
+## What
+
+Nowhere in Tab can a person see where a project stands: which agents are running,
+who is working on what, who is blocked, and what just happened. Activity is only
+a log of events, and the trackers have to be opened one by one in Knowledge.
+
+One page, **Status**, brings these together and takes the place of Activity in
+the project menu, which becomes Boards, Knowledge, Sessions, Inbox, Status:
+
+- **The report.** The latest question about the status and the orchestrator's
+  answer, with a button that asks again, and the project's status folder.
+- **The agents.** Each agent of the active sessions, with its role, the last thing
+  it wrote and when, what waits on it, and what it waits on. What waits on the
+  person stands out.
+- **The log.** What Activity shows today, with its filters.
+
+**A session has the same in a Status tab**, the first of its tabs and the one a
+session opens on: its own report, its own agents, and the button that asks its
+orchestrator. The page in the menu gathers the sessions of the project, and the
+two are one view, not two.
+
+The first version is built from what the discussions already say. Tab does not
+run agents yet, so it cannot know whether one is running. The page says when an
+agent was last heard from, and does not call it running. That comes with the
+agents of TAB-0012.
+
+## Done when
+
+- From the one page a person can tell who is working on what, who is blocked and
+  on whom, and what waits on them, without opening a session.
+- Opening a session shows its Status tab, and a link to an entry still opens the
+  conversation at that entry.
+- Opening the page posts nothing. The button posts one entry to the orchestrator,
+  and not a second one while the first is unanswered.
+- An answer and a new entry appear without reloading the page.
+- An agent not heard from is not shown as working, and a question no agent has
+  read is not shown as being answered.
+- Old links to Activity lead to the log.
+- Once Tab runs agents, each one shows whether it is running, waiting for an
+  answer, or stopped.
+- The UI tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0002/index|TAB-0002]]
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/issues/0013-design-tab-as-the-workplace|the design of the workplace]]

@@ -1,7 +1,7 @@
 ---
 type: TabKanbanCard
 column: backlog
-priority: 1
+priority: 2
 opened: 2026-11-29
 ---
 # 0004 — Find out what Agent Relay actually provides

@@ -1,7 +1,6 @@
 ---
 type: TabKanbanCard
-column: doing
-priority: 1
+column: done
 opened: 2026-11-29
 ---
 # 0001 — Publish the repository and its first commit
