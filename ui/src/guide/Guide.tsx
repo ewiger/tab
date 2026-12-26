@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useApp } from "../lib/app";
 import { GuideController, type GuideState, type Page, type Phase } from "./controller";
 import { bestVoices, createSpeaker, DEFAULT_VOICE, kokoroVoices, type KokoroVoice } from "./speech";
 import { targetKey } from "./targets";
+import { createEar } from "./ear";
 import { connect, isRunning } from "./session";
 import { StartOrchestrator, useLink } from "./Chat";
 import { stepHash } from "./tour";
@@ -74,7 +75,7 @@ function inField(target: EventTarget | null): boolean {
 export function GuideProvider({ project, children }: { project: string; children: ReactNode }) {
   const { client } = useApp();
   const unsaved = useRef<Unsaved | null>(null);
-  const [guide] = useState(() => new GuideController(client, project, browserPage(() => unsaved.current), createSpeaker, connect()));
+  const [guide] = useState(() => new GuideController(client, project, browserPage(() => unsaved.current), createSpeaker, connect(), createEar()));
 
   useEffect(() => {
     const watch = watchUnsaved();
@@ -93,6 +94,10 @@ export function GuideProvider({ project, children }: { project: string; children
     };
     const onKey = (e: KeyboardEvent) => {
       if (MODIFIERS.has(e.key)) return;
+      if (e.key === "Escape" && guide.get().phase === "listening") {
+        guide.quiet();
+        return;
+      }
       const onControl = e.target instanceof Element && e.target.closest("[data-guide]") !== null && !inField(e.target);
       if (!onControl) guide.personActs();
       if (e.key === "v" && !inField(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
@@ -126,7 +131,7 @@ export function GuideProvider({ project, children }: { project: string; children
 
 const PHASES: Record<Phase, { label: string; press: string }> = {
   ready: { label: "Ready", press: "Press to talk" },
-  listening: { label: "Listening", press: "Press to cancel" },
+  listening: { label: "Listening", press: "Press when you are done" },
   thinking: { label: "Thinking", press: "Press to cancel and talk" },
   speaking: { label: "Speaking", press: "Press to interrupt" },
 };
@@ -364,22 +369,39 @@ export function VoiceBar() {
   const { view } = useLink();
   const [text, setText] = useState("");
   const [sheet, setSheet] = useState<"said" | "kept" | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const listening = phase === "listening";
+  const { hearing, draft } = state;
 
-  function press() {
-    guide.press();
-    if (guide.get().phase === "listening") input.current?.focus();
-    else setText("");
-  }
+  // What was spoken comes into the field, after what is there already.
+  useEffect(() => {
+    if (draft === null) return;
+    setText((t) => (t.trim() === "" ? draft.text : `${t.trimEnd()} ${draft.text}`));
+    input.current?.focus();
+  }, [draft]);
+
+  // The newest words stay in view.
+  const caption = useRef<HTMLParagraphElement>(null);
+  const live = hearing?.live;
+  useLayoutEffect(() => {
+    if (live !== undefined && caption.current !== null) caption.current.scrollTop = caption.current.scrollHeight;
+  }, [live]);
+
+  // The field is as high as its words, so that all of them can be read.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (field === null) return;
+    field.style.height = "auto";
+    field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+  }, [text]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const words = text;
     setText("");
     // After speaking, the button is at hand again; after typing, the field is.
-    if (listening) button.current?.focus();
+    if (listening || draft !== null) button.current?.focus();
     void guide.hear(words);
   }
 
@@ -391,7 +413,7 @@ export function VoiceBar() {
       {sheet === "said" && <Sheet state={state} guide={guide} />}
       {sheet === "kept" && <KeptMessages state={state} guide={guide} />}
 
-      <button ref={button} id="voice-button" type="button" className="voice-button" onClick={press} aria-label={`${PHASES[phase].label}. ${PHASES[phase].press}`} title={`${PHASES[phase].press} (v)`}>
+      <button ref={button} id="voice-button" type="button" className="voice-button" onClick={() => guide.press()} aria-label={`${PHASES[phase].label}. ${PHASES[phase].press}`} title={`${PHASES[phase].press} (v)`}>
         <Glyph phase={phase} />
         <span className="voice-button__text">
           <span className="voice-button__label">{PHASES[phase].label}</span>
@@ -400,11 +422,19 @@ export function VoiceBar() {
       </button>
 
       <div className="voice-bar__middle">
-        <p className="voice-bar__caption" aria-live="polite" data-testid="caption">
-          {listening ? (
-            <>
-              <span className="stand-in">simulated</span> No microphone is open. Type what you would say, then press Enter.
-            </>
+        <p ref={caption} className={`voice-bar__caption${hearing === null ? "" : " voice-bar__caption--live"}`} aria-live={hearing === null ? "polite" : "off"} data-testid="caption">
+          {hearing !== null ? (
+            hearing.live !== "" ? (
+              <>
+                {hearing.live} <span className="voice-bar__soon">{listening ? "…" : "writing the final words…"}</span>
+              </>
+            ) : !listening ? (
+              "Writing down what you said…"
+            ) : hearing.open ? (
+              "The microphone is on. Speak; press the button when you are done, or Escape to forget it."
+            ) : (
+              "Opening the microphone…"
+            )
           ) : state.caption === "" ? (
             "Press the button, or type a command such as “start the tour” or “issue 13”."
           ) : (
@@ -423,25 +453,46 @@ export function VoiceBar() {
             ))}
           </ol>
         )}
+        {listening && hearing !== null && (
+          <div className="voice-bar__level" aria-hidden="true">
+            <i style={{ transform: `scaleX(${hearing.level.toFixed(2)})` }} />
+          </div>
+        )}
         <form className="voice-bar__form" onSubmit={submit}>
-          <input
+          <textarea
             ref={input}
-            type="text"
+            rows={1}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key !== "Escape") return;
-              setText("");
-              guide.quiet();
-              e.currentTarget.blur();
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+              if (e.key === "Escape") {
+                guide.quiet();
+                e.currentTarget.blur();
+              }
             }}
-            aria-label={listening ? "What you would say" : "Type a command"}
-            placeholder={listening ? "What you would say…" : "Type a command…"}
+            aria-label={draft === null ? "Type a command" : "What you said, to read before it is sent"}
+            placeholder="Type a command…"
             autoComplete="off"
           />
-          <button type="submit" className="button button--small">
-            {listening ? "Said it" : "Enter"}
+          <button type="submit" className={`button button--small${draft === null ? "" : " button--primary"}`}>
+            {draft === null ? "Enter" : "Pass it on"}
           </button>
+          {text !== "" && (
+            <button
+              type="button"
+              className="button button--quiet button--small"
+              onClick={() => {
+                setText("");
+                guide.forget();
+              }}
+            >
+              Clear
+            </button>
+          )}
           {state.unsure !== null && !listening && (
             <>
               <button type="button" className="button button--danger button--small" onClick={() => void guide.shutdown()}>

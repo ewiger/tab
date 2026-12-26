@@ -2,7 +2,7 @@ import { mergeConfig } from "vite";
 import base from "./vite.config";
 
 // Serves the built prototype on 7450, over an instance of `tab` of its own on
-// 7451, the orchestrator's server on 7452, and Tab's voice on a Unix socket.
+// 7451, the orchestrator's server on 7452, and Tab's voice and hearing on Unix sockets.
 // Anything but a read of a project is refused here, before it reaches `tab`, so
 // the prototype cannot change a project.
 
@@ -35,6 +35,11 @@ const api = { ...(base.server?.proxy?.["/api"] as object), target: `http://127.0
 
 const voiceAt = env.GUIDE_VOICE ?? "http://127.0.0.1:7453";
 const voice = voiceAt.startsWith("/") ? { protocol: "http:", host: "tab-voice", port: 80, socketPath: voiceAt } : voiceAt;
+const hearing = {
+  target: { protocol: "http:", host: "tab-hearing", port: 80, socketPath: env.GUIDE_HEARING ?? "" },
+  changeOrigin: true,
+  ws: true,
+};
 const session = {
   target: `http://127.0.0.1:${env.GUIDE_SESSION_PORT ?? "7452"}`,
   changeOrigin: true,
@@ -57,6 +62,6 @@ export default mergeConfig(base, {
     strictPort: true,
     // Pages of other ports of this machine may read nothing here, the token least of all.
     cors: false,
-    proxy: { "/api": api, "/session/": session, "/speech/": { target: voice, changeOrigin: true } },
+    proxy: { "/api": api, "/session/": session, "/hearing/": hearing, "/speech/": { target: voice, changeOrigin: true } },
   },
 });

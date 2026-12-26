@@ -177,13 +177,42 @@
   gap: 0.5rem;
 }
 
-.voice-bar__form input {
-  flex: 1;
-  min-width: 0;
+.voice-bar__form {
+  align-items: flex-start;
 }
 
-.voice-bar--listening .voice-bar__form input {
-  border-color: var(--danger);
+.voice-bar__form textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 11rem;
+  overflow-y: auto;
+  resize: none;
+}
+
+/* Words that may still change. */
+.voice-bar__caption--live {
+  max-height: 5.4em;
+  overflow-y: auto;
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+.voice-bar__soon {
+  color: var(--ink-3);
+}
+
+.voice-bar__level {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.voice-bar__level i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--danger);
+  transform-origin: left;
 }
 
 .voice-bar__choices {

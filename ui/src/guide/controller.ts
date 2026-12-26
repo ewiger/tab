@@ -9,8 +9,9 @@
 import type { TabClient } from "../api/client";
 import { errorMessage } from "../api/errors";
 import { hrefFor, type Route } from "../lib/router";
-import { normalise, parseCommand, type Command, type Place } from "./commands";
+import { normalise, parseCommand, readNumber, type Command, type Place } from "./commands";
 import { isRunning, reportWords, type Heard, type Link, type News, type Report } from "./session";
+import type { Ear, Words } from "./ear";
 import type { SpeechSettings, Speaker } from "./speech";
 import { find, readIndex, targetKey, targetsOf, type Target } from "./targets";
 import { buildTour, stepHash, type Step } from "./tour";
@@ -44,6 +45,10 @@ export interface Settings extends SpeechSettings {
 
 export interface GuideState {
   phase: Phase;
+  /** While the microphone is on: what was understood so far, which may still change. */
+  hearing: { open: boolean; live: string; level: number } | null;
+  /** Words that were spoken and wait for the person to read and send them. */
+  draft: { id: number; text: string } | null;
   /** The last thing said by Tab, always in view. */
   caption: string;
   /** Something the person should know that is shown and not spoken. */
@@ -94,6 +99,7 @@ const FOR_ORCHESTRATOR = "That is for the orchestrator. None runs in Tab for thi
 /** Words that could be meant for an open request. Tab does not guess. */
 const ANSWERS = /^(yes|yes please|yeah|yep|ok|okay|sure|no|no thanks|nope|allow|allow it|allow once|approve|approved|accept|confirm|do it|go ahead|refuse|deny|reject)$/;
 const UNSURE = "Do you want to stop every agent? Say it again, or press a button.";
+const AGAIN_MS = 10_000;
 
 const PLACE_NAMES: Record<Place, string> = {
   boards: "The board",
@@ -148,6 +154,9 @@ export class GuideController {
   /** The address Tab itself is going to, so that it is not taken for the person's move. */
   private going: string | null = null;
   readonly link: Link;
+  private readonly ear: Ear;
+  /** Spoken words that came close to the stop phrase, and when. */
+  private doubt: { same: string; at: number } | null = null;
   private readonly unlisten: () => void;
   /** What the orchestrator wants said and shown, in its order. */
   private news: News[] = [];
@@ -156,7 +165,8 @@ export class GuideController {
   /** A screen it named is being looked up. */
   private showing = false;
 
-  constructor(client: TabClient, project: string, page: Page, speakerFor: (settings: () => SpeechSettings) => Speaker, link: Link) {
+  constructor(client: TabClient, project: string, page: Page, speakerFor: (settings: () => SpeechSettings) => Speaker, link: Link, ear: Ear) {
+    this.ear = ear;
     this.link = link;
     this.client = client;
     this.project = project;
@@ -164,6 +174,8 @@ export class GuideController {
     this.here = page.hash();
     this.state = {
       phase: "ready",
+      hearing: null,
+      draft: null,
       caption: "",
       note: null,
       log: [],
@@ -215,6 +227,9 @@ export class GuideController {
   private interrupt(): number {
     clearTimeout(this.timer);
     this.speaker.cancel();
+    // Nothing else goes on while Tab listens, so whatever begins closes the microphone.
+    this.ear.cancel();
+    if (this.state.hearing !== null) this.set({ hearing: null });
     this.turn += 1;
     return this.turn;
   }
@@ -335,11 +350,68 @@ export class GuideController {
   press() {
     this.news = [];
     const { phase } = this.state;
-    if (phase === "listening") return this.quiet();
+    if (phase === "listening") return this.finish();
     // While Tab speaks or thinks, that ends at once.
-    this.interrupt();
+    const turn = this.interrupt();
     this.setTour({ playing: false });
-    this.set({ phase: "listening", note: null });
+    this.set({ phase: "listening", note: null, hearing: { open: false, live: "", level: 0 } });
+    const hearing = (patch: Partial<NonNullable<GuideState["hearing"]>>) => {
+      if (turn === this.turn && this.state.hearing !== null) this.set({ hearing: { ...this.state.hearing, ...patch } });
+    };
+    this.ear.start({
+      onOpen: () => hearing({ open: true }),
+      onLive: (live) => hearing({ live }),
+      onLevel: (level) => hearing({ level }),
+      onFull: () => turn === this.turn && this.set({ phase: "thinking", note: "That was the longest recording, so I stopped listening." }),
+      onWords: (words) => turn === this.turn && this.heard(words),
+      onTrouble: (why) => turn === this.turn && this.set({ phase: "ready", hearing: null, note: why }),
+    });
+  }
+
+  /** Closes the microphone. The whole is written once more, and those words count. */
+  private finish() {
+    this.set({ phase: "thinking" });
+    this.ear.finish();
+  }
+
+  /**
+   * What was spoken. The person reads it before it goes to an agent. Only what
+   * Tab answers itself happens at once: the stop phrase, and commands that
+   * change nothing but the screen.
+   */
+  private heard({ text, speech, stop }: Words) {
+    this.set({ phase: "ready", hearing: null, unsure: null });
+    if (!speech || text === "") {
+      this.set({ note: speech ? "I could not make out words, so nothing was written." : "I heard nobody speak, so nothing was written." });
+      return this.pump();
+    }
+    const same = normalise(text);
+    const again = this.doubt?.same === same && Date.now() - this.doubt.at < AGAIN_MS;
+    this.doubt = stop === "maybe" && !again ? { same, at: Date.now() } : null;
+    if (stop === "yes" || (stop === "maybe" && again)) {
+      this.write("you", text);
+      void this.shutdown();
+      return;
+    }
+    if (stop === "maybe") {
+      this.write("you", text);
+      this.set({ unsure: text });
+      return this.say(`I heard “${text}” ${UNSURE}`);
+    }
+    if (this.own(parseCommand(text))) {
+      void this.hear(text);
+      return;
+    }
+    this.ids += 1;
+    this.set({ draft: { id: this.ids, text }, caption: "This is what I heard.", note: "Read it, and correct it if needed. Enter sends it." });
+    this.pump();
+  }
+
+  /** Whether Tab answers this itself for certain, so that nothing of it can reach an agent. */
+  private own(command: Command): boolean {
+    if (command.do === "open") return command.kind !== null && readNumber(command.name) !== null;
+    if (command.do === "pick") return this.state.choices.length > 0;
+    return !["other", "yes", "no", "shutdown"].includes(command.do);
   }
 
   /** Back to ready, with nothing said. */
@@ -348,6 +420,11 @@ export class GuideController {
     this.interrupt();
     this.set({ phase: "ready" });
     this.setTour({ playing: false });
+  }
+
+  /** The spoken words are not wanted. */
+  forget() {
+    this.set({ draft: null, note: null });
   }
 
   /** A click or a key outside the voice bar: the person comes first. */
@@ -369,7 +446,7 @@ export class GuideController {
     this.set({ note: null });
     this.write("you", words);
     const { choices, offer } = this.state;
-    this.set({ choices: [], offer: false, unsure: null });
+    this.set({ choices: [], offer: false, unsure: null, draft: null });
     await this.act(parseCommand(words), words, choices, offer);
   }
 
