@@ -641,3 +641,92 @@ Overwrite
 Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
 after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
 heap at the end: 56.6 MB, 3862 nodes
+
+== 38.0.0 parts, repeated 21:50 with the page asking the disk for a new file
+first file shown 565 ms
+heap with one card: 39.2 MB, 1431 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 264 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 305 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 56 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 266 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 254 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 305 ms; /ui/src/api/derive.ts
+list for a name not imported: 2 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 1 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 177 ms; 35: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
+-- review
+Accept and Reject above the changes: 272 ms; 4: Accept | Reject | Accept | Reject
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+-- rust-analyzer
+definition: 4200 ms; /crates/tab/src/index.rs
+hover: 256 ms; 1: tab::index pub struct EventIndex { reads: Arc<Mutex<HashMap<PathBuf, Tracker>>>, } The last read of every discussion the server has read, by folder.
+list for a name not imported: 1 ms; 1: HashMap (use std::collections::HashMap) HashMap<K, V, S, A>
+lines: use std::collections::HashMap; / fn other() -> u32 { HashMap
+diagnostics: 0 ms; Syntax Error: expected SEMICOLON | Syntax Error: expected R_CURLY | expected u32, found ()
+heap at the end: 57.3 MB, 4194 nodes
+
+== 38.0.0 workbench, repeated 21:50 with the page asking the disk for a new file
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForSelector: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.view-line span span') to be visible[22m
+
+    at /Users/yy/code/ai/tab/trial-editor/trial/editor/check-workbench.mjs:24:133 {
+  log: [ "  - waiting for locator('.view-line span span') to be visible" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.0

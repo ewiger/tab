@@ -12,3 +12,9 @@ workbench: the same, and the agent wrote meanwhile: DURING kept; person told of 
 The page of parts, 2026-12-26 21:34
 parts: typed while a save was under way: DURING kept; person told of the agent's change: true
 parts: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+
+Repeated on the final code, where the page asks the disk for a new file, 2026-12-26 21:50
+parts: typed while a save was under way: DURING kept; person told of the agent's change: true
+parts: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+workbench: typed while a save was under way: DURING kept; person told of the agent's change: true
+workbench: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk

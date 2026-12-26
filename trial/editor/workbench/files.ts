@@ -56,8 +56,9 @@ export class ProjectFiles {
   }
   watch() { return { dispose() {} }; }
   async stat(r: URI) {
-    const path = this.path(r), res = path === "" || this.tree.some((f) => f === path || f.startsWith(`${path}/`)) ? await fetch(`/api/stat?path=${encodeURIComponent(path || "doc")}`) : null;
-    if (!res?.ok) throw missing();
+    // The disk is asked, and not the list: a file somebody has just made may not be in the list yet.
+    const path = this.path(r), res = await fetch(`/api/stat?path=${encodeURIComponent(path || "doc")}`);
+    if (!res.ok) throw missing();
     const s = (await res.json()) as { directory: boolean; mtime: number; ctime: number; size: number };
     return { type: s.directory ? FileType.Directory : FileType.File, mtime: s.mtime, ctime: s.ctime, size: s.size };
   }

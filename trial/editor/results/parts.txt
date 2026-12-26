@@ -1,6 +1,6 @@
-2026-12-26 21:33
-first file shown 945 ms
-heap with one card: 40.4 MB, 1467 nodes
+2026-12-26 21:47
+first file shown 598 ms
+heap with one card: 40.5 MB, 1471 nodes
 -- keys, from a field in Tab's header and from the editor
 header Meta+P: left alone
 header F1: left alone
@@ -15,22 +15,22 @@ editor Meta+F: taken by the workbench
 editor Meta+Shift+F: taken by the workbench
 editor Meta+W: taken by the workbench
 -- hmd-lsp
-hover: 257 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
-definition: 304 ms; /doc/proposals/TAB-0001/index.hmd
-list after [[: 57 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+hover: 264 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 308 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 58 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
 inserted: [[/proposals/TAB-0009/index]]
-unresolved reference marked: 259 ms; [[no-such-card]] does not resolve to a page
+unresolved reference marked: 267 ms; [[no-such-card]] does not resolve to a page
 -- TypeScript
-hover: 254 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+hover: 255 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
 definition: 304 ms; /ui/src/api/derive.ts
 list for a name not imported: 2 ms; 1: shortSession ./lib/format
 lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
-diagnostics: 0 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+diagnostics: 1 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
 -- search
-go to file: 4 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
-search in files: 176 ms; 35: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 218 ms; 35: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
 -- review
-Accept and Reject above the changes: 332 ms; 4: Accept | Reject | Accept | Reject
+Accept and Reject above the changes: 727 ms; 4: Accept | Reject | Accept | Reject
 left: 2: Accept | Reject
 result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
 -- disk
@@ -64,9 +64,9 @@ Overwrite
 Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
 after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
 -- rust-analyzer
-definition: 6013 ms; /crates/tab/src/index.rs
-hover: 257 ms; 1: tab::index pub struct EventIndex { reads: Arc<Mutex<HashMap<PathBuf, Tracker>>>, } The last read of every discussion the server has read, by folder.
-list for a name not imported: 2 ms; 1: HashMap (use std::collections::HashMap) HashMap<K, V, S, A>
+definition: 3491 ms; /crates/tab/src/index.rs
+hover: 255 ms; 1: tab::index pub struct EventIndex { reads: Arc<Mutex<HashMap<PathBuf, Tracker>>>, } The last read of every discussion the server has read, by folder.
+list for a name not imported: 1 ms; 1: HashMap (use std::collections::HashMap) HashMap<K, V, S, A>
 lines: use std::collections::HashMap; / fn other() -> u32 { HashMap
-diagnostics: 0 ms; Syntax Error: expected SEMICOLON | Syntax Error: expected R_CURLY | expected u32, found ()
-heap at the end: 58.5 MB, 4231 nodes
+diagnostics: 1 ms; Syntax Error: expected SEMICOLON | Syntax Error: expected R_CURLY | expected u32, found ()
+heap at the end: 58.6 MB, 4254 nodes
