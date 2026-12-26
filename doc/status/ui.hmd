@@ -70,6 +70,8 @@ waits on the server's hive endpoints to run over HTTP.
 | backlog | **Boards follows the vault live.** It reads again when opened, not when a file changes | No stream covers cards yet | [[tab-0011#what-boards-reads]] |
 | backlog | **Blocked issues on the board.** Show what an issue waits on, once the type records it | Waits on the owner's decision on a `blocked_by` field | [[tab-0011#proposed-changes-to-the-data-model]] |
 | backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
+| todo | **Render HyperMarkDown fully in Knowledge.** Embeds, maths and callouts, through `@hypermarkdown/core` | Issue 0014. How the UI gets the source of an embedded card is to be found out | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
+| todo | **HQL cells in Knowledge.** The saved output first, the code on request, a badge on a stale output, and a Run button | Issue 0014. Run waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
 | backlog | **The code editor**, for code and cards | Waits on the design (issue 0013) | [[tab-0012#the-editor]] |
@@ -186,6 +188,8 @@ npm test
 
 ## Changelog
 
+- 2026-12-26: rendering HyperMarkDown fully and HQL cells are open rows (issue
+  0014).
 - 2026-12-26: Status takes the place of Activity, a session opens on its Status
   tab, and Knowledge comes second in the menu (issue 0016).
 - 2026-12-26: the code editor, the agent chat and the microphone are open rows,
