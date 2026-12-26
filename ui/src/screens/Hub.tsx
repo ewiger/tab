@@ -5,7 +5,7 @@ import type { Project } from "../api/types";
 import { useApp, useAsync } from "../lib/app";
 import { day, displayName, shortSession, when } from "../lib/format";
 import { usePoll } from "../lib/live";
-import { hrefFor } from "../lib/router";
+import { hrefFor, projectHome } from "../lib/router";
 import { Loading, Failed, SetNamePrompt } from "./common";
 
 /**
@@ -77,7 +77,7 @@ function ProjectCard({ project, now }: { project: Project; now: string }) {
           {body}
         </div>
       ) : (
-        <a className="project-card__link" href={hrefFor({ screen: "inbox", project: project.name })} aria-label={`Open ${project.name}`}>
+        <a className="project-card__link" href={hrefFor(projectHome(project.name))} aria-label={`Open ${project.name}`}>
           {body}
         </a>
       )}

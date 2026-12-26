@@ -2163,6 +2163,7 @@ dependencies = [
  "jiff",
  "serde",
  "serde_json",
+ "tab-board",
  "tab-core",
  "tab-discussion",
  "tab-hive",
@@ -2172,6 +2173,17 @@ dependencies = [
  "tokio",
  "toml",
  "tower",
+]
+
+[[package]]
+name = "tab-board"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "tab-vault",
+ "tempfile",
 ]
 
 [[package]]

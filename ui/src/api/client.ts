@@ -1,5 +1,6 @@
 import type {
   AddProjectRequest,
+  Board,
   Card,
   CardListItem,
   CreatedDiscussion,
@@ -12,6 +13,7 @@ import type {
   InboxItem,
   JoinPrompt,
   Line,
+  MoveIssueRequest,
   NewDiscussionRequest,
   NewSeedRequest,
   Project,
@@ -108,6 +110,11 @@ export interface TabClient {
   card(project: string, path: string): Promise<Card>;
   /** `PUT /api/projects/{p}/cards/{path}` with the whole source; creates the card if it is missing. */
   saveCard(project: string, path: string, source: string): Promise<Card>;
+
+  /** `GET /api/projects/{p}/boards`: the project's boards, by path; none when no card is typed as an issue. */
+  boards(project: string): Promise<Board[]>;
+  /** `POST /api/projects/{p}/boards/moves`: moves an issue, in its card's frontmatter, and answers the board as read back. */
+  moveIssue(project: string, request: MoveIssueRequest): Promise<Board>;
 
   /** `GET /api/projects/{p}/hive`: the project read as biology. */
   hive(project: string): Promise<Hive>;

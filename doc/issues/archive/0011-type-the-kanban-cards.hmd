@@ -1,0 +1,59 @@
+---
+type: TabKanbanCard
+column: done
+opened: 2026-12-26
+---
+# 0011 — Type the Kanban cards: `TabKanbanCard` in HQL
+
+## What
+
+The Kanban convention was a Markdown convention in a HyperMarkDown vault. An
+issue's column and date were bold text that Tab and the generated board found
+with regular expressions, and the column was stored twice, because
+`kanban.yaml` was not a card and a query over the cards could not see it.
+
+An issue's data belongs in its frontmatter, under a type. A label such as
+`type: issue` is not enough: anyone can write it on anything, and nothing
+checks it. `TabKanbanCard` is an open data type, written in HQL, that is
+applied to a card's frontmatter and decides whether the card is one:
+
+| Answer | When |
+| --- | --- |
+| `yes` | The card claims the type, and every field and rule holds |
+| `broken` | It claims the type, and something does not hold; each problem is named |
+| `no` | It makes no claim |
+
+```yaml
+---
+type: TabKanbanCard
+column: doing        # backlog, todo, doing or done
+priority: 1          # from 1, within the column; not needed once done
+opened: 2026-12-26
+---
+```
+
+The type is open, so a card may carry other fields. Links stay in the body,
+where HyperMarkDown resolves them.
+
+## Decided
+
+The owner decided on 2026-12-26:
+
+- `kanban.yaml` goes away, and the cards are the only state.
+- Tab applies the type by running `hql`, which it depends on.
+- Tab's HQL lives in `doc/.hql/lib/tab/`.
+
+## Done when
+
+- Every issue card, archived ones included, answers `yes`.
+- The Kanban convention describes the type, and the bold lines are gone from
+  the cards.
+- The generated board and `tab-board` read the frontmatter, with no regular
+  expression over an issue's text.
+- CI fails on a card that answers `broken`.
+
+## Related
+
+- [[/wiki/kanban|the Kanban convention]]
+- [[/proposals/TAB-0011/index|TAB-0011]]
+- [[/issues/0009-boards|Boards]]

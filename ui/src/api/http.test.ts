@@ -192,10 +192,25 @@ describe("the HTTP client's newer routes", () => {
     ["projectWaiting", () => client.projectWaiting("tab"), "GET", "/api/projects/tab/waiting"],
     ["joinPrompt", () => client.joinPrompt("tab", D, "dave", "the relay & more"), "GET", `/api/projects/tab/discussions/${D}/join?name=dave&role=the+relay+%26+more`],
     ["hive", () => client.hive("my hive"), "GET", "/api/projects/my%20hive/hive"],
+    ["boards", () => client.boards("my board"), "GET", "/api/projects/my%20board/boards"],
   ])("%s", async (_, call, method, url) => {
     answer = json(200, { ok: true });
     await expect(call()).resolves.toEqual({ ok: true });
     expect(calls).toEqual([{ url, method, headers: { Accept: "application/json" }, body: undefined }]);
+  });
+
+  it("sends a move as JSON", async () => {
+    answer = json(200, {});
+    const move = { board: "issues", issue: "0001", from: "todo", to: "doing", before: null };
+    await client.moveIssue("tab", move);
+    expect(calls).toEqual([
+      {
+        url: "/api/projects/tab/boards/moves",
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(move),
+      },
+    ]);
   });
 
   it("creates a discussion with a JSON body", async () => {

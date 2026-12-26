@@ -231,3 +231,22 @@ fn http_get(addr: &str, path: &str) -> String {
     assert!(head.starts_with("HTTP/1.1 200"), "{head}");
     body.to_owned()
 }
+
+/// Without `TAB_CONFIG_DIR`, everything is kept in `.tab/` in the home
+/// directory.
+#[cfg(unix)]
+#[test]
+fn the_configuration_is_kept_in_the_home_directory() {
+    let home = tempfile::tempdir().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_tab"))
+        .args(["settings", "set", "name", "jo"])
+        .current_dir(home.path())
+        .env("HOME", home.path())
+        .env_remove("TAB_CONFIG_DIR")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(home.path().join(".tab/settings.toml").is_file());
+    let entries = std::fs::read_dir(home.path()).unwrap().count();
+    assert_eq!(entries, 1, "nothing else is written to the home directory");
+}

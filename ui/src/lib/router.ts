@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 
-/** The sections of the project menu. */
-export type Section = "inbox" | "sessions" | "knowledge" | "activity" | "hive";
+/** The sections of the project menu, in its order. */
+export type Section = "boards" | "sessions" | "inbox" | "knowledge" | "activity" | "hive";
 /** The sections that arrive in later phases. */
-export type LaterSection = "boards" | "discussions" | "agents" | "team";
+export type LaterSection = "discussions" | "agents" | "team";
 
-export const LATER_SECTIONS: readonly LaterSection[] = ["boards", "discussions", "agents", "team"];
+export const LATER_SECTIONS: readonly LaterSection[] = ["discussions", "agents", "team"];
 
 export type Route =
   | { screen: "hub" }
@@ -15,6 +15,7 @@ export type Route =
   | { screen: "knowledge"; project: string; path: string | null }
   | { screen: "activity"; project: string }
   | { screen: "hive"; project: string; tab: HiveTab | null }
+  | { screen: "boards"; project: string; board: string | null; issue: string | null }
   | { screen: "later"; project: string; section: LaterSection }
   | { screen: "missing"; hash: string };
 
@@ -37,6 +38,11 @@ function isTab(s: string | null): s is SessionTab {
   return s === "conversation" || s === "summary" || s === "plan";
 }
 
+/** Where a project opens: its boards. */
+export function projectHome(project: string): Route {
+  return { screen: "boards", project, board: null, issue: null };
+}
+
 /** Reads a route from a location hash such as `#/p/tab/inbox`. */
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#/, "");
@@ -50,6 +56,7 @@ export function parseRoute(hash: string): Route {
 
   switch (section) {
     case undefined:
+      return projectHome(project);
     case "inbox":
       return { screen: "inbox", project };
     case "sessions": {
@@ -67,6 +74,8 @@ export function parseRoute(hash: string): Route {
       if (which === undefined) return { screen: "hive", project, tab: null };
       return isHiveTab(which) ? { screen: "hive", project, tab: which } : { screen: "missing", hash };
     }
+    case "boards":
+      return rest.length === 0 ? { screen: "boards", project, board: query.get("board"), issue: query.get("issue") } : { screen: "missing", hash };
     case "later": {
       const which = rest[0];
       return which !== undefined && isLater(which) ? { screen: "later", project, section: which } : { screen: "missing", hash };
@@ -100,6 +109,13 @@ export function hrefFor(route: Route): string {
       return `#/p/${enc(route.project)}/activity`;
     case "hive":
       return `#/p/${enc(route.project)}/hive${route.tab === null ? "" : `/${route.tab}`}`;
+    case "boards": {
+      const query = new URLSearchParams();
+      if (route.board !== null) query.set("board", route.board);
+      if (route.issue !== null) query.set("issue", route.issue);
+      const q = query.toString();
+      return `#/p/${enc(route.project)}/boards${q === "" ? "" : `?${q}`}`;
+    }
     case "later":
       return `#/p/${enc(route.project)}/later/${route.section}`;
     case "missing":

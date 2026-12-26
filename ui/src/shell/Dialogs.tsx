@@ -6,8 +6,9 @@ import { displayName } from "../lib/format";
 export const SHORTCUTS: { keys: string[]; does: string }[] = [
   { keys: ["/"], does: "Search" },
   { keys: ["g", "h"], does: "The hub view" },
-  { keys: ["g", "i"], does: "Inbox" },
+  { keys: ["g", "b"], does: "Boards" },
   { keys: ["g", "s"], does: "Sessions" },
+  { keys: ["g", "i"], does: "Inbox" },
   { keys: ["g", "k"], does: "Knowledge" },
   { keys: ["g", "a"], does: "Activity" },
   { keys: ["g", "v"], does: "Hive" },

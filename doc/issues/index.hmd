@@ -1,0 +1,8 @@
+# The work in flight
+
+The project's Kanban board: one card per issue, each typed as a
+`TabKanbanCard` in its frontmatter. The cards are the board, and
+[[wiki/kanban|the Kanban convention]] says how they are written.
+
+See it in Tab under Boards, or as [the generated view](../status/kanban.hmd).
+Finished issues are in [the archive](archive/index.hmd).

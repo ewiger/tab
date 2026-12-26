@@ -1,4 +1,5 @@
 import type { GitState, ProjectStatus } from "../api/types";
+import { tabBoardCards } from "./boards";
 
 /** A card as a fixture writes it; the client joins the frontmatter and the body into its source. */
 export interface FixtureCard {
@@ -163,7 +164,7 @@ Sovereign initiates.
 
 export function fixtureProjects(): FixtureProject[] {
   return [
-    { name: "tab", path: "/home/jo/code/tab", status: "ok", vault: tabVault },
+    { name: "tab", path: "/home/jo/code/tab", status: "ok", vault: [...tabVault, ...tabBoardCards()] },
     { name: "atlas", path: "/home/jo/code/atlas", status: "ok", vault: oneCard("atlas") },
     { name: "orbit", path: "/home/jo/code/orbit", status: "ok", vault: oneCard("orbit") },
     { name: "garden", path: "/home/jo/code/garden", status: "ok", vault: oneCard("garden") },

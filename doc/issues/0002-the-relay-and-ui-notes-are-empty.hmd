@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-11-29
+---
 # 0002 — The Agent Relay and UI notes are empty
-
-**Column**: todo
-**Opened**: 2026-11-29
-**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd)
 
 ## What
 
@@ -23,3 +25,7 @@ both.
   says goes into TAB-0006 and the work on issue 0004.
 - The missing rows of the open-decisions table are restored to TAB-0001's
   open questions, and its last open question is removed.
+
+## Related
+
+- [[/proposals/TAB-0001/index|TAB-0001]]

@@ -48,7 +48,7 @@ describe("the project menu", () => {
     await waitFor(() => expect(screen.getByTestId("menu-inbox-count").textContent).toBe("3"));
     const menu = screen.getByRole("navigation", { name: "Project menu" });
     expect(menu.querySelectorAll(".count")).toHaveLength(1);
-    for (const later of ["Boards", "Discussions", "Agents", "Team"]) {
+    for (const later of ["Discussions", "Agents", "Team"]) {
       expect(within(menu).getByText(later).closest("a")?.textContent).toContain("later");
     }
   });
@@ -232,7 +232,9 @@ describe("every screen", () => {
     ["#/p/tab/sessions", "Sessions"],
     ["#/p/atlas/inbox", "Waiting on you"],
     ["#/p/garden/knowledge", "garden"],
-    ["#/p/tab/later/boards", "Boards"],
+    ["#/p/tab/later/discussions", "Discussions"],
+    ["#/p/tab/boards", "The work in flight"],
+    ["#/p/atlas/boards", "Boards"],
   ])("renders %s", async (hash, heading) => {
     openAt(hash);
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();

@@ -1,0 +1,29 @@
+---
+type: TabKanbanCard
+column: done
+opened: 2026-12-26
+---
+# 0010 — Keep Tab's own files in `~/.tab/`
+
+## What
+
+Tab kept its list of projects, the person's settings, and the background
+server's process identifier and log in the operating system's configuration
+directory, which on macOS is `~/Library/Application Support/tab/`. That is
+hard to find, and differs from one system to another. They belong in one
+hidden folder in the home directory.
+
+Tab does not move existing files: copy `projects.toml` and `settings.toml`
+from the old directory to `~/.tab/` by hand.
+
+## Done when
+
+- Without `TAB_CONFIG_DIR`, Tab reads and writes all of these in `~/.tab/` on
+  every operating system, and a test shows it writes nowhere else in the home
+  directory.
+- `TAB_CONFIG_DIR` still names another directory instead.
+- The README, TAB-0007 and the core tracker say so.
+
+## Related
+
+- [[/proposals/TAB-0007/index|TAB-0007]]

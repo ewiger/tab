@@ -3,75 +3,83 @@
 `doc/issues/` is the project's active-work layer: a lightweight **Kanban
 board** of numbered **issues** in flight. It is distinct from the proposals
 under `doc/proposals/`, which record *decisions* rather than the work that
-carries them out. Each issue is one flat card named `NNNN-slug.hmd`
-(`0001-first-issue.hmd`). The folder stays flat, with no per-topic subfolders;
-the one subfolder is `archive/`, which holds the issues that are done.
+carries them out. Each issue is one flat card named `NNNN-slug.hmd`, such as
+`0001-first-issue.hmd`. The one subfolder is `archive/`, which holds the issues
+that are done.
 
-## The index is `kanban.yaml`
+The cards are the board. There is no index beside them to keep in step: what
+an issue is, where it stands and what comes first are in its own frontmatter,
+and the board is a query over the cards.
 
-The board's index is `doc/issues/kanban.yaml`, not a folder note. It is a YAML
-`board` mapping: `title` and `description` name it, `columns` declares the
-swimlanes in flow order, `last_id` tracks the highest issue number assigned,
-and `items` maps each column to an ordered list of issue **cards**, highest
-priority first:
+## An issue is a typed card
+
+An issue is a card whose frontmatter is a `TabKanbanCard`:
 
 ```yaml
-board:
-  title: "doc/issues/ Kanban board"
-  description: "The index of doc/issues/."
-  columns: [
-    { name: "backlog", description: "Issues that are not yet prioritized." },
-    { name: "todo", description: "Prioritized and ready to work on." },
-    { name: "doing", description: "Currently being worked on." },
-    { name: "done", description: "Completed." }
-  ]
-  last_id: 1
-  items:
-    backlog: []
-    todo:
-      - id: "0001"
-        title: First issue
-        file: 0001-first-issue.hmd
-    doing: []
-    done: []
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-11-29
+---
 ```
 
-Each card carries `id`, `title`, and `file`. The `id` is quoted so that its
-leading zeros survive.
+| Field | Holds |
+| --- | --- |
+| `type` | The claim, always `TabKanbanCard` |
+| `column` | `backlog`, `todo`, `doing` or `done` |
+| `priority` | A whole number from 1, lowest first within the column. Required until the issue is done, and left out then |
+| `opened` | The date the issue was opened |
 
-## An issue card
+The type is written in HQL, in `doc/.hql/lib/tab/kanban/mod.hql`, and that file
+is the authority on it. The type is open: a card may carry other fields.
 
-An issue opens with its number and title, then three lines:
+`type: TabKanbanCard` is only a claim, and the type decides whether it holds. A
+card is a Kanban card (`yes`), claims to be one and is not (`broken`), or makes
+no claim (`no`). Ask from the repository root:
 
-```markdown
-# 0001 — First issue
-
-**Column**: todo
-**Opened**: 2026-11-29
-**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd)
+```sh
+hql run doc/.hql/lib/tab/kanban/types.hql   # which cards are one, and what is wrong
+hql run doc/.hql/lib/tab/kanban/board.hql   # the board
 ```
 
-The `**Column**:` line MUST name the column the card sits in, in
-`kanban.yaml`. The generated board under `doc/status/` reads the lane from
-that line, because a card cannot read the YAML. Below it, a *What* section
-says what is wrong or missing, and a *Done when* section says how anyone can
-tell it is finished.
+A type pattern in an HQL `match` checks the fields and not the rules. Use
+`verdict` or `validate(TabKanbanCard)`.
+
+## The body of the card
+
+After the frontmatter comes the heading, with the issue's number and title,
+`# 0001 — First issue`. The number MUST be the one in the file name. Then:
+
+- *What* says what is wrong or missing. The board shows its first paragraph.
+- *Done when* says how anyone can tell it is finished.
+- *Related* lists the records it belongs to, as references that HyperMarkDown
+  resolves: `- [[/proposals/TAB-0001/index|TAB-0001]]`.
+
+A new issue takes the next number after the highest one in `doc/issues/` and
+its archive. Numbers are never reused.
 
 ## Columns
 
-Top to bottom is the flow of work:
+Left to right is the flow of work:
 
-- **backlog** — captured, not yet scheduled.
+- **backlog** — captured, not yet prioritized.
 - **todo** — ready to pick up.
 - **doing** — in progress.
 - **done** — resolved; archive it.
 
+## Moving an issue
+
+Change `column` and `priority` in the card, or drag it on the board in Tab,
+which does the same. Two issues of a column may share a priority, and then run
+in the order of their numbers. Re-render the generated board in the same
+commit ([[status/index|status]] has the command).
+
 ## Archiving
 
-When an issue is **done**, move its file to `doc/issues/archive/` and point its
-card's `file` in `kanban.yaml` at the new path
-(`archive/0001-first-issue.hmd`). The card stays in the **done** column. A
-prompt file that belongs to the issue moves with it.
+When an issue is **done**, move its file to `doc/issues/archive/`. A prompt
+file that belongs to the issue moves with it. Write references from the vault's
+root, `[[/proposals/TAB-0001/index]]`, so that they survive the move.
 
 ## Place in the knowledge base
 

@@ -5,6 +5,7 @@ import:
   - from /proposals/TAB-0004 import index as tab-0004
   - from /proposals/TAB-0005 import index as tab-0005
   - from /proposals/TAB-0010 import index as tab-0010
+  - from /proposals/TAB-0011 import index as tab-0011
 ---
 
 # STATUS — the UI
@@ -29,6 +30,14 @@ Sessions, the Inbox and Activity follow discussions live, a person can start a
 session and invite an agent into it, and the name can be set from the UI. The
 next step is to agree the design.
 
+**Boards comes first in the project menu**, then Sessions, and a project opens
+on its boards. It runs over the real API and on the
+fixtures: the project's issues in lanes, each with its persistent id, its
+summary and its *Related* labels, a flag on a card that is not what it claims,
+filters, and the selected issue in the context panel with its card rendered. An issue is moved by dragging it or from its
+panel, and a session is started from the board or from an issue; anything else
+about an issue is changed through Knowledge.
+
 **Hive is in the project menu**, after Activity, on the fixtures: a hive's
 population and lineage, its genomes, the matrix of organisms against product
 genes, the leaps and the Sovereign's decisions, and its seeds, with a form that
@@ -45,6 +54,10 @@ waits on the server's hive endpoints to run over HTTP.
 | doing | **Hive over the real API.** Drive the five tabs and the seed write against `tab serve` once the server answers the hive read and the seed write; until then Hive runs on the fixtures only | Unblocked by the hive endpoints in the core | [[tab-0010#the-api]] |
 | todo | **A seed's genomes from the projects a hive works on.** The form sends each genome's path as the answer gives it, which is relative to its own vault, so Tab's product genome is sent as `genome/tab.hmd` | Agree with the core how a seed names a genome of another project | [[tab-0010#the-api]], [[tab-0010#what-hive-reads]] |
 | backlog | **Hive follows the vault live.** It reads again after a write in Tab, but not when a harness seals a generation or writes a run | No stream covers cards yet | [[tab-0010#the-hive-section]] |
+| todo | **Agree the design of Boards.** Walk the board on this repository's own issues, and write every change back into TAB-0011 | Built from the Harmony reference on 2026-12-06 | [[tab-0011#the-boards-section]] |
+| backlog | **Archive a done issue from the board.** Move its file to `archive/`, with the links in it and to it | A move to `done` leaves the file where it is | [[tab-0011#moving-an-issue]] |
+| backlog | **Boards follows the vault live.** It reads again when opened, not when a file changes | No stream covers cards yet | [[tab-0011#what-boards-reads]] |
+| backlog | **Blocked issues on the board.** Show what an issue waits on, once the type records it | Waits on the owner's decision on a `blocked_by` field | [[tab-0011#proposed-changes-to-the-data-model]] |
 | backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
 
 ## Broken
@@ -57,7 +70,7 @@ waits on the server's hive endpoints to run over HTTP.
 
 | Limitation | Why it stands | References |
 | --- | --- | --- |
-| A project opens on its Inbox, and the waiting count counts only entries addressed to the person and unanswered | The record does not say which screen a project opens on; the summaries' waiting lists are shown but not counted, since they are prose | [[tab-0002#the-hub-view]] |
+| The waiting count counts only entries addressed to the person and unanswered | The summaries' waiting lists are shown but not counted, since they are prose | [[tab-0002#the-hub-view]] |
 | A person's own feedback can count toward the new-entries pill when they send it while scrolled up | Harmless, and the pill clears on scrolling down | [[tab-0002#sessions]] |
 | Activity's first load reads every session's events | There is no project-wide events route yet; after that it is live | [[tab-0002#activity]] |
 | Knowledge shows no Git state over the real API | The server does not provide it yet; the fixtures still show it | [[tab-0002#knowledge]] |
@@ -65,6 +78,21 @@ waits on the server's hive endpoints to run over HTTP.
 
 ## Done
 
+- **Moving an issue** — dragging a card to a column or between two cards, with
+  a line where it lands, and the same from the issue's panel without dragging;
+  a refused move says why; `moveIssue` in both clients.
+  [[tab-0011#moving-an-issue]]
+- **A session from the board** — *New session* above the board, and one filled
+  in from the selected issue. [[tab-0011#starting-a-session]]
+- **Boards first** — the menu's order is Boards, Sessions, Inbox, Knowledge,
+  Activity, Hive, and a project opens on its boards from the hub, the search,
+  the switcher and `tab open`. [[tab-0002#the-project-menu]]
+- **Boards** — the project menu's Boards section, the `g b` shortcut, and
+  `#/p/{project}/boards?board=&issue=`: lanes in flow order with a count and
+  the column's tone, issue cards with the id in mono, flags for each check,
+  filters by text and by `Related`, archived issues behind a switch, the issue
+  beside the board, and a project with no board; `boards` in both clients.
+  [[tab-0011#the-boards-section]]
 - **What waits on each agent** — in a session's roster, each agent with
   entries waiting on it shows their count, opening the entries as links into
   the conversation, by the agent's inbox rule, kept live with the
@@ -120,10 +148,17 @@ npm test
 
 ## Open questions
 
-None.
+- Does `TabKanbanCard` gain a `blocked_by` field?
+- Should the card in the issue panel be editable in place, rather than
+  through Knowledge?
 
 ## Changelog
 
+- 2026-12-26: Boards reads typed issue cards, and shows a broken card and a
+  card with no column (issue 0011).
+- 2026-12-26: Boards comes first, and moves issues and starts sessions (issue
+  0009).
+- 2026-12-06: the Boards section, on the real API and the fixtures (issue 0009).
 - 2026-12-06: the roster shows what waits on each agent (issue 0008).
 - 2026-12-06: the Hive section and its client are done, on the fixtures.
 - 2026-11-30: live discussions, New session, Invite agent and setting the name

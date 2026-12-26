@@ -3,6 +3,7 @@ import { projectProblem } from "./api/derive";
 import { AppProvider, useAsync } from "./lib/app";
 import { hrefFor, useRoute, type Route } from "./lib/router";
 import { Activity } from "./screens/Activity";
+import { Boards } from "./screens/Boards";
 import { Hive } from "./screens/Hive";
 import { Hub } from "./screens/Hub";
 import { Inbox } from "./screens/Inbox";
@@ -29,6 +30,8 @@ function Screen({ route }: { route: Route }) {
       return <Activity key={route.project} project={route.project} />;
     case "hive":
       return <Hive key={route.project} project={route.project} tab={route.tab} />;
+    case "boards":
+      return <Boards key={route.project} project={route.project} board={route.board} issue={route.issue} />;
     case "later":
       return <Later section={route.section} />;
     case "missing":

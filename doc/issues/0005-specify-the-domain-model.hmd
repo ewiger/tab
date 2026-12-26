@@ -1,8 +1,10 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 3
+opened: 2026-11-29
+---
 # 0005 — Specify the Tab domain model
-
-**Column**: todo
-**Opened**: 2026-11-29
-**Related**: [TAB-0001](../proposals/TAB-0001/index.hmd), [the glossary](../wiki/glossary.hmd)
 
 ## What
 
@@ -18,3 +20,8 @@ independent of Agent Relay and of the storage technology.
   entities are HyperMarkDown cards and which are database records.
 - `tab-core` holds the types it specifies, and the tracker in
   `doc/status/core.hmd` lists what is left.
+
+## Related
+
+- [[/proposals/TAB-0001/index|TAB-0001]]
+- [[/wiki/glossary|the glossary]]

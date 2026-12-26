@@ -1,0 +1,7 @@
+# The HQL project of doc/, beside the vault it reads (.hmd/config.toml).
+#
+# lib/tab/ is Tab's own HQL. lib/tab/kanban/mod.hql is the module `tab.kanban`,
+# the type of the issue cards, and the programs that use it are beside it. The
+# `tab` binary carries mod.hql and tab.hql.
+[modules]
+roots = [".hql/lib"]

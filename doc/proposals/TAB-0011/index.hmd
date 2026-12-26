@@ -1,0 +1,368 @@
+# TAB-0011: Boards — the Kanban board in the project view
+
+**Status**: drafted
+**Created**: 2026-12-06
+**Source**: the owner's request of 2026-12-06 to adopt the board design of
+NL Harmony (`github.com/norman8823/nl-harmony`) as a visual reference for
+TabHub, keeping the files as the only state; and the UI shell record's open
+question on whether Boards comes into the first version
+
+## Abstract
+
+Boards is a section of the project view, beside Sessions, Inbox, Knowledge,
+Activity and Hive. It draws a project's issues as a Kanban board: one lane per
+column in flow order, one card per issue in priority order, and the selected
+issue beside the board in the context panel, with its card rendered. An issue
+is a card of the vault whose frontmatter is a `TabKanbanCard`, an open data type
+written in HQL, and Tab reads the issues by running `hql`. Boards keeps no state
+of its own, and the one thing it writes is a move: the `column` and the
+`priority` in an issue's card. A card that claims the type and breaks it is
+shown with what is wrong, never left out. The layout borrows Harmony's visual
+patterns and none of its data model: Harmony keeps tasks as JSON records with a
+board sub-object, and Tab keeps them as cards in git.
+
+## Motivation
+
+- **The board is already the project's work in flight, and nobody can see
+  it.** The cards of `doc/issues/` are read in an editor, one file at a time. The generated view in `doc/status/kanban.hmd` is a table. Which
+  issue is next, and what is in flight, takes several files to answer.
+- **It is cheap and safe to show.** The UI shell record already notes that
+  showing the board costs little. Nothing is stored apart from the files, so
+  the board cannot drift from them: it *is* the files, drawn.
+- **TabHub shows the same shell.** A team on TabHub sees its project's work
+  where it sees its sessions and its knowledge, from the same cards, with no
+  second task system to keep in step.
+- **Harmony shows what a dense, legible board looks like.** Its lanes, its
+  cards and its identifiers solve the visual problem well. Its storage does
+  not fit Tab, and the two can be separated.
+
+## Goals
+
+- A person opens Boards and sees, in one screen, every issue of the board, in
+  its column and its priority, with its persistent id always visible.
+- Every value on the board comes from the issue's card, read now. Nothing is
+  cached, copied or stored elsewhere.
+- What makes a card an issue is written once, as a type, and checked.
+- A card that is not what it claims is visible on the board, in words.
+- A person moves an issue between columns, or changes its priority, on the
+  board, and its card is the one file that says so.
+- The board, its lanes and its cards follow Tab's stylesheet and both of its
+  themes.
+
+## Non-goals
+
+- **Committing.** A move changes files in the working tree. Re-rendering a
+  generated view and committing stay with the person.
+- **Dependencies and blocked issues.** The type records neither.
+  Boards shows none, and invents none. A convention for them is proposed under
+  *Proposed changes to the data model*, as a decision for the owner.
+- **Agent execution.** Boards does not start, queue, run or observe agents.
+  Sessions and Hive do that; see *Separation from agent execution*.
+- **A second store.** No database table, index file or task record is added.
+  TabHub's tables hold organisations, projects and members, never issues.
+
+## Specification
+
+### The type
+
+An issue is a card whose frontmatter is a `TabKanbanCard`. The type is an HQL
+`DataContract` in `doc/.hql/lib/tab/kanban/mod.hql`:
+
+```hql
+type TabKanbanCard : DataContract = {
+    type      : String
+    column    : Column
+    opened    : Date
+    priority? : Int
+
+    require type == "TabKanbanCard" as claims_the_type
+    require priority? >= 1 as priority_from_one
+    require column != "done" => priority? as open_issue_has_priority
+}
+```
+
+- `Column` is `backlog`, `todo`, `doing` or `done`. The module lists the
+  columns, with their descriptions, in one place, and Boards MUST take them
+  from it.
+- The type is open: a card MAY carry any other field.
+- `type: TabKanbanCard` is a claim. A card MUST be taken as an issue only on
+  that claim, and the claim MUST be checked against the whole type, rules
+  included.
+
+### What Boards reads
+
+- Boards MUST read the issues by running `hql`, version `0.8.0` or later, with
+  the type and a program Tab carries in its binary. Tab MUST NOT repeat the
+  type's rules in another language.
+- `hql` MUST be run with `--bare`, so that no HQL a project brings is run, and
+  MUST be stopped after `30` seconds. It is found on the `PATH`, or named in
+  `TAB_HQL`. When it is missing the answer is an error that says how to install
+  it.
+- A board is a folder with issues in it, or in its `archive/`. It is named by
+  its path, and titled by the folder's note, `index.hmd`, when there is one.
+  The convention keeps one, `issues`; the plural costs nothing.
+- The order in a column is the priority, lowest number first, then the file's
+  path. Issues that are done have no priority, and run newest first.
+- An issue's id is the number its file name starts with. From the card's body,
+  Boards reads the first paragraph of its *What* section, cut to `280`
+  characters, and the references of its *Related* section, each resolved by the
+  vault.
+- Only cards of the vault are shown: `hql` also reads the local folders, such
+  as `discussion/`, and Boards leaves those out.
+
+### The checks
+
+| Check | When |
+| --- | --- |
+| `broken-type` | The card claims the type and breaks it; one check for each problem, in the type's own words |
+| `number-mismatch` | The number in the card's heading is not the one in its file name |
+| `duplicate-id` | Another issue on the board has the same id |
+
+- A broken card MUST stay on the board: in its column when it names one, and
+  otherwise in a last lane, `unplaced`, which is not a column and takes no
+  issue.
+- A card of the board's folder whose frontmatter is not YAML cannot claim
+  anything. It MUST be named among the board's problems.
+
+### The API
+
+One endpoint reads the boards, and one, under *Moving an issue*, moves an
+issue.
+
+```text
+GET /api/projects/{p}/boards  ->  200  Board[]   (empty when no card is an issue)
+
+Board  = { path, title, columns: Column[], problems: string[] }
+Column = { name, description, declared: bool, prioritized: bool, issues: Issue[] }
+Issue  = { id, title, card, archived: bool,
+           opened: string | null, priority: u64 | null,
+           related: { label, raw, card: string | null }[],
+           summary: string | null, checks: Check[] }
+Check  = { kind: "broken-type", problem }
+       | { kind: "number-mismatch", heading }
+       | { kind: "duplicate-id" }
+```
+
+- `declared` is false for the `unplaced` lane, and `prioritized` is false for
+  it and for `done`.
+- Any other method on this endpoint MUST be refused with `405`. An issue's card
+  is read, and changed, through the cards endpoints that Knowledge already
+  uses, which write the card's file and nothing else.
+
+### The Boards section
+
+The section draws the board in Tab's shell and stylesheet. Its layout adopts
+these patterns from Harmony.
+
+- **Lanes.** One lane per column, side by side, in the board's order, as wide
+  as the main area allows and at least `14rem` each; the board scrolls
+  sideways when they do not fit. A lane's head has a fixed minimum height, so
+  the first cards line up. It shows the column's name in small capitals, the
+  number of issues shown, and the column's description below in two lines at
+  most.
+- **The column's tone.** Each lane and each of its cards carry one colour
+  for their column: a `2px` rule under the lane's head and a `3px` stripe
+  down the card's left edge. For the convention's columns, the tones are
+  `backlog` faint ink, `todo` ink, `doing` Tab's accent, and `done` the
+  approval green. Any other column is neutral. The colour repeats what the
+  column says; it never carries meaning of its own.
+- **The persistent id.** The issue's id is the first thing on its card, top
+  left, in the monospace face and the accent colour, and never wraps or
+  shrinks. It is written as the file name has it, `0007`, with no prefix
+  added.
+- **The card.** Under the id comes the title, then the first two lines of the
+  summary, then a foot with the *Related* labels as small mono chips and the
+  `opened` date. The order in a lane is the board's, highest priority first;
+  the priority is never shown as a number.
+- **Flags.** Small outlined pills at the top right of the card, whose colour
+  carries the meaning: `archived` is neutral, a number that disagrees is amber,
+  and a broken card or a duplicate id is red. Each check reads in a few words
+  on the card (`broken card`), and in a full sentence in its tooltip and in the
+  issue's panel.
+- **The issue beside the board.** Selecting a card opens it in the context
+  panel, instead of on a page of its own, so the board stays in view: the id,
+  the title, the column, the `opened` date, the file, the *Related* links,
+  every check in a sentence, a link that opens the card in Knowledge, and the
+  card itself, rendered. Escape, or *Back to the board*, closes it. With no
+  issue selected, the panel lists the columns with their descriptions and
+  counts, and says whether every card is in order.
+- **Addresses.** `#/p/{project}/boards` opens the project's first board.
+  `?board={path}` names a board, and `?issue={id}` selects an issue, so a
+  selected issue can be linked to.
+- **Filtering.** A text filter over the id, the title, the summary and the
+  file; a filter by a *Related* label; a switch that shows the archived issues,
+  which are hidden by default with a count in their lane; and a switch that
+  shows only the issues with checks. Filters are a view: they are not saved
+  and change no file.
+- **More than one board.** When the vault has several, a row of tabs above the
+  board names each by its path.
+- **No board.** A project with no issue says so, and what makes a card one.
+
+Boards is the first section of the project menu and the screen a project opens
+on, with Sessions after it. It takes the shortcut `g b`.
+
+### Separation from agent execution
+
+Harmony keeps execution apart from the board: a separate tab for
+observability, a separate queue, and a rule that editing a card never starts
+work. Tab keeps the same separation, along its own lines.
+
+- Boards MUST NOT start, queue, stop or show agent runs. An issue on the board
+  says what is to be done; Sessions holds the discussions in which agents and
+  people do it, and Hive holds the organisms and their runs.
+- Nothing on a card is derived from a session or a run. A card is in `doing`
+  because its frontmatter says so, never because an agent is working.
+
+### Moving an issue
+
+A person moves an issue on the board: to another column, or up and down its
+own.
+
+```text
+POST /api/projects/{p}/boards/moves
+  { board, issue, from, to, before: id | null }  ->  200  Board
+
+move issue {id} from column A to column B, above another issue or at the end:
+  1. set `column` to B and `priority` to one more than the issue above it
+  2. push the priorities of the issues below it down, only as far as needed
+```
+
+- A move MUST change `column` and `priority` in frontmatter, and no other byte
+  of any card. The edit is made on lines, and then proved: the new frontmatter
+  must read as the old one with those two fields changed. A card laid out so
+  that this cannot be done is refused, and nothing is written.
+- Every edit MUST be made before the first is written. The cards that make
+  room are written first, from the bottom up, and the issue itself last, so a
+  move that is cut short leaves the board in its old order.
+- A move to `done` takes the priority out, and a move out of it gives one.
+- `from` is the column the person saw the issue in, and `before` names an
+  issue instead of a number, so a move made on a board that has changed since
+  is refused with `409` instead of landing somewhere else.
+- A move MUST be refused with `409` for an id that is on the board twice, for a
+  name that is not a column, and, when the column changes, for an archived
+  issue.
+- A move to `done` does not archive the issue. Archiving moves the card's file,
+  and stays a step of its own.
+- **The change is left in the working tree.** Tab does not commit, and does not
+  re-render a view that a query generates from the cards, such as this
+  repository's `doc/status/kanban.hmd`. The person does both, as after any
+  other edit.
+
+In the UI, a card is dragged onto a lane or between two cards, with a line
+where it would land; a lane that cannot take it fades. The issue's panel does
+the same without dragging: the column is a menu, and two buttons raise and
+lower the priority. A refused move says why above the board, and the board is
+read again.
+
+### Starting a session
+
+*New session* above the board opens the same form as the Sessions screen.
+*Start a session on this issue*, in the issue's panel, opens it with the slug,
+the title and the goal taken from the issue, for the person to change. The
+session is a discussion like any other: it changes nothing on the board, and
+starts no agent.
+
+## Proposed changes to the data model
+
+One change would let the board show what Harmony shows and this version
+cannot: which issue waits on which. It is a decision for the owner, and is
+not built.
+
+- **A `blocked_by` field** in `TabKanbanCard`, listing the numbers of the issues
+  it waits on: `blocked_by: ["0005"]`. The card stays the only place it is
+  written.
+- From it, Boards would derive, never store, an issue as *blocked* while any
+  issue it names is not in `done`, and would show a red `blocked by 0005` flag
+  and the reverse, *blocks*, in the panel.
+- It would need a check for a number that is no issue.
+
+## Backwards Compatibility
+
+Boards first read `kanban.yaml`, an index beside the cards, and the bold
+`Column`, `Opened` and `Related` lines of each card. Neither is read any more,
+and Boards supports one format. A project that keeps a `kanban.yaml` shows no
+board until its cards carry the type: `column` and `opened` from the bold lines,
+`priority` from the place in the index, and the links under *Related*.
+
+## Security Considerations
+
+The endpoint runs a program, `hql`, and the program it runs is Tab's own: the
+type and the query are compiled into the binary, and `--bare` keeps `hql` from
+looking for a project's configuration or modules. A repository that is
+registered with Tab cannot make it run HQL. `hql` is started directly, with no
+shell, and is stopped when it takes too long.
+
+What it answers is filtered to the cards the vault holds, and their bodies are
+read through the vault, which refuses `..`, absolute and hidden paths. A card's
+text is rendered with the Markdown renderer Knowledge uses, which drops raw
+HTML.
+
+A move writes only cards that are already there, through the vault's
+contained, atomic write, which refuses a path that leads outside the vault,
+into `discussion/`, or through a symbolic link.
+
+## Deployment / Activation
+
+1. The `tab-board` crate and the endpoint ship in `tab`, and `hql` is installed
+   beside it.
+2. The UI's Boards section replaces the later *Boards* entry.
+3. TabHub serves the same UI, and so shows the same board.
+
+## Reference Implementation
+
+- `doc/.hql/lib/tab/kanban/mod.hql` holds the type, the columns and the order;
+  `tab.hql` beside it is the program Tab runs, and `types.hql` and `board.hql`
+  answer the same questions in a terminal.
+- `crates/tab-board/src/hql.rs` runs `hql`, `lib.rs` builds the boards,
+  `moves.rs` moves an issue, and `card.rs` edits its frontmatter.
+- `crates/tab/src/boards.rs` and `crates/tab/src/server.rs` serve
+  `GET /api/projects/{p}/boards` and `POST /api/projects/{p}/boards/moves`.
+- `ui/src/screens/Boards.tsx` draws the section; `ui/src/styles.css` styles
+  it; `ui/src/lib/router.ts`, `ui/src/shell/ProjectMenu.tsx`, and
+  `ui/src/shell/Shell.tsx` route to it.
+- `ui/src/api/` adds `boards` to the client, over HTTP and on the fixtures;
+  `ui/src/fixtures/boards.ts` mirrors this repository's own board.
+
+## Test Plan
+
+- `crates/tab-board/tests/read.rs`: which cards are on a board, the order, what
+  a card says, broken claims, a card that does not read, that a project's own
+  HQL is not run, and that every issue of this repository holds to the type.
+- `crates/tab-board/tests/moves.rs`: which cards change and which do not, the
+  priority taken out and given, and each refusal with nothing changed.
+- `crates/tab/tests/boards.rs`: a move over the API; the endpoint reads the
+  cards, leaves them unchanged, refuses a write, and answers no board as an
+  empty list.
+- `ui/src/screens/boards.test.tsx`: moving by dragging and from the panel, a
+  refused move, a session started from the board, the route, the menu, lane order,
+  archived issues, flags, filters, the issue panel, a missing issue, a
+  project with no board, and that the fixtures name only cards they have.
+
+```sh
+cargo test
+(cd ui && npm test && npm run build)
+```
+
+## Open Questions
+
+- Does `TabKanbanCard` gain the `blocked_by` field, under *Proposed changes to
+  the data model*?
+- Should the card in the panel be editable in place, rather than through
+  Knowledge?
+
+## See also
+
+- [The Kanban convention](../../wiki/kanban.hmd): how an issue's card is written.
+- [TAB-0002](../TAB-0002/index.hmd): the shell and its later sections, whose
+  open question on Boards this record answers.
+- [TAB-0010](../TAB-0010/index.hmd): Hive, the section beside it, read from
+  cards in the same way.
+- [TAB-0009](../TAB-0009/index.hmd): TabHub, which serves the same shell.
+
+## Changelog
+
+- 2026-12-26: issues are cards typed as `TabKanbanCard`, read through `hql`;
+  `kanban.yaml` and the bold lines are gone.
+- 2026-12-26: a person moves issues on the board, and starts a session from it;
+  Boards is the first section, and the screen a project opens on.
+- 2026-12-06: drafted

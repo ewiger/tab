@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { TabClient } from "../api/client";
 import { useAsync } from "../lib/app";
 import { displayName, hhmm, shortSession } from "../lib/format";
-import { hrefFor } from "../lib/router";
+import { hrefFor, projectHome } from "../lib/router";
 import { usePopover } from "./usePopover";
 
 interface Hit {
@@ -56,7 +56,7 @@ async function hubIndex(client: TabClient): Promise<Hit[]> {
       kind: "project" as const,
       label: p.name,
       detail: p.path,
-      href: hrefFor({ screen: "inbox", project: p.name }),
+      href: hrefFor(projectHome(p.name)),
       text: `${p.name} ${p.path}`,
     }));
 }

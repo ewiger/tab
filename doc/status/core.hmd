@@ -8,6 +8,7 @@ import:
   - from /proposals/TAB-0007 import index as tab-0007
   - from /proposals/TAB-0008 import index as tab-0008
   - from /proposals/TAB-0010 import index as tab-0010
+  - from /proposals/TAB-0011 import index as tab-0011
 ---
 
 # STATUS — the core
@@ -19,6 +20,11 @@ local application that serves the HTTP API on a loopback address.
 Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
+
+**Boards is served.** An issue is a card typed as a `TabKanbanCard`, a type
+written in HQL. `tab-board` runs `hql` to read a vault's issues and what is
+wrong with a broken one; the server answers them as boards for a project, and
+moves an issue by changing its card's frontmatter.
 
 **Hive is served.** `tab-hive` reads a vault as biology: organism and
 product genomes with their genes, the organisms and their generations with
@@ -68,6 +74,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | Limitation | Why it stands | References |
 | --- | --- | --- |
+| Boards needs `hql` on the `PATH`, or named in `TAB_HQL` | The type is written once, in HQL, and Tab does not repeat its rules. Without `hql` the endpoint answers an error that says how to install it | [[tab-0011#what-boards-reads]] |
+| A project that keeps its board in `kanban.yaml` shows no board | One format; its cards are converted by hand | [[tab-0011#backwards-compatibility]] |
 | The server has no authentication | It binds loopback and serves one person. Any local caller can post as any agent, though never on a person's line | [[tab-0001#security-considerations]], [[tab-0007#agents]] |
 | Each `tab wait` polls the files itself, every 500 ms; an entry written between two waits is caught only with `--pending` | A wait holds no state between calls. A runner with many agents pays a few `stat` calls per agent per tick | [[tab-0004#the-inbox-of-an-agent]] |
 | Bound to `0.0.0.0`, the server refuses requests made through the machine's network address | The allowed `Host` is the literal bound address or `localhost`. That keeps other names out, which is the safe default while there is no authentication | [[tab-0007#security-considerations]] |
@@ -83,6 +91,17 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
+- **Moving an issue** — `POST /api/projects/{p}/boards/moves` changes the
+  `column` and the `priority` in the issue's frontmatter, pushes down only the
+  issues in its way, keeps every other byte, and refuses a move made on a board
+  that has changed. The commit and any generated view stay with the person.
+  [[tab-0011#moving-an-issue]]
+- **The Boards endpoint** — `GET /api/projects/{p}/boards`, a board for each
+  folder of cards typed as `TabKanbanCard`, with its columns in flow order,
+  each issue with what its card says, and what is wrong with a broken one. It
+  is read by `hql`, with the type and the program carried in the binary.
+  [[tab-0011#what-boards-reads]], [[tab-0011#the-checks]],
+  [[tab-0011#the-api]]
 - **Leap designs as genomes** — a leap card with a gene table reads as an
   organism genome, and a parent that names a genome points at its path.
   [[tab-0010#what-hive-reads]]
@@ -110,8 +129,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   [[tab-0007#the-commands]], [[tab-0007#output-and-exit-codes]].
 - **The project registry** — `tab project add`, `list` and `remove`; the
   repository root found by walking up to `.git`, the vault at the root or in
-  `doc/`, unique names, `projects.toml` written atomically, `TAB_CONFIG_DIR`
-  for tests, and `GET /api/projects` [[tab-0007#projects]],
+  `doc/`, unique names, `projects.toml` written atomically in `~/.tab/`,
+  `TAB_CONFIG_DIR` to use another directory, and `GET /api/projects` [[tab-0007#projects]],
   [[tab-0007#the-server]].
 - **The discussion reader** — `tab-discussion`: a discussion folder in the
   current or the older layout read into its roster, its entries as events on
@@ -148,7 +167,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
   paths, a placeholder page when built without the UI, and the request checks
   on every route [[tab-0007#the-program]].
 - **`tab open` and `tab stop`** — find or start the server in the background,
-  open the browser on the project's inbox or on the hub view, and stop only a
+  open the browser on the project's boards or on the hub view, and stop only a
   server Tab started [[tab-0007#the-server]].
 - **The person's settings** — the name a person writes feedback as, in
   `settings.toml`, set with `tab settings set name` or `PUT /api/settings`,
@@ -199,6 +218,13 @@ cargo test
 
 ## Changelog
 
+- 2026-12-26: issues are typed cards read through `hql`, and `kanban.yaml` is
+  gone (issue 0011).
+- 2026-12-26: an issue moves between columns through the API, and `tab open`
+  opens a project on its boards (issue 0009).
+- 2026-12-26: Tab's configuration directory is `~/.tab/` on every operating
+  system, no longer the operating system's own (issue 0010).
+- 2026-12-06: the Boards endpoint and `tab-board` (issue 0009).
 - 2026-12-06: agents take part through `tab`: their inbox, their entries and
   waiting, from the command line and the API (issue 0008).
 - 2026-12-06: the Hive endpoints are done; reporting a broken seal as it

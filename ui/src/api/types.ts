@@ -411,3 +411,74 @@ export interface NewSeedRequest {
   genomes: string[];
   note: string;
 }
+
+// Boards: the cards of the vault that are typed as issues (TAB-0011). The
+// cards are the only state; the one write moves an issue in its card.
+
+/** Something wrong with an issue's card, shown on the issue. */
+export type BoardCheck =
+  /** The card claims to be a `TabKanbanCard`, and `problem` keeps it from being one. */
+  | { kind: "broken-type"; problem: string }
+  | { kind: "number-mismatch"; heading: string }
+  | { kind: "duplicate-id" };
+
+/** A reference of an issue card's *Related* section. */
+export interface BoardRelated {
+  label: string;
+  /** The reference as the card writes it. */
+  raw: string;
+  /** The card it leads to, relative to the vault, when it leads to one. */
+  card: string | null;
+}
+
+/** An issue, as its card says. */
+export interface BoardIssue {
+  /** The persistent identifier, the number its file name starts with, such as `0007`. */
+  id: string;
+  /** The card's title, without the number. */
+  title: string;
+  /** The card's path relative to the vault. */
+  card: string;
+  /** Whether the card is in the board's `archive/`. */
+  archived: boolean;
+  opened: string | null;
+  priority: number | null;
+  related: BoardRelated[];
+  /** The first paragraph of the card's *What*, on one line. */
+  summary: string | null;
+  checks: BoardCheck[];
+}
+
+/** A column and its issues, highest priority first. */
+export interface BoardColumn {
+  name: string;
+  description: string;
+  /** False for the lane of the issues whose card names no column of the board. */
+  declared: boolean;
+  /** Whether its issues have a priority a person can change. */
+  prioritized: boolean;
+  issues: BoardIssue[];
+}
+
+/** Moves an issue (`POST /api/projects/{p}/boards/moves`). */
+export interface MoveIssueRequest {
+  /** The board's path. */
+  board: string;
+  issue: string;
+  /** The column the person saw it in; the move is refused when it is no longer there. */
+  from: string;
+  /** The column it goes to; the same one to change its priority only. */
+  to: string;
+  /** The issue of `to` it goes above; null for the end of the column. */
+  before: string | null;
+}
+
+/** A folder of issue cards (`GET /api/projects/{p}/boards`). */
+export interface Board {
+  /** The folder's path relative to the vault, such as `issues`. */
+  path: string;
+  title: string;
+  columns: BoardColumn[];
+  /** What is wrong with the board as a whole, one sentence each. */
+  problems: string[];
+}
