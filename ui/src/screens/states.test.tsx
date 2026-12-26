@@ -36,7 +36,7 @@ describe("before the person's name is set", () => {
   });
 
   it("shows a session but offers the command instead of the composer", async () => {
-    openAt(`#/p/tab/sessions/${SESSION}`, new FixtureClient({ name: null }));
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`, new FixtureClient({ name: null }));
     await screen.findByRole("list", { name: "Conversation" });
     expect(screen.queryByRole("form", { name: "Write feedback" })).toBeNull();
     expect(screen.getByText(/Tab does not know your name yet/)).toBeTruthy();
@@ -126,7 +126,7 @@ describe("a failed write", () => {
     const user = userEvent.setup();
     const client = new FixtureClient();
     client.postFeedback = () => Promise.reject(new Error("the body must not hold a level-two heading"));
-    openAt(`#/p/tab/sessions/${SESSION}`, client);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`, client);
     await screen.findByRole("list", { name: "Conversation" });
     await user.type(screen.getByRole("textbox", { name: "Subject" }), "x");
     await user.type(screen.getByRole("textbox", { name: "Feedback text" }), "y");

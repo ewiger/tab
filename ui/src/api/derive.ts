@@ -113,7 +113,12 @@ export function projectProblem(status: ProjectStatus): string | null {
   }
 }
 
+/** The agent whose role says orchestrator, by the server's rule, or undefined when the roster names none. */
+export function namedOrchestrator(roster: readonly Participant[]): Participant | undefined {
+  return roster.find((m) => m.kind === "agent" && m.role.toLowerCase().startsWith("orchestrator"));
+}
+
 /** The agent who keeps the summary and the plan: the one whose role says orchestrator, else the first agent. */
 export function orchestratorOf(roster: readonly Participant[]): Participant | undefined {
-  return roster.find((m) => m.kind === "agent" && m.role.startsWith("orchestrator")) ?? roster.find((m) => m.kind === "agent");
+  return namedOrchestrator(roster) ?? roster.find((m) => m.kind === "agent");
 }

@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Event } from "../api/types";
-import { mergeEvents, streamOrder } from "../api/derive";
+import { statusThreads } from "../api/status";
 import { whoClass } from "../components/EntryCard";
 import { Markdown } from "../components/Markdown";
-import { useAsync } from "../lib/app";
-import { useLive } from "../lib/live";
 import { day, displayName, entryName, shortSession, when } from "../lib/format";
-import { hrefFor } from "../lib/router";
+import { hrefFor, type LogShow } from "../lib/router";
 import { Workspace } from "../shell/ContextPanel";
-import { Failed, Loading } from "./common";
 
 type Period = "today" | "all";
 
@@ -38,35 +35,34 @@ function EventPanel({ project, event, byId }: { project: string; event: Event | 
   );
 }
 
-/** Every event of the project's sessions, the agent line and the human line side by side. */
-export function Activity({ project }: { project: string }) {
-  const live = useLive();
-  // There is no project-wide events route, so the first read takes every
-  // session's events; after it, new entries come from the project's stream,
-  // and everything is read again only when a session appears or the stream
-  // was down.
-  const data = useAsync(async (c) => {
-    const sessions = await c.discussions(project);
-    const events = (await Promise.all(sessions.map((s) => c.events(project, s.id)))).flat();
-    return { sessions, events: streamOrder(events) };
-  }, [project, live.resync]);
-  const [arrived, setArrived] = useState<Event[]>([]);
-  useEffect(() => live.listen((m) => m.type === "entry" && setArrived((a) => [...a, m.event])), [live.listen]);
+interface Props {
+  project: string;
+  /** The project's sessions, for the filter. */
+  sessions: readonly { id: string }[];
+  /** Every event of the project, in stream order. */
+  events: Event[];
+  /** What the log starts with. */
+  show: LogShow;
+  /** What stands above the filters. */
+  head: ReactNode;
+}
+
+/** The log in Status: every event of the project's sessions, the agent line and the human line side by side. */
+export function Activity({ project, sessions, events, show: initial, head }: Props) {
+  const [show, setShow] = useState<LogShow>(initial);
   const [session, setSession] = useState("all");
   const [who, setWho] = useState("all");
-  const [period, setPeriod] = useState<Period>("today");
+  // The status questions are few and far apart, so today alone would hide them.
+  const [period, setPeriod] = useState<Period>(initial === "status" ? "all" : "today");
   const [selected, setSelected] = useState<string | null>(null);
 
-  if (data.state === "loading") return <Workspace title="Event"><Loading /></Workspace>;
-  if (data.state === "error") return <Workspace title="Event"><Failed error={data.error} /></Workspace>;
-
-  const { sessions } = data.value;
-  const events = mergeEvents(data.value.events, arrived);
   const last = events[events.length - 1];
   const today = last === undefined ? null : day(last.at);
   const authors = [...new Set(events.map((e) => e.author))].sort();
+  const status = show === "all" ? null : new Set(statusThreads(events).flatMap((t) => [t.question.id, ...t.answers.map((a) => a.id)]));
   const shown = events.filter(
     (e) =>
+      (status === null || status.has(e.id)) &&
       (session === "all" || e.discussion === session) &&
       (who === "all" || e.author === who) &&
       (period === "all" || today === null || day(e.at) === today),
@@ -77,7 +73,15 @@ export function Activity({ project }: { project: string }) {
   return (
     <Workspace title="Event" panel={<EventPanel project={project} event={current} byId={byId} />}>
       <div className="screen activity">
+        {head}
         <div className="activity__filters">
+          <label className="filter">
+            <span className="muted">show</span>
+            <select aria-label="Show" value={show} onChange={(e) => setShow(e.target.value === "status" ? "status" : "all")}>
+              <option value="all">every event</option>
+              <option value="status">status questions and answers</option>
+            </select>
+          </label>
           <label className="filter">
             <span className="muted">session</span>
             <select aria-label="Session" value={session} onChange={(e) => setSession(e.target.value)}>

@@ -40,7 +40,7 @@ export function Sessions({ project }: { project: string }) {
           <ul className="session-list">
             {sessions.value.map((s) => (
               <li key={s.id}>
-                <a className="session-row" href={hrefFor({ screen: "session", project, id: s.id, entry: null, tab: "conversation" })}>
+                <a className="session-row" href={hrefFor({ screen: "session", project, id: s.id, entry: null, tab: "status" })}>
                   <div className="session-row__main">
                     <span className="session-row__name">{shortSession(s.id)}</span>
                     <span className="session-row__date muted">{s.id.slice(0, 10)}</span>

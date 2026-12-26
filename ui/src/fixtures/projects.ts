@@ -119,6 +119,20 @@ The screens that show events are in [TAB-0002](../proposals/TAB-0002.hmd).
 `,
   },
   {
+    path: "status/index.hmd",
+    title: "Status",
+    git: "clean",
+    frontmatter: {},
+    body: `# Status
+
+Where everything stands, one tracker per thing that ships.
+
+| Part | Where it stands | Next |
+| --- | --- | --- |
+| [The UI](ui.hmd) | A prototype on fixture data | Agree the design |
+`,
+  },
+  {
     path: "status/ui.hmd",
     title: "UI status",
     git: "modified",

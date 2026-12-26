@@ -486,11 +486,12 @@ export class FixtureClient implements TabClient {
    * file would, and delivers it to the streams. The fields left out are
    * filled as the reader would fill them.
    */
-  push(project: string, discussion: string, entry: { author: string; subject: string; to: string[]; body?: string; at?: string }): Event {
+  push(project: string, discussion: string, entry: { author: string; subject: string; to: string[]; body?: string; at?: string; re?: string }): Event {
     const session = this.session(project, discussion);
     const author = entry.author.toLowerCase();
     const ordinal = session.events.filter((e) => e.author === author).length + 1;
     const last = latest(session.events);
+    const answered = session.events.find((e) => e.id === entry.re);
     const event: Event = {
       id: `${discussion}/${author}/${ordinal}`,
       discussion,
@@ -500,8 +501,8 @@ export class FixtureClient implements TabClient {
       at: entry.at ?? (last === null ? this.now : addMinutes(last, 1)),
       subject: entry.subject,
       to: entry.to,
-      re: null,
-      re_text: null,
+      re: answered?.id ?? null,
+      re_text: answered === undefined ? null : reText(answered),
       kind: null,
       body: entry.body ?? "",
       source: { path: `${author}.hmd`, first_line: 0, last_line: 0 },
