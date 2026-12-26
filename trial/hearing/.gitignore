@@ -1,0 +1,12 @@
+# Models, the engine's source and build, audio, and results: never committed.
+/models/
+/vendor/
+/out/
+/synthetic/
+target/
+__pycache__/
+*.wav
+*.aiff
+*.webm
+*.m4a
+*.gguf

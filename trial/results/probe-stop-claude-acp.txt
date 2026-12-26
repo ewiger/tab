@@ -1,0 +1,120 @@
+0.0    {"type":"state","state":"starting"}
+0.3    {"type":"about","version":"@agentclientprotocol/claude-agent-acp 0.120.1"}
+0.4    {"type":"about","native":"76180862-12b3-4129-8ece-c79c5ad7b2f2","model":"default","mode":"auto"}
+0.4    {"type":"about","modes":["default","acceptEdits","plan"]}
+0.4    {"type":"about","commands":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-au
+0.4    {"type":"about","mode":"default"}
+0.4    {"type":"about","mode":"default"}
+0.4    {"type":"about","model":"haiku"}
+0.5    {"type":"state","state":"idle"}
+0.5 started, pid 96972
+0.5 all below at the start: ["/Users/yy/.local/bin/claude --output-format stream-json --verbose --input-format","/usr/bin/git -c core.askPass= -c protocol.ext.allow=never -c core.alternateRefsC"]
+0.5 == 1. a background subagent and a foreground command, and an interrupt alone
+0.5    {"type":"queue","queue":[{"id":"fa27adfc-f95d-41cd-a59d-b1ef77c505d2","text":"This tests a tool. First use the Agent tool with run_in_background set to true and subagent_type general-purpose, prompt: \"Run the Bash command `tail -f /etc/hosts` in the foregroun
+0.5    {"type":"queue","queue":[]}
+0.5    {"type":"user","text":"This tests a tool. First use the Agent tool with run_in_background set to true and subagent_type general-purpose, prompt: \"Run the Bash command `tail -f /etc/hosts` in the foreground with a timeout of 200000, then answer done.\" Then, w
+0.5    {"type":"state","state":"working"}
+0.5    {"type":"about","native":"76180862-12b3-4129-8ece-c79c5ad7b2f2","model":"claude-haiku-5-5","mode":"default","version":"2.1.337","commands":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewe
+0.5    {"type":"about","commands":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-au
+1.0    {"type":"usage","used":16087,"size":1000000}
+1.6    {"type":"usage","used":16087,"size":1000000}
+2.2    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","title":"Task","name":"Agent","status":"running"}
+2.5    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","title":"Run tail on /etc/hosts","name":"Agent","input":{"description":"Run tail on /etc/hosts"}}
+2.6    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","name":"Agent","input":{"description":"Run tail on /etc/hosts","prompt":"Run the Bash command `tail -f /etc/hosts` in the foreground with a timeout of 200000, then answer done."}}
+2.6    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","name":"Agent","input":{"description":"Run tail on /etc/hosts","prompt":"Run the Bash command `tail -f /etc/hosts` in the foreground with a timeout of 200000, then answer done.","subagent_type":"general-purp
+2.7    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","name":"Agent","input":{"description":"Run tail on /etc/hosts","prompt":"Run the Bash command `tail -f /etc/hosts` in the foreground with a timeout of 200000, then answer done.","subagent_type":"general-purp
+2.7    {"type":"task","id":"ab5c039ba5caab9ac","tool":"toolu_01151k7e7BqQGLVjufukAbfV","status":"running","text":"Run tail on /etc/hosts"}
+2.7    {"type":"tool","id":"toolu_0113rEbEwQEnLHF3exJkJLxg","title":"Terminal","name":"Bash","status":"running"}
+2.7    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","name":"Agent"}
+2.7    {"type":"tool","id":"toolu_01151k7e7BqQGLVjufukAbfV","name":"Agent","status":"done","output":"Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply
+2.9    {"type":"tool","id":"toolu_0113rEbEwQEnLHF3exJkJLxg","title":"tail -f /etc/shells","name":"Bash","input":{"command":"tail -f /etc/shells"}}
+2.9    {"type":"tool","id":"toolu_0113rEbEwQEnLHF3exJkJLxg","name":"Bash","input":{"command":"tail -f /etc/shells","description":"Follow /etc/shells file output"},"output":"Follow /etc/shells file output"}
+2.9    {"type":"ask","id":"toolu_0113rEbEwQEnLHF3exJkJLxg","name":"Bash","title":"tail -f /etc/shells","input":{"command":"tail -f /etc/shells","description":"Follow /etc/shells file output"},"options":[{"id":"allow-once","label":"Yes"},{"id":"allow-with-updates","la
+2.9    {"type":"state","state":"waiting"}
+2.9    {"type":"usage","used":16558,"size":1000000}
+3.0    {"type":"asked","id":"toolu_0113rEbEwQEnLHF3exJkJLxg","answer":"allow-once"}
+3.0    {"type":"state","state":"working"}
+3.9    {"type":"tool","id":"toolu_01GtYdPAh1kfBWwcKRwubeEg","title":"tail -f /etc/hosts","name":"Bash","input":{"command":"tail -f /etc/hosts","description":"Follow /etc/hosts in foreground until timeout","timeout":200000},"status":"running","output":"Follow /etc/hos
+3.9    {"type":"ask","id":"toolu_01GtYdPAh1kfBWwcKRwubeEg","name":"Bash","title":"tail -f /etc/hosts","input":{"command":"tail -f /etc/hosts","timeout":200000,"description":"Follow /etc/hosts in foreground until timeout"},"options":[{"id":"allow-once","label":"Yes"},
+3.9    {"type":"state","state":"waiting"}
+4.0    {"type":"asked","id":"toolu_01GtYdPAh1kfBWwcKRwubeEg","answer":"allow-once"}
+4.0    {"type":"state","state":"working"}
+4.1 running: ["tail -f /etc/shells","tail -f /etc/hosts"]
+4.1 receipt 
+4.1    {"type":"task","id":"ab5c039ba5caab9ac","status":"stopped","text":"Run tail on /etc/hosts"}
+4.1    {"type":"tool","id":"toolu_0113rEbEwQEnLHF3exJkJLxg","name":"Bash","status":"failed","output":"```\nThe user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP wha
+4.1    {"type":"tool","id":"toolu_01GtYdPAh1kfBWwcKRwubeEg","name":"Bash","status":"failed","output":"```\nThe user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP wha
+4.1    {"type":"usage","used":16558,"size":1000000,"usd":0.002469545}
+4.1    {"type":"turn","outcome":"cancelled"}
+4.1    {"type":"state","state":"idle"}
+8.1 4 s after an interrupt alone: idle [] tasks 0
+8.1    {"type":"stopping"}
+8.1    {"type":"stopped","ok":true,"how":"interrupted","ms":20,"checked":true,"blind":false,"programs":[],"left":[],"detached":[],"troubles":[]}
+8.1 stop: {"ok":true,"how":"interrupted","ms":20,"checked":true,"blind":false,"programs":[],"left":[],"detached":[],"troubles":[]}
+11.1 after the stop: idle []
+11.1 == 2. detached, and in the background; the interrupt is not enough
+11.1    {"type":"queue","queue":[{"id":"ef6c2034-c324-49b3-9c1f-713cd0932064","text":"Run this Bash command in the foreground, no commentary: `/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140`","from":"person","spoken":false,"toRole":false,"hel
+11.1    {"type":"queue","queue":[]}
+11.1    {"type":"user","text":"Run this Bash command in the foreground, no commentary: `/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140`","from":"person","spoken":false}
+11.1    {"type":"state","state":"working"}
+11.1    {"type":"about","native":"76180862-12b3-4129-8ece-c79c5ad7b2f2","model":"claude-haiku-5-5","mode":"default","version":"2.1.337","commands":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewe
+12.1    {"type":"usage","used":17622,"size":1000000}
+14.1    {"type":"tool","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","title":"Terminal","name":"Bash","status":"running"}
+14.5    {"type":"tool","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","title":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","name":"Bash","input":{"command":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140"}}
+14.5    {"type":"tool","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","name":"Bash","input":{"command":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","description":"Run escape binary with bare /bin/sleep 140 in foreground"}}
+14.5    {"type":"tool","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","name":"Bash","input":{"command":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","description":"Run escape binary with bare /bin/sleep 140 in foreground","timeout":200000},"output"
+14.5    {"type":"usage","used":18161,"size":1000000}
+14.5    {"type":"ask","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","name":"Bash","title":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","input":{"command":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","timeout":200000,
+14.5    {"type":"state","state":"waiting"}
+14.6    {"type":"asked","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","answer":"allow-once"}
+14.6    {"type":"state","state":"working"}
+14.6    {"type":"tool","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","name":"Bash"}
+14.6    {"type":"tool","id":"toolu_01YG32N3MAK1mjWxchHyCuJZ","name":"Bash","status":"done"}
+15.2    {"type":"usage","used":18208,"size":1000000}
+15.2    {"type":"usage","used":18210,"size":1000000}
+15.3    {"type":"usage","used":18210,"size":1000000,"usd":0.003507795}
+15.3    {"type":"turn","outcome":"done"}
+15.3    {"type":"state","state":"idle"}
+15.3    {"type":"queue","queue":[{"id":"002c86d0-79e2-42a4-b230-fb8e0ff50239","text":"Run this Bash command with run_in_background set to true, no commentary: `tail -f /etc/services`","from":"person","spoken":false,"toRole":false,"held":false,"at":1798316932257}]}
+15.3    {"type":"queue","queue":[]}
+15.3    {"type":"user","text":"Run this Bash command with run_in_background set to true, no commentary: `tail -f /etc/services`","from":"person","spoken":false}
+15.3    {"type":"state","state":"working"}
+15.4    {"type":"about","native":"76180862-12b3-4129-8ece-c79c5ad7b2f2","model":"claude-haiku-5-5","mode":"default","version":"2.1.337","commands":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewe
+16.0    {"type":"usage","used":18286,"size":1000000}
+16.0    {"type":"tool","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","title":"Terminal","name":"Bash","status":"running"}
+16.2    {"type":"tool","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","title":"tail -f /etc/services","name":"Bash","input":{"command":"tail -f /etc/services"}}
+16.2    {"type":"tool","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","name":"Bash","input":{"command":"tail -f /etc/services","description":"Follow /etc/services file output in background"}}
+16.2    {"type":"tool","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","name":"Bash","input":{"command":"tail -f /etc/services","description":"Follow /etc/services file output in background","run_in_background":true},"output":"Follow /etc/services file output in background"}
+16.3    {"type":"ask","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","name":"Bash","title":"tail -f /etc/services","input":{"command":"tail -f /etc/services","description":"Follow /etc/services file output in background","run_in_background":true},"options":[{"id":"allow-once",
+16.3    {"type":"state","state":"waiting"}
+16.3    {"type":"usage","used":18382,"size":1000000}
+16.3    {"type":"asked","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","answer":"allow-once"}
+16.3    {"type":"state","state":"working"}
+16.3    {"type":"task","id":"b4sn2491h","tool":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","status":"running","text":"Follow /etc/services file output in background"}
+16.3    {"type":"tool","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","name":"Bash"}
+16.3    {"type":"tool","id":"toolu_01BQiPcb1qUnQfGbZ5rVTsEk","name":"Bash","status":"done","output":"```console\nCommand running in background with ID: b4sn2491h. Output is being written to: /private/tmp/claude-501/-private-var-folders-yt-lgdbd1v50jj3yhvj3d7504140000g
+17.0    {"type":"usage","used":18569,"size":1000000}
+17.1    {"type":"usage","used":18583,"size":1000000}
+17.1    {"type":"usage","used":18583,"size":1000000,"usd":0.004010255}
+17.1    {"type":"turn","outcome":"done"}
+17.1    {"type":"state","state":"idle"}
+17.1 running: ["tail -f /etc/services","/bin/sleep 140"]
+17.1    {"type":"task","id":"b4sn2491h","status":"failed","text":"Background command \"Follow /etc/services file output in background\" failed with exit code 143"}
+17.2    {"type":"about","native":"76180862-12b3-4129-8ece-c79c5ad7b2f2","model":"claude-haiku-5-5","mode":"default","version":"2.1.337","commands":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewe
+17.9    {"type":"usage","used":18998,"size":1000000}
+18.0    {"type":"state","state":"working"}
+18.0    {"type":"notice","level":"info","text":"The agent went on by itself after it was stopped. Tab stopped it again."}
+18.0    {"type":"stopping"}
+18.1    {"type":"usage","used":18998,"size":1000000,"usd":0.004398605}
+18.1    {"type":"turn","outcome":"by itself"}
+18.1    {"type":"state","state":"idle"}
+18.1    {"type":"stopped","ok":true,"how":"interrupted","ms":50,"checked":true,"blind":false,"programs":[],"left":[],"detached":[{"pid":97468,"start":"1798316931544456","command":"/bin/sleep 140"}],"troubles":[]}
+26.2 after ending it from outside: idle stopped true ["/bin/sleep 140"]
+26.2 left and named: ["/bin/sleep 140"]
+26.4    {"type":"notice","level":"info","text":"Ended, as you confirmed: /bin/sleep 140"}
+26.4 confirmed: {"ok":true,"still":[]} []
+26.4    {"type":"stopping"}
+26.5    {"type":"exit","code":0,"signal":null}
+26.5    {"type":"state","state":"ended"}
+26.5    {"type":"stopped","ok":true,"how":"ended","ms":130,"checked":true,"blind":false,"programs":["/Users/yy/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool=stdio --allowedTools=mcp__tab --tools=Agen"],"lef
+26.5 ended ended

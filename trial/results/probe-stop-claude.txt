@@ -1,0 +1,98 @@
+0.0    {"type":"state","state":"starting"}
+4.8    {"type":"about","mode":"default","modes":["default","acceptEdits","plan"]}
+4.8    {"type":"state","state":"idle"}
+4.8 started, pid 52999
+4.8 all below at the start: ["/usr/bin/git -c core.askPass= -c protocol.ext.allow=never -c core.alternateRefsC"]
+4.8 == 1. a background subagent and a foreground command, and an interrupt alone
+4.8    {"type":"queue","queue":[{"id":"b8d502a3-1f9a-4e33-a628-07ba0a9a06d5","text":"This tests a tool. First use the Agent tool with run_in_background set to true and subagent_type general-purpose, prompt: \"Run the Bash command `sleep 121` in the foreground with a 
+4.8    {"type":"queue","queue":[]}
+4.8    {"type":"user","text":"This tests a tool. First use the Agent tool with run_in_background set to true and subagent_type general-purpose, prompt: \"Run the Bash command `sleep 121` in the foreground with a timeout of 200000, then answer done.\" Then, without wa
+4.8    {"type":"state","state":"working"}
+4.8    {"type":"about","native":"572e87cf-6b64-4e9b-b35e-f56deb862c63","model":"claude-haiku-5-5","mode":"default","version":"2.1.358","commands":["compact","clear","goal","usage","code-review","context","loop","reload-skills","deep-research","design-sync","dataviz",
+6.0    {"type":"tool","id":"toolu_01QK7GQACjLwpeBfKgmtgc35","name":"Agent","input":{"description":"Sleep 121 seconds and reply","prompt":"Run the Bash command `sleep 121` in the foreground with a timeout of 200000, then answer done.","subagent_type":"general-purpose"
+6.0    {"type":"task","id":"a61088d2576f8a1a8","tool":"toolu_01QK7GQACjLwpeBfKgmtgc35","status":"running","text":"Sleep 121 seconds and reply"}
+6.0    {"type":"tool","id":"toolu_01QK7GQACjLwpeBfKgmtgc35","status":"done","output":"Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)\nagentId: a6
+6.1    {"type":"tool","id":"toolu_01UJyd12F1Vm7W9gJepqgnxH","name":"Bash","input":{"command":"sleep 101","description":"Sleep for 101 seconds"},"status":"running"}
+6.9    {"type":"tool","id":"toolu_01MtjfE3fYx4mqVSYV58tXSK","name":"Bash","input":{"command":"sleep 121","description":"Sleep for 121 seconds","timeout":200000},"status":"running","parent":"toolu_01QK7GQACjLwpeBfKgmtgc35"}
+6.9    {"type":"task","id":"a61088d2576f8a1a8","status":"running","text":"Running Sleep for 121 seconds"}
+6.9 running: ["sleep 121","sleep 101"]
+6.9    {"type":"task","id":"a61088d2576f8a1a8","status":"stopped","text":"Sleep 121 seconds and reply"}
+6.9 receipt {"still_queued":[]}
+6.9    {"type":"tool","id":"toolu_01UJyd12F1Vm7W9gJepqgnxH","status":"failed","output":"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and
+6.9    {"type":"tool","id":"toolu_01MtjfE3fYx4mqVSYV58tXSK","status":"failed","output":"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and
+6.9    {"type":"turn","outcome":"error_during_execution","ms":2102,"usd":0.002724065}
+6.9    {"type":"state","state":"idle"}
+10.9 4 s after an interrupt alone: idle [] tasks 0
+10.9    {"type":"stopping"}
+10.9    {"type":"stopped","how":"interrupted","ms":5,"programs":[],"left":[],"troubles":[]}
+10.9 stop: {"how":"interrupted","ms":5,"programs":[],"left":[],"troubles":[]}
+14.0 after the stop: idle []
+14.0 == 2. detached, and in the background; the interrupt is not enough
+14.0    {"type":"queue","queue":[{"id":"33229d51-5ef5-403d-999d-c6a6a2f602ba","text":"Run these two Bash commands, no commentary. First, in the foreground: `/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140`. Second, with run_in_background set t
+14.0    {"type":"queue","queue":[]}
+14.0    {"type":"user","text":"Run these two Bash commands, no commentary. First, in the foreground: `/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140`. Second, with run_in_background set to true: `sleep 131`.","from":"person","spoken":false}
+14.0    {"type":"state","state":"working"}
+14.0    {"type":"about","native":"572e87cf-6b64-4e9b-b35e-f56deb862c63","model":"claude-haiku-5-5","mode":"default","version":"2.1.358","commands":["compact","clear","goal","usage","code-review","context","loop","reload-skills","deep-research","design-sync","dataviz",
+15.9    {"type":"tool","id":"toolu_011x9m3Wuvwaj98GkgXWZf1m","name":"Bash","input":{"command":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","description":"Run escape helper wrapping sleep 140 in foreground"},"status":"running"}
+15.9    {"type":"ask","id":"toolu_011x9m3Wuvwaj98GkgXWZf1m","name":"Bash","title":"Bash","reason":"This command requires approval","input":{"command":"/Users/yy/code/ai/tab/trial-stop/trial/native/escape bare /bin/sleep 140","description":"Run escape helper wrapping s
+15.9    {"type":"state","state":"waiting"}
+16.0    {"type":"asked","id":"toolu_011x9m3Wuvwaj98GkgXWZf1m","answer":"allow"}
+16.0    {"type":"state","state":"working"}
+16.0    {"type":"tool","id":"toolu_011x9m3Wuvwaj98GkgXWZf1m","status":"done","output":"(Bash completed with no output)"}
+16.8    {"type":"tool","id":"toolu_012uQm1wBp8S49mwaoFsin3Q","name":"Bash","input":{"command":"sleep 131","description":"Sleep 131 seconds in background","run_in_background":true},"status":"running"}
+16.9    {"type":"task","id":"bxb6uslqk","tool":"toolu_012uQm1wBp8S49mwaoFsin3Q","status":"running","text":"Sleep 131 seconds in background"}
+16.9    {"type":"tool","id":"toolu_012uQm1wBp8S49mwaoFsin3Q","status":"done","output":"Command running in background with ID: bxb6uslqk. Output is being written to: /private/tmp/claude-501/-Users-yy-code-ai-tab-trial-stop-trial--run-playground/572e87cf-6b64-4e9b-b35e-
+17.6    {"type":"turn","outcome":"done","ms":3617,"usd":0.004329035}
+17.6    {"type":"state","state":"idle"}
+17.6 running: ["sleep 131","/bin/sleep 140"]
+17.6    {"type":"task","id":"bxb6uslqk","status":"failed","text":"Background command \"Sleep 131 seconds in background\" failed with exit code 143"}
+17.6    {"type":"about","native":"572e87cf-6b64-4e9b-b35e-f56deb862c63","model":"claude-haiku-5-5","mode":"default","version":"2.1.358","commands":["compact","clear","goal","usage","code-review","context","loop","reload-skills","deep-research","design-sync","dataviz",
+18.4    {"type":"state","state":"working"}
+18.4    {"type":"notice","level":"info","text":"The agent went on by itself after it was stopped. Tab stopped it again."}
+18.4    {"type":"stopping"}
+18.4    {"type":"turn","outcome":"error_during_execution","ms":763,"usd":0.0047491650000000005}
+18.4    {"type":"state","state":"idle"}
+18.5    {"type":"stopped","how":"interrupted","ms":89,"programs":["/bin/sleep 140"],"left":[],"troubles":[]}
+26.7 after ending it from outside: idle stopped true []
+26.7 == 3. a stop while a request waits
+26.7    {"type":"queue","queue":[{"id":"92583add-ce0b-42bd-bf67-9f4a485679a6","text":"Create the file never.txt with the word no in it, using the Write tool. No commentary.","from":"person","spoken":false,"toRole":false,"held":false,"at":1798314131267}]}
+26.7    {"type":"queue","queue":[]}
+26.7    {"type":"user","text":"Create the file never.txt with the word no in it, using the Write tool. No commentary.","from":"person","spoken":false}
+26.7    {"type":"state","state":"working"}
+26.7    {"type":"about","native":"572e87cf-6b64-4e9b-b35e-f56deb862c63","model":"claude-haiku-5-5","mode":"default","version":"2.1.358","commands":["compact","clear","goal","usage","code-review","context","loop","reload-skills","deep-research","design-sync","dataviz",
+27.8    {"type":"tool","id":"toolu_01PZRNevBNG2CYMgVro3ZoB6","name":"Write","input":{"file_path":"/Users/yy/code/ai/tab/trial-stop/trial/.run/playground/never.txt","content":"no"},"status":"running"}
+27.9    {"type":"ask","id":"toolu_01PZRNevBNG2CYMgVro3ZoB6","name":"Write","title":"Write","input":{"file_path":"/Users/yy/code/ai/tab/trial-stop/trial/.run/playground/never.txt","content":"no"},"options":[{"id":"allow","label":"Allow once"},{"id":"always","label":"Al
+27.9    {"type":"state","state":"waiting"}
+27.9    {"type":"stopping"}
+27.9    {"type":"asked","id":"toolu_01PZRNevBNG2CYMgVro3ZoB6","answer":"withdrawn"}
+27.9    {"type":"state","state":"working"}
+27.9    {"type":"tool","id":"toolu_01PZRNevBNG2CYMgVro3ZoB6","status":"failed","output":"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and
+27.9    {"type":"turn","outcome":"error_during_execution","ms":1214,"usd":0.005084455000000001}
+27.9    {"type":"state","state":"idle"}
+27.9    {"type":"stopped","how":"interrupted","ms":12,"programs":[],"left":[],"troubles":[]}
+27.9 stop: {"how":"interrupted","ms":12,"programs":[],"left":[],"troubles":[]}
+27.9 late answer taken: false
+29.4 file exists: false idle
+29.4 == 4. end the process, start it again
+29.4    {"type":"stopping"}
+29.4    {"type":"exit"}
+29.4    {"type":"state","state":"ended"}
+29.5    {"type":"stopped","how":"ended","ms":73,"programs":[],"left":[],"troubles":[]}
+29.5 stop: {"how":"ended","ms":73,"programs":[],"left":[],"troubles":[]} ended
+29.5    {"type":"state","state":"starting"}
+29.7    {"type":"about","mode":"default","modes":["default","acceptEdits","plan"]}
+29.7    {"type":"state","state":"idle"}
+29.7 resumed in 220 ms idle stopped true
+29.7    {"type":"queue","queue":[{"id":"9f8d1508-93cc-4654-b597-9f1674b54261","text":"In five words: what did I ask first?","from":"person","spoken":false,"toRole":false,"held":false,"at":1798314134288}]}
+29.7    {"type":"queue","queue":[]}
+29.7    {"type":"user","text":"In five words: what did I ask first?","from":"person","spoken":false}
+29.7    {"type":"state","state":"working"}
+29.7    {"type":"about","native":"572e87cf-6b64-4e9b-b35e-f56deb862c63","model":"claude-haiku-5-5","mode":"default","version":"2.1.358","commands":["compact","clear","goal","usage","code-review","context","loop","reload-skills","deep-research","design-sync","dataviz",
+30.4    {"type":"turn","outcome":"done","ms":729,"usd":0.005437185000000001}
+30.4    {"type":"state","state":"idle"}
+30.5 answer: Test a tool: background agent plus sleep 101.
+30.5    {"type":"stopping"}
+30.6    {"type":"exit"}
+30.6    {"type":"state","state":"ended"}
+30.6    {"type":"stopped","how":"ended","ms":85,"programs":[],"left":[],"troubles":[]}
+30.6 ended ended

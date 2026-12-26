@@ -1,0 +1,144 @@
+# What Claude Code's extension offers, checked against both ways in
+
+Extension 2.1.358, 26 December 2026. The first runs used the copy of Claude Code that
+comes with each package, 2.1.355 and 2.1.358; the hook, the changed edit and the file
+restore used the installed one, 2.1.337. Its features come from its
+[guide](https://code.claude.com/docs/en/vs-code-guide), its
+[settings page](https://code.claude.com/docs/en/vs-code-settings) and the manifest
+of the installed extension, `package.json`.
+
+- **Protocol** is the Agent Client Protocol with the adapter
+  `@agentclientprotocol/claude-agent-acp` 0.120.1. It means version 1 unless a row
+  says version 2, which is a Preview.
+- **Own** is Claude Code's streaming JSON through `@anthropic-ai/claude-agent-sdk`
+  0.3.358.
+- **With a hook** is the protocol together with Claude Code's `PermissionRequest` and
+  `PostToolUse` hooks, which call Tab. They travel with the session, are written to no
+  settings file, and work for Claude Code only.
+- **Tried** ran here, against a real session. **Documented** was read, and not run.
+  **Missing** was not found, or was refused when tried. **Tab's** needs nothing from
+  the agent: Tab builds it whichever way in is chosen.
+
+Where a result comes from: *chat* is this trial's page and `ctl.mjs`; the others are
+the scripts beside this file, `probe-own.mjs`, `probe-acp.mjs`, `probe-v2.mjs`,
+`probe-rules.mjs`, `probe-hook.mjs`, `probe-changed.mjs`, `probe-page.mjs` and
+`probe.mjs`. What they printed is in `results/`. *Chat* was watched and has no recorded
+output, except where a script is named too. *Types* is the SDK's `sdk.d.ts`, *README* is the
+adapter's, *schema* is the
+[protocol's](https://agentclientprotocol.com/protocol/v1/schema), and *guide* and
+*settings* are the two pages above.
+
+## The conversation
+
+| Feature | Protocol | Own | Source and remarks |
+| --- | --- | --- | --- |
+| Replies stream | Tried | Tried | chat |
+| Thinking is shown | Documented | Documented | schema, `agent_thought_chunk`; types, `thinking_delta`. Mapped in the code; none came in these runs |
+| Tool calls with input and result | Tried | Tried | chat |
+| A finished edit as a diff | Tried, as text before and after | Tried, as hunks with line numbers | chat |
+| To-do list | Documented | Documented | schema, `plan`; types |
+| A message during the turn changes its course | Tried: a second `session/prompt`, and the adapter's `_session/steering` | Tried, `priority: "next"` | probe-acp, probe-own. Steering is not in the protocol itself yet |
+| Messages wait in a queue | Tab's, tried | Tab's, tried | chat. Tab holds them, so that a stop holds them too |
+| Suggested next message | Not seen, in two runs; the second waited 8 seconds. README names it as unstable | Tried | probe-hook, probe-own |
+| Side question, `/btw` | Missing | Missing | In neither list of commands, and no method in the types |
+| Copy, export, search, bookmarks, focus view, timestamps, pinned message, width, fonts, spinner words | Tab's | Tab's | guide, settings |
+| Quote a reply; ask about a part of it | Tab's, except the side question | Tab's, except the side question | manifest |
+| Mermaid diagrams and formulas | Tab's | Tab's | guide |
+| Screen reader support | Tab's | Tab's | settings |
+| Notification when done or waiting | Tab's | Tab's | settings. Both ways report the moment; version 1 only for turns the person started |
+
+## Context
+
+| Feature | Protocol | Own | Source and remarks |
+| --- | --- | --- | --- |
+| Image | Tried | Tried | probe-acp, probe-own |
+| Attach a file that is not an image | Tried, a small CSV file | Documented | probe-hook |
+| File or folder, by `@` | Tried, as a link to a file | Documented | probe-acp; types |
+| Lines, selection, open file, on every message | Documented, as an embedded resource | Documented, as text | schema. Tab decides what goes along |
+| Tools of the editor: diagnostics, open tabs, terminal | Tried, one stand-in tool from an MCP server | Tried, one stand-in tool in the SDK's process | probe-acp, probe-own |
+| "Fix with Claude Code", "Resolve merge conflicts", add a notebook cell | Tab's | Tab's | manifest. Each fills in a message |
+| Keep ignored files out | Tab's | Tab's | settings |
+| Save a file before the agent reads it | Documented, a hook in the settings | Documented, a hook in code | types, `hooks` |
+| Run a notebook cell | Tab's, as a tool | Tab's, as a tool | settings |
+
+## Control and permission
+
+| Feature | Protocol | Own | Source and remarks |
+| --- | --- | --- | --- |
+| Ask, and wait for the person | Tried | Tried | chat. It waited for more than a minute with nothing written |
+| Stop the turn | Tried | Tried | chat, 110 to 180 ms, with the foreground program |
+| Stop one background task | Missing in version 1, but for a private extension for JetBrains' AIR. Tried in version 2 | Tried | chat, probe-v2 |
+| Permission modes | Tried | Tried | chat. The adapter starts in `auto` unless told otherwise |
+| Keep only some changes of a proposed edit, or rewrite it | Missing in the protocol. **Tried with a hook**, also in the page | Tried, also in the page | probe-hook, probe-page, probe-changed. The agent learns what was written only if Tab tells it: the own interface says that the edit was modified, and not to what |
+| Refuse with a reason | Missing in the protocol. **Tried with a hook**, also in the page | Tried, also in the page | probe-hook, probe-page |
+| "Do not ask again", and where it is kept | Offered for some requests, and never chosen here. Documented with a hook, which is given the exact rule and its file | Tried; the exact rule and its file | probe-rules. The rule described in the report came through the own interface |
+| The agent's questions, with choices | Tried, as a form | Tried | chat |
+| Review a plan before work starts | Tried | Tried | probe-acp, probe-own. A comment goes back as a refusal's reason: tried with a hook, `results/hook-questions.txt` |
+| Model, effort | Tried | Tried | probe-acp, probe-own |
+| Thinking on or off | Missing | Documented | types, `setMaxThinkingTokens` |
+| Ultracode | Documented; the option was offered | Documented | probe |
+| Run a command in the background, `Ctrl+B` | Missing | Tried | probe-own, `backgroundTasks` |
+| Permission rules, hooks, sandbox: see and change | Missing | Documented in part, `updateSettings` | types. Both are files Tab could edit |
+| See what allowed a step without asking | Tried, by Claude Code's telemetry sent to Tab: a setting, a hook or the person. Never which rule | Documented, the same telemetry | probe-hook; [monitoring](https://code.claude.com/docs/en/monitoring-usage) |
+
+## Changes
+
+| Feature | Protocol | Own | Source and remarks |
+| --- | --- | --- | --- |
+| Review what a session changed | Tab's | Tab's | guide. Git shows more, since the extension leaves out changes made by commands |
+| Rewind the files to a message | Missing in the protocol. Tried from outside, with `claude -p --resume ... --rewind-files ...` on a session of the adapter's | Tried | probe-hook, probe-changed. It failed once, on a session that had been compacted; I did not find out why. Changes made by commands are not undone |
+| Rewind the conversation | Missing in version 1; documented in version 2, unstable | Documented, `resumeSessionAt` | README, types |
+| Fork the conversation | Tried | Tried | probe-acp, probe-own |
+| Commit, open a pull request | Documented | Documented | A request in words |
+| Notebooks | Documented | Documented | A tool of the agent's |
+
+## Sessions
+
+| Feature | Protocol | Own | Source and remarks |
+| --- | --- | --- | --- |
+| List a folder's sessions, also those started elsewhere | Tried | Tried | probe-acp, probe-own. Each way listed the other's |
+| Resume, with the history | Tried | Tried | chat, after a restart of the server |
+| Several at once | Tried | Tried | chat, one through each, stopped together |
+| Rename | Tried | Tried | probe-acp, probe-own |
+| Delete | Tried | Tried | On a fork made for it |
+| Archive | Missing in version 1, refused when tried | Tried | probe-acp, probe-own |
+| Archive by itself after 14 days | Tab's | Tab's | settings |
+| Groups, filters, unread marks, tab colours | Tab's | Tab's | manifest |
+| Go on after a reload | Tab's, tried | Tab's, tried | chat. The session lives in the server, not in the page |
+| Subagents and their activity | Documented in version 1; tried in version 2 | Documented | probe-v2 |
+| Stop one subagent | Missing in version 1; documented in version 2 | Documented, `stopTask` | types. By the guide, background subagents go on when a turn is stopped. Not tried |
+| Background work, listed | Missing in version 1, but for the adapter's raw messages, tried. Tried in version 2 | Tried | chat, probe-v2 |
+| Know when the agent goes on by itself | Missing in version 1; tried in version 2 | Tried | See the report |
+| Cloud sessions of claude.ai | Missing | Missing | guide |
+| Remote Control | Documented, `/remote-control` | Documented in part, `loadRemoteControlHost` | README, types |
+
+## Extensions, account and usage
+
+| Feature | Protocol | Own | Source and remarks |
+| --- | --- | --- | --- |
+| Slash commands and skills | Listed, 38; `/compact` ran | Listed, 48; `/usage` ran | probe-hook, probe-own. The others were counted, not run |
+| MCP servers: state, reconnect, turn off | Documented, `/mcp` as text | Tried the state; the rest documented | README, types |
+| MCP servers: add, sign in | Documented in part | Documented in part | README names a sign-in; adding is a settings file |
+| Plugins | Documented, `/plugin` as text | Documented in part, `reloadPlugins` | README, types |
+| Chrome, `@browser` | Not checked | Not checked | It acts in the person's own browser, so the trial left it alone |
+| Instructions, memory, output styles | Documented, `/output-style`; the rest are files | The same | commands listed |
+| How full the context is | Tried, used and size | Tried, with a breakdown | chat, probe-own |
+| Compact the conversation on request | Tried, with its progress | Documented, `/compact` | probe-hook |
+| Limits of the plan | Tried, `quota/status`, unstable | Tried, a method named experimental | Only that they answer; the figures were not printed |
+| Prompt cache clock | Missing | Not checked | guide |
+| Sign in, sign out, switch account | Documented, sign out | Missing | schema. Not Tab's to offer; see the report on the terms |
+| Another provider, a gateway, environment variables | Documented | Documented | Set where the process starts |
+| Commands run in the workspace's Python environment | Tab's | Tab's | manifest. Set where the process starts |
+| Dictation | Missing | Missing | Its [documentation](https://code.claude.com/docs/en/voice-dictation) offers other applications no way in; Eve's track |
+| Links that open a chat, open in a terminal, walkthrough, logs, layout | Tab's | Tab's | manifest |
+
+## Other agents through the same class
+
+Each was started and asked for a session, and sent no message (`probe.mjs`).
+
+| Agent | Resume | List | Fork | Modes | Asks for permission |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code's adapter 0.120.1 | Yes | Yes | Yes | Ask, accept edits, plan, auto, bypass | Tried |
+| OpenCode 1.15.13 | Yes | Yes | Yes | `build`, `plan` | Not tried. It offers no mode that says it asks |
+| Copilot 1.0.51, in public preview | By loading the history | Yes | No | Agent, plan, autopilot; and `allow_all`, off | Not tried |
+| Codex, adapter 2.18.0 | Not installed, not tried | | | | |

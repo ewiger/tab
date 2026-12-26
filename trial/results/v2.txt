@@ -1,0 +1,37 @@
+0.15 version 2 {"session":{"prompt":{"image":{},"embeddedContext":{}},"mcp":{"stdio":{},"http":{},"acp":{}},"delete":{},"fork":{},"additionalDirectories":{},"systemPrompt":{"mode":{"override":{}}},"status":{},"options":{},"title":{}},"providers":{},"auth":{"status":{}},"quota":{},"_meta":{"authStatus":{}}}
+0.27 user_message  
+0.27 state running  background: []
+0.95 session_info_update Background slow.py run 
+0.95 terminal toolu_01NvPR328JX33diUCLRMPUy6 cancel: false null
+0.95 tool_call_update Terminal pending
+1.13 terminal toolu_01NvPR328JX33diUCLRMPUy6 cancel: false null
+1.13 tool_call_update python3 slow.py . 
+1.21 tool_call_update  
+1.21 tool_call_update  
+1.30 state requires_action  background: []
+1.30 asks: python3 slow.py . | Reason: This command requires approval | Yes / Yes, and don't ask again for python3 slow.py . commands / No 
+1.30 state running  background: []
+1.66 terminal toolu_01NvPR328JX33diUCLRMPUy6 cancel: false null
+1.66 tool_call_update  completed
+1.66 terminal toolu_01NvPR328JX33diUCLRMPUy6 cancel: true null
+1.66 state running  background: [{"type":"terminal","terminalId":"toolu_01NvPR328JX33diUCLRMPUy6"}]
+2.16 terminal toolu_01NvPR328JX33diUCLRMPUy6 cancel: false null
+2.17 state idle end_turn background: [{"type":"terminal","terminalId":"toolu_01NvPR328JX33diUCLRMPUy6"}]
+2.17 -- cancel the one program
+2.18 terminal/cancel -> {}
+2.18 terminal toolu_01NvPR328JX33diUCLRMPUy6 cancel: false {}
+2.18 state idle  background: []
+8.18 -- a subagent
+8.18 user_message  
+8.18 state running  background: []
+9.88 subagent_update Read greet.py first line 
+9.88 (child) state running  background: []
+9.88 session_message  
+9.88 (child) session_message  
+10.86 (child) tool_call_update Read greet.py pending
+10.87 (child) tool_call_update  completed
+11.89 subagent_update  
+11.89 (child) state idle end_turn background: []
+11.89 session_message  
+12.29 state idle end_turn background: []
+12.29 cursor undefined

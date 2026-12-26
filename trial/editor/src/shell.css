@@ -1,0 +1,11 @@
+* { box-sizing: border-box } html, body, #root { height: 100%; margin: 0 }
+.shell { display: flex; height: 100%; font: 13px system-ui; background: #1e1e1e; color: #ddd }
+aside { width: 280px; display: flex; flex-direction: column; border-right: 1px solid #333; padding: 8px; gap: 6px }
+aside ul { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1 }
+aside li button { all: unset; cursor: pointer; display: block; padding: 2px 4px; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+aside small { display: block; opacity: .6; overflow: hidden; text-overflow: ellipsis } .on { background: #37373d !important }
+main { flex: 1; display: flex; flex-direction: column; min-width: 0 } nav { display: flex; overflow: auto } nav button { background: #2d2d2d; color: #ddd; border: 0; padding: 6px 12px }
+.bar { padding: 6px; display: flex; gap: 6px; align-items: center } .warn { background: #a33; color: #fff }
+.editor { flex: 1; min-height: 0; position: relative } .editor > div { position: absolute; inset: 0 } .cm-editor { height: 100% }
+.unresolved { text-decoration: underline wavy #e5a00d }
+.verdict { position: absolute; right: 24px; z-index: 5; display: flex; gap: 4px } .verdict button { font-size: 11px }

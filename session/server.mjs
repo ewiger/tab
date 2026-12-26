@@ -1,0 +1,164 @@
+// The orchestrator behind the voice button: one Claude Code session that stays
+// running. Copied from trial/stop at 01e2dc3 and cut down to one session.
+// Loopback only, a token of its own, Host and Origin checked on every request
+// and on every WebSocket. The page is served elsewhere, and named in TAB_PAGE.
+import { createServer } from "node:http";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { readFileSync, writeFileSync, mkdirSync, realpathSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { WebSocketServer } from "ws";
+import { Session } from "./agents/session.mjs";
+import { agent, hooked, kinds as acp } from "./agents/acp.mjs";
+import { StandIn, standin } from "./agents/standin.mjs";
+import { Project } from "./lead.mjs";
+
+const port = Number(process.env.PORT ?? 7342);
+const here = dirname(fileURLToPath(import.meta.url));
+// A test brings a folder of its own, so that it shares nothing with a server in use.
+const run = process.env.TRIAL_RUN ?? join(here, ".run"), store = join(run, `sessions-${port}.json`);
+mkdirSync(run, { recursive: true, mode: 0o700 });
+const page = process.env.TAB_PAGE ?? "http://localhost:5173";
+const token = randomBytes(32).toString("base64url");
+
+const kinds = { "claude-acp": acp["claude-acp"], "stand-in": StandIn, "stand-in-acp": agent("Stand-in, through the protocol", process.execPath, [standin, "acp"]) };
+
+// The folder the session works in: this checkout, unless workplace.sh names another.
+const work = process.env.TAB_WORK ?? join(here, "..");
+const cwd = realpathSync(work);
+
+const sessions = new Map(), sockets = new Set();
+const tellAll = (m) => { for (const s of sockets) s.send(JSON.stringify(m)); };
+const changed = () => {
+  writeFileSync(store, JSON.stringify([...sessions.values()].filter((s) => s.native).map((s) => s.record()), null, 1), { mode: 0o600 });
+  tellAll({ type: "sessions", sessions: [...sessions.values()].map((s) => s.view()) });
+};
+const add = (r) => { const s = new Session(kinds, r, changed); if (r.created) s.created = r.created; sessions.set(s.id, s); return s; };
+const launchOne = async (s, b = {}) => { if (project.halted) throw new Error("the agents are being stopped"); await s.start({ ...frugal(s, b), mcp: project.grant(s.id, `http://127.0.0.1:${port}/mcp`) }); return s; };
+const project = new Project(sessions, (m) => tellAll(m), async () => { throw new Error("there is one agent for now"); });
+if (existsSync(store)) for (const r of JSON.parse(readFileSync(store, "utf8"))) if (kinds[r.agent]) add(r);
+
+const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+const okHost = (req) => hosts.has(req.headers.host);
+const okOrigin = (req, must) => req.headers.origin ? req.headers.origin === page : !must;
+const okToken = (given) => { const a = Buffer.from(given ?? ""), b = Buffer.from(token); return a.length === b.length && timingSafeEqual(a, b); };
+
+const server = createServer(async (req, res) => {
+  const say = (code, body) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(body)); };
+  if (!okHost(req) || !okOrigin(req, false)) return say(403, { error: "foreign Host or Origin" });
+  const url = new URL(req.url, "http://x");
+  if (url.pathname === "/mcp") return mcp(req, res, say);
+  if (url.pathname === "/hook" && req.method === "POST") {
+    // Claude Code calls here, with its session's own key and never the page's
+    // token. A browser sends Origin, and has no business here.
+    const agent = req.headers.origin ? undefined : hooked.get(req.headers["x-tab-hook"]);
+    if (!agent) return say(403, { error: "no session" });
+    let body = ""; for await (const c of req) if ((body += c).length > 5e6) return say(413, {});
+    const answer = await agent.hook(JSON.parse(body), (gone) => res.on("close", gone));
+    return res.destroyed ? undefined : say(200, answer ?? {});
+  }
+  // The page asks for its token here. A page of another address, or of another
+  // port of this machine, is not of the same origin, and the browser says so.
+  if (url.pathname === "/token") return req.method === "GET" && req.headers["sec-fetch-site"] === "same-origin" ? say(200, { token }) : say(403, { error: "only for Tab's own page" });
+  if (!okToken(req.headers.authorization?.replace(/^Bearer /, ""))) return say(401, { error: "no token" });
+  let body = "";
+  for await (const c of req) if ((body += c).length > 1e6) return say(413, { error: "too long" });
+  try { say(200, (await act(url.pathname, body ? JSON.parse(body) : {}, req.method)) ?? { ok: true }); }
+  catch (e) { say(400, { error: String(e.message ?? e) }); }
+});
+
+/** The agents' door. Their token opens this and nothing else, and the page's
+ *  token does not open it. A program sends no Origin. */
+const lines = new Map();
+async function mcp(req, res, say) {
+  const id = project.who(req.headers.authorization?.replace(/^Bearer /, ""));
+  if (!id) return say(401, { error: "no agent's token" });
+  if (req.headers.origin) return say(403, { error: "not for a page" });
+  const had = req.headers["mcp-session-id"];
+  let line = lines.get(had);
+  if (line && line.owner !== id) return say(403, { error: "another agent's connection" });
+  if (!line && had) return say(404, { error: "no such connection" });
+  line ??= await project.connect(id);
+  await line.handleRequest(req, res);
+  if (line.sessionId) lines.set(line.sessionId, line);
+}
+
+/** Sessions use the owner's allowance, so the trial asks for the small model. */
+const frugal = (s, b) => ({ ...b, model: s.agent.startsWith("claude") ? b.model ?? process.env.TRIAL_MODEL ?? "haiku" : undefined });
+
+const running = () => [...sessions.values()].some((s) => s.driver || s.state === "starting");
+
+/** The one list of what a page, a command or a test can do. */
+async function act(path, b, method) {
+  const [, api, kind, id, verb] = path.split("/");
+  if (api !== "api") throw new Error("no such path");
+  if (method === "GET" && kind === "sessions" && !id) return [...sessions.values()].map((s) => s.view());
+  if (method === "GET" && kind === "project") return project.view();
+  if (method === "GET" && kind === "kinds") return Object.entries(kinds).map(([id, k]) => ({ id, title: k.title, can: k.can }));
+  if (method === "GET" && kind === "sessions" && verb === "events") return sessions.get(id).since(0);
+  if (method !== "POST") throw new Error("POST only");
+  if (kind === "start") {
+    if (running()) throw new Error("the orchestrator already runs");
+    // One conversation at a time. Claude Code keeps the earlier ones.
+    const left = [...sessions.values()].flatMap((s) => s.detached ?? []);
+    sessions.clear();
+    const s = add({ agent: process.env.TAB_AGENT_KIND ?? "claude-acp", cwd, name: "Orchestrator" });
+    project.name(s.id);    // before it starts, so that it finds its tools at once
+    changed();
+    if (left.length) s.notice(`Still running, from the one before: ${left.map((p) => `${p.command} (process ${p.pid})`).join("; ")}`);
+    await launchOne(s, { model: b.model });
+    return s.view();
+  }
+  if (kind === "hear") return project.hear(String(b.text), b.phrases);
+  if (kind === "send") return project.toLead(String(b.text), true);   // in doubt, and the person meant it as a message
+  if (kind === "stop-all") return project.stopAll({ endProcess: b.end === true });
+  const s = sessions.get(id);
+  if (!s) throw new Error("no such session");
+  switch (verb) {
+    case "say": project.rounds = 0; return s.say(String(b.text));
+    case "answer": return { answered: s.answer(b.ask, b) };
+    case "stop": return s.stop();
+    case "end-detached": return s.endDetached(b.programs ?? []);
+    case "end": return void (await s.end());
+    case "resume": if (running()) throw new Error("the orchestrator already runs"); project.name(s.id); await launchOne(s, b); return s.view();
+    case "release": return void s.release(b.message);
+    case "drop": return void s.drop(b.message);
+    case "model": return void (await s.driver.setModel(b.model));
+    case "tools": return (await s.driver.tools?.()) ?? [];
+    case "programs": return (await s.programs()).map(({ pid, pgid, command }) => ({ pid, pgid, command: command.slice(0, 200) }));
+  }
+  throw new Error("no such action");
+}
+
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1e6, handleProtocols: () => "tab" });
+server.on("upgrade", (req, socket, head) => {
+  const refuse = (line) => socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\n\r\n`);
+  // A browser always sends Origin here, so one without it is refused too.
+  if (!okHost(req) || !okOrigin(req, true)) return refuse("403 Forbidden");
+  const given = (req.headers["sec-websocket-protocol"] ?? "").split(",").map((s) => s.trim()).find((s) => s.startsWith("token."));
+  if (!okToken(given?.slice(6))) return refuse("401 Unauthorized");
+  wss.handleUpgrade(req, socket, head, (ws) => {
+    sockets.add(ws);
+    let watched, listen;
+    const leave = () => watched?.listeners.delete(listen);
+    ws.on("close", () => { sockets.delete(ws); leave(); });
+    ws.send(JSON.stringify({ type: "sessions", sessions: [...sessions.values()].map((s) => s.view()) }));
+    ws.send(JSON.stringify({ type: "project", project: project.view() }));
+    // The socket only listens: it carries which session to follow, and actions go through HTTP.
+    ws.on("message", (m) => {
+      let q; try { q = JSON.parse(m); } catch { return; }
+      const s = sessions.get(q.follow); if (!s) return;
+      leave(); watched = s;
+      listen = (e) => ws.send(JSON.stringify({ type: "event", session: s.id, event: e }));
+      ws.send(JSON.stringify({ type: "events", session: s.id, events: s.since(q.since ?? 0) }));
+      s.listeners.add(listen);
+    });
+  });
+});
+
+server.listen(port, "127.0.0.1", () => {
+  writeFileSync(join(run, `token-${port}`), token, { mode: 0o600 });
+  console.log(`The orchestrator's server listens on http://127.0.0.1:${port} and works in ${cwd}`);
+});
+const quit = async () => { await Promise.allSettled([...sessions.values()].map((s) => s.end())); setTimeout(() => process.exit(0), 300); };
+process.on("SIGINT", quit); process.on("SIGTERM", quit);

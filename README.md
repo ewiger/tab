@@ -97,6 +97,23 @@ echo "Keep it flat." | tab feedback ui-shell --to alice --kind decision --subjec
 What people write is kept apart from what agents write, so an agent can always
 tell a person's decision from another agent's message.
 
+## Talking to Tab
+
+On macOS, one script runs what the voice button and the orchestrator need, and
+Tab itself when it does not run yet:
+
+```sh
+./workplace.sh                  # the orchestrator works in this checkout
+./workplace.sh ~/code/other     # or in another folder
+```
+
+Then open `http://localhost:5173/`. Press the button and speak, or type, and
+start an orchestrator in the chat. It is Claude Code with your own sign-in, and
+it asks before every action. Saying "emergency shutdown" stops every agent that
+Tab started. Speech is recognised and spoken on your machine; the first run
+downloads the models, about 2.7 GB. This is new and not finished. The page that
+`tab serve` serves by itself, on port 7340, does not reach these parts yet.
+
 ## Settings
 
 Tab keeps its list of projects, your settings, and the background server's log
@@ -125,6 +142,9 @@ change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 | `src/board/` | Reads a vault's Kanban boards from its typed issue cards, through `hql`, and moves an issue |
 | `src/vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
+| `session/` | The orchestrator's server: starts an agent, passes on what is said, and stops it with all it started |
+| `voice/`, `hearing/` | Tab's speech, and its recognition of yours, both on this machine |
+| `trial/` | The trials behind these parts and the code editor, with their results. Nothing in Tab uses them |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
 
 ## Documentation

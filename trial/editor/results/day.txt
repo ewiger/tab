@@ -1,0 +1,26 @@
+2026-12-26 21:14
+monaco rename over files: asked in derive.ts; the page now holds the new name in: App.tsx, derive.ts, Hub.tsx, ProjectSwitcher.tsx (4 files need it); tabs: src/App.tsx •, api/derive.ts •, screens/Hub.tsx •, shell/ProjectSwitcher.tsx •; told: nothing
+monaco references: App.tsx/Users/yy/code/ai/tab/trial-editor/ui/src 2 import { projectProblem } from "./api/derive"; Tab." : projectProblem(p.status); derive.ts/Users/yy/code/ai/tab/trial-editor/ui/src/api 1 Hub.tsx/Use
+monaco signature help: hrefFor(route: Route): string The hash for a route, the inverse of parseRoute.
+monaco format: true
+monaco quick fix: add a missing import: offered: Quick Fix Add import from "./lib/format"; import added true
+third rename over files: asked in derive.ts; the page now holds the new name in: App.tsx, derive.ts, Hub.tsx, ProjectSwitcher.tsx (4 files need it); tabs: src/App.tsx •, api/derive.ts •, screens/Hub.tsx •, shell/ProjectSwitcher.tsx •; told: nothing
+third references: App.tsxui/src 2 import { projectProblem } from "./api/derive"; Tab." : projectProblem(p.status); derive.tsui/src/api 1 Hub.tsxui/src/screens 2 ProjectSwitcher.tsxui/src/shell 2
+third signature help: hrefFor(route: Route): string The hash for a route, the inverse of parseRoute.
+third format: true
+third quick fix: add a missing import: offered: Quick Fix Add import from "./lib/format"; import added true
+cm rename over files: asked in derive.ts; the page now holds the new name in: App.tsx, derive.ts (4 files need it); tabs: src/App.tsx •, api/derive.ts •; told: nothing
+cm references: App.tsx 2: import { projectProblem } from "./api/derive"; 65: ed ? "This project is not registered with Tab." : projectProblem
+cm signature help: hrefFor(route: Route): string The hash for a route, the inverse of parseRoute.
+cm format: false
+cm quick fix: add a missing import: offered: nothing; import added false
+workbench rename over files: asked in derive.ts; the page now holds the new name in: App.tsx, derive.ts, ProjectSwitcher.tsx, Hub.tsx (4 files need it); tabs: App.tsx, derive.ts, ProjectSwitcher.tsx, Hub.tsx; told: nothing
+workbench references: App.tsx~/ui/src 2 import { projectProblem } from "./api/derive"; Tab." : projectProblem(p.status); derive.ts~/ui/src/api 1 Hub.tsx~/ui/src/screens 2 ProjectSwitcher.tsx~/ui/src/shell 2
+workbench signature help: hrefFor(route: Route): string The hash for a route, the inverse of parseRoute.
+workbench format: true
+workbench quick fix: add a missing import: offered: Quick Fix Add import from "./lib/format"; import added true
+parts rename over files: asked in derive.ts; the page now holds the new name in: App.tsx, derive.ts, Hub.tsx, ProjectSwitcher.tsx (4 files need it); tabs: App.tsx, derive.ts, Hub.tsx, ProjectSwitcher.tsx; told: nothing
+parts references: App.tsx~/ui/src 2 import { projectProblem } from "./api/derive"; Tab." : projectProblem(p.status); derive.ts~/ui/src/api 1 Hub.tsx~/ui/src/screens 2 ProjectSwitcher.tsx~/ui/src/shell 2
+parts signature help: hrefFor(route: Route): string The hash for a route, the inverse of parseRoute.
+parts format: true
+parts quick fix: add a missing import: offered: Quick Fix Add import from "./lib/format"; import added true

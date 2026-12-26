@@ -21,7 +21,12 @@ There is one crate, `tab`. A new part is a module, not a crate of its own.
 - `src/` is `tab`, the local application. `src/main.rs` is kept thin.
 - `src/model.rs` holds the domain model and has no dependency on an agent
   runtime, a communication provider, or a storage backend.
-- `ui/` is the React and TypeScript web UI.
+- `ui/` is the React and TypeScript web UI. `ui/src/guide/` is the voice button,
+  the tour and the chat.
+- `session/`, `voice/` and `hearing/` are Node processes beside `tab`, started by
+  `workplace.sh`: the orchestrator's server, and speech in both directions.
+- `trial/` holds the trials behind them and the code editor. Nothing in Tab
+  uses it.
 
 Follow `doc/stack.hmd` when writing code or adding a dependency.
 

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "./api";
 import { App } from "./App";
 import "./styles.css";
+import "./guide/guide.css";
 
 const root = document.getElementById("root");
 if (root === null) {

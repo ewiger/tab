@@ -1,0 +1,38 @@
+2026-12-26 21:29
+first file shown, from navigation: 180 ms; 75: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 476 ms
+heap with one card: 6.0 MB, 1538 nodes
+-- hmd-lsp
+hover: 373 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 267 ms; TAB-0001/index.hmd
+list after [[: 57 ms; 47: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: - [[/proposals/TAB-0009/index]]
+unresolved reference marked: 486 ms; 1: [[no-such-card]]
+mark gone once an agent wrote the card: 54 ms; yes
+-- TypeScript
+  console: [lsp] error handling method 'initialized': failed to register configuration change watcher: request failed: [-32601]: Method not implemented
+  console: [lsp] error handling notification: failed to register configuration change watcher: request failed: [-32601]: Method not implemented
+hover: 316 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 254 ms; api/derive.ts
+completion on request: 55 ms; 7: name | path | vault | status
+diagnostics: 540 ms; 3: const | wrong | : number = 'a';
+list for a name not imported: 56 ms; 1: shortSession
+lines with shortSession: const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 52 ms; yes
+caret kept its place: true
+edited file: warned: 55 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+-- rust-analyzer
+definition across files: 7344 ms; src/index.rs
+hover: 386 ms; 1: tab::index pub struct EventIndex { reads: Arc<Mutex<HashMap<PathBuf, Tracker>>>, } The last read of every discussion the server has read, by folder.
+completion: 115 ms; 100: into_iter()(as IntoIterator)fn(self) -> <Self as IntoIterator>::IntoIter | to_owned()(as ToOwned)fn(&self) -> <Self as ToOwned>::Owned | into_string()fn(self) -> Result<String, PathBuf> | iter().to_owned()(as ToOwne
+diagnostics: 2 ms; 1: to_str()
+list for a name not imported: NOTHING after 10000 ms
+import added: 
+heap at the end: 12.3 MB, 9360 nodes

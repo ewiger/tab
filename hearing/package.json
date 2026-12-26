@@ -1,0 +1,13 @@
+{
+ "name": "tab-hearing",
+ "license": "GPL-3.0-only",
+ "private": true,
+ "type": "module",
+ "dependencies": {
+  "ws": "^8.23.4"
+ },
+ "scripts": {
+  "build": "./build.sh",
+  "test": "node --test hearing.test.mjs"
+ }
+}

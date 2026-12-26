@@ -1,0 +1,16 @@
+== a question, with the hook in place
+{"answered":true}
+Hallo
+== a plan sent back with a comment
+{"name":"ExitPlanMode","title":"Approve Plan"}
+{"answered":true}
+idle
+ExitPlanMode was refused. The message said: "Say first which line ending the file uses."
+
+I'm stopping here, as you asked.
+== stop while a request waits, with the hook in place
+{"how":"interrupted","ms":138,"before":0,"endedByTab":0}
+{"how":"interrupted","ms":147,"before":0,"endedByTab":0}
+idle
+0
+{"ok":true}

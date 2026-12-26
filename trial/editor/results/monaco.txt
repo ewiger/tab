@@ -1,0 +1,37 @@
+2026-12-26 21:29
+first file shown, from navigation: 366 ms; 42: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 1026 ms
+heap with one card: 14.5 MB, 1553 nodes
+-- hmd-lsp
+hover: 347 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 302 ms; TAB-0001/index.hmd
+list after [[: 98 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 3 ms; 1: 
+mark gone once an agent wrote the card: 58 ms; yes
+-- TypeScript
+hover: 338 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 256 ms; api/derive.ts
+completion on request: 166 ms; 12: $ | last_entry_at | name | path
+diagnostics: 536 ms; 2: | 
+list for a name not imported: 2 ms; 1: shortSession Add import from "./lib/format"
+lines with shortSession: import { shortSession } from "./lib/format"; / const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 64 ms; yes
+caret kept its place: true
+edited file: warned: 69 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+-- rust-analyzer
+definition across files: 51488 ms; src/index.rs
+hover: 348 ms; 1: tab::index pub struct EventIndex { reads: Arc<Mutex<HashMap<PathBuf, Tracker>>>, } The last read of every discussion the server has read, by folder.
+  console: Invalid Semantic Tokens Data From Extension: end character > model.getLineLength(lineNumber)
+completion: 183 ms; 12: into_iter()(as IntoIterator) | to_owned()(as ToOwned) | into_string() | iter().to_owned()(as ToOwned)
+diagnostics: 3 ms; 1: 
+list for a name not imported: 3 ms; 2: HashMap(use std::collections::HashMap) HashMap<K, V, S, A> | HashMap
+import added: use std::collections::HashMap; / fn other() { let _ = HashMap}
+heap at the end: 26.9 MB, 2707 nodes

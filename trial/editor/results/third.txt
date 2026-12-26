@@ -1,0 +1,38 @@
+2026-12-26 21:31
+  console: %c  ERR color: #f33 Unable to create workbench contribution 'workbench.contrib.folderLocationWorkingSets'. Error: unsupported
+    at ERn.Z (http://127.0.0.1:7410/third/assets/index-B_oE59V6.js:931:197
+first file shown, from navigation: 581 ms; 42: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 1772 ms
+heap with one card: 27.5 MB, 1569 nodes
+-- hmd-lsp
+hover: 344 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 293 ms; TAB-0001/index.hmd
+list after [[: 108 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 261 ms; 1: 
+mark gone once an agent wrote the card: 57 ms; yes
+-- TypeScript
+hover: 341 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 259 ms; api/derive.ts
+completion on request: 191 ms; 7: last_entry_at (property) Project.last_entry_at: string | null | name | path | recent_sessions
+diagnostics: 2 ms; 3: | | 
+list for a name not imported: 2 ms; 1: shortSession ./lib/format
+lines with shortSession: import { shortSession } from "./lib/format"; / const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 52 ms; yes
+caret kept its place: true
+edited file: warned: 55 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+-- rust-analyzer
+definition across files: 6431 ms; src/index.rs
+hover: 331 ms; 1: tab::index pub struct EventIndex { reads: Arc<Mutex<HashMap<PathBuf, Tracker>>>, } The last read of every discussion the server has read, by folder.
+completion: 241 ms; 12: into_iter() (as IntoIterator) fn(self) -> <Self as IntoIterator>::IntoIter | to_owned() (as ToOwned) fn(&self) -> <Self as ToOwned>::Owned | into_string() fn(self) -> Result<String, PathBuf> | iter().to_owned() (as T
+diagnostics: 2 ms; 1: 
+list for a name not imported: 3 ms; 1: HashMap (use std::collections::HashMap) HashMap<K, V, S, A>
+import added: use std::collections::HashMap; / fn other() { let _ = HashMap
+heap at the end: 41.2 MB, 1989 nodes

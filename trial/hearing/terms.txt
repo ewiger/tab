@@ -1,0 +1,49 @@
+# The project's own terms, which the bench counts on their own.
+# One a line. Those in the free talks count too, wherever a reference has them.
+Tab
+TabHub
+HyperMarkDown
+HQL
+hmd lint
+hql render
+TAB-0012
+Kanban
+frontmatter
+wiki link
+Monaco
+CodeMirror
+worktree
+Agent Client Protocol
+Claude Code
+orchestrator
+emergency shutdown
+settings.rs
+serde
+Cargo clippy
+clippy
+unwrap
+tab-vault
+axum
+TypeScript
+npm
+feature/voice-settings
+trial/hearing
+Supabase
+row level security
+sqlx
+PostgreSQL
+Docker
+Qwen
+Cohere
+Parakeet
+Whisper
+WebSocket
+recogniser
+Bob
+Carol
+Dan
+Eve
+Frank
+Grace
+Heidi
+Alice

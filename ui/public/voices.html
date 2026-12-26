@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" href="/logo.svg" />
+    <title>Tab's voices, by ear</title>
+    <style>
+      :root { --paper: #f5f2eb; --surface: #fffdf8; --ink: #23262b; --ink-2: #5d636c; --rule: #cfc8b9; --accent: #2c5f63; --human: #8a520f; --human-bg: #fbefd8; }
+      body { margin: 0 auto; max-width: 62rem; padding: 1.6rem 1.5rem 3rem; background: var(--paper); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+      h1, h2 { margin: 0 0 0.3rem; font-family: Charter, Georgia, serif; line-height: 1.25; }
+      h2 { margin-top: 2rem; font-size: 1.15rem; }
+      p, ol { margin: 0.3rem 0 1rem; }
+      .now { position: sticky; top: 0; display: flex; align-items: center; gap: 1rem; min-height: 3.6rem; margin: 1rem 0; padding: 0.6rem 1rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+      .now p { flex: 1; margin: 0; font: 1.05rem/1.35 Charter, Georgia, serif; }
+      table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); }
+      th, td { padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--rule); text-align: left; }
+      tr.is-now { background: var(--human-bg); }
+      small { color: var(--ink-2); }
+      button { padding: 0.35rem 0.8rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+      button:hover { border-color: var(--accent); }
+      button.go { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .tag { padding: 0 0.4rem; border-radius: 4px; background: var(--human-bg); color: var(--human); font-size: 0.78rem; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <h1>Tab's voices, by ear</h1>
+    <p>The same five sentences of the tour, in each voice. Everything here runs on this machine.</p>
+    <ol id="sentences"></ol>
+    <div class="now"><p id="now" aria-live="polite">Press “All five”, or a number for one sentence.</p><button id="stop" type="button">Stop</button></div>
+    <table>
+      <thead><tr><th>Voice</th><th>Listen</th><th></th></tr></thead>
+      <tbody id="voices"></tbody>
+    </table>
+    <h2>Better voices from Apple</h2>
+    <p>
+      macOS offers larger versions of its voices, marked “Enhanced” and “Premium”, as a free download: System Settings, Accessibility, Spoken Content (called Read &amp; Speak in newer versions), System voice, then manage the voices for English. Chrome lists what is installed there, so after a
+      restart of Chrome they appear in this table by themselves. Siri's voices do not. Nothing was installed for you.
+    </p>
+    <script type="module">
+      const SETTINGS = "tab.guide-prototype.settings";
+      const now = document.getElementById("now");
+      const rows = document.getElementById("voices");
+      let turn = 0;
+      let player = null;
+
+      function stop() {
+        turn += 1;
+        player?.pause();
+        player = null;
+        window.speechSynthesis?.cancel();
+        for (const r of rows.children) r.classList.remove("is-now");
+        now.textContent = "";
+      }
+      document.getElementById("stop").onclick = stop;
+
+      const kokoro = (id) => (_, at) =>
+        new Promise((done, failed) => {
+          player = new Audio(`/speech/samples/${id}/${at}`);
+          player.onended = done;
+          player.onerror = () => failed(new Error("Kokoro does not answer."));
+          player.play().catch(failed);
+        });
+      const system = (voice) => (text) =>
+        new Promise((done, failed) => {
+          const u = new SpeechSynthesisUtterance(text);
+          u.voice = voice;
+          u.lang = voice.lang;
+          u.onend = done;
+          u.onerror = () => failed(new Error("The browser refused to speak."));
+          window.speechSynthesis.speak(u);
+        });
+
+      async function play(row, name, say, list) {
+        stop();
+        const mine = turn;
+        row.classList.add("is-now");
+        try {
+          for (const [text, at] of list) {
+            now.textContent = `${name}: ${text}`;
+            await say(text, at);
+            if (mine !== turn) return;
+          }
+          row.classList.remove("is-now");
+        } catch (error) {
+          if (mine === turn) now.textContent = error.message;
+        }
+      }
+
+      function chosen() {
+        try {
+          return JSON.parse(localStorage.getItem(SETTINGS) ?? "null") ?? {};
+        } catch {
+          return {};
+        }
+      }
+
+      function button(label, act, go = false) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.className = go ? "go" : "";
+        b.onclick = act;
+        return b;
+      }
+
+      function add({ key, name, about, tag, say }, samples) {
+        const row = document.createElement("tr");
+        const [who, listen, use] = [0, 0, 0].map(() => row.appendChild(document.createElement("td")));
+        who.append(Object.assign(document.createElement("strong"), { textContent: name }), " ", Object.assign(document.createElement("small"), { textContent: about }));
+        if (tag) who.append(" ", Object.assign(document.createElement("span"), { className: "tag", textContent: tag }));
+        const all = samples.map((t, i) => [t, i]);
+        listen.append(button("All five", () => play(row, name, say, all), true));
+        for (const one of all) listen.append(" ", button(String(one[1] + 1), () => play(row, name, say, [one])));
+        use.append(
+          button("Use in the prototype", () => {
+            localStorage.setItem(SETTINGS, JSON.stringify({ ...chosen(), voice: key, sound: true }));
+            stop();
+            now.textContent = `${name} speaks in the prototype from its next sentence on.`;
+          }),
+        );
+        rows.append(row);
+      }
+
+      async function systemVoices() {
+        const read = () => speechSynthesis.getVoices().filter((v) => v.localService && /^en/i.test(v.lang));
+        for (let i = 0; i < 20 && read().length === 0; i += 1) await new Promise((r) => setTimeout(r, 100));
+        return read();
+      }
+
+      try {
+        const { voices, samples } = await (await fetch("/speech/voices")).json();
+        for (const s of samples) document.getElementById("sentences").append(Object.assign(document.createElement("li"), { textContent: s }));
+        const mine = await systemVoices();
+        const before = mine.find((v) => v.name.startsWith("Samantha")) ?? mine[0];
+        const better = mine.filter((v) => /premium|enhanced/i.test(v.name));
+        if (before) add({ key: `system:${before.voiceURI}`, name: before.name, about: "macOS", tag: "the voice you heard", say: system(before) }, samples);
+        for (const v of voices) add({ key: `kokoro:${v.id}`, name: v.name, about: `Kokoro, ${v.about}`, say: kokoro(v.id) }, samples);
+        for (const v of better) if (v !== before) add({ key: `system:${v.voiceURI}`, name: v.name, about: "macOS, downloaded", say: system(v) }, samples);
+      } catch {
+        now.textContent = "Kokoro's server does not answer. Start the prototype with guide.sh.";
+      }
+    </script>
+  </body>
+</html>

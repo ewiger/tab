@@ -1,0 +1,10 @@
+{
+  "name": "tab-voice",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "version": "0.0.0",
+  "type": "module",
+  "dependencies": {
+    "kokoro-js": "1.2.1"
+  }
+}

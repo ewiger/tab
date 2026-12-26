@@ -1,0 +1,307 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Markdown } from "../components/Markdown";
+import { useGuide } from "./Guide";
+import { isRunning, reportWords, type Change, type Item, type Link, type LinkState, type Question, type Report } from "./session";
+
+const STATES: Record<LinkState, string> = {
+  absent: "its server does not answer",
+  none: "not started",
+  starting: "starting…",
+  ready: "ready",
+  working: "working…",
+  waiting: "waits for your answer",
+  ended: "ended",
+};
+
+export const MODELS = [
+  { id: "haiku", name: "small (Haiku)" },
+  { id: "sonnet", name: "middle (Sonnet)" },
+  { id: "opus", name: "large (Opus)" },
+];
+
+export function useLink(): { link: Link; view: ReturnType<Link["get"]> } {
+  const { guide } = useGuide();
+  return { link: guide.link, view: useSyncExternalStore(guide.link.subscribe, guide.link.get) };
+}
+
+/** The one way to start an orchestrator: nothing said or typed does it. */
+export function StartOrchestrator({ small = false }: { small?: boolean }) {
+  const { guide } = useGuide();
+  const { view } = useLink();
+  const [model, setModel] = useState("haiku");
+  const [busy, setBusy] = useState(false);
+  const off = busy || view.state === "starting" || view.state === "absent";
+  return (
+    <span className="chat-start">
+      <button
+        type="button"
+        className={`button button--primary${small ? " button--small" : ""}`}
+        disabled={off}
+        title={view.state === "absent" ? "The orchestrator's server does not answer. Run workplace.sh in Tab's own folder, and open Tab on localhost:5173." : "Starts Claude Code with your sign-in, in the folder that workplace.sh was given"}
+        onClick={() => {
+          setBusy(true);
+          void guide.startOrchestrator(model).finally(() => setBusy(false));
+        }}
+      >
+        {busy || view.state === "starting" ? "Starting…" : "Start an orchestrator"}
+      </button>
+      {!small && (
+        <label className="small">
+          Model{" "}
+          <select value={model} onChange={(e) => setModel(e.target.value)}>
+            {MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </span>
+  );
+}
+
+function Diff({ change }: { change: Change }) {
+  return (
+    <div className="chat-diff">
+      <div className="chat-diff__path">{change.path}</div>
+      <pre>
+        {change.lines.map((l, i) => (
+          <span key={i} className={l.startsWith("+") ? "is-new" : l.startsWith("-") ? "is-old" : undefined}>
+            {l}
+            {"\n"}
+          </span>
+        ))}
+      </pre>
+    </div>
+  );
+}
+
+function Questions({ questions, onAnswer }: { questions: Question[]; onAnswer: (answers: Record<string, string>) => void }) {
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const [own, setOwn] = useState<Record<string, string>>({});
+  const answerOf = (q: Question) => (own[q.question]?.trim() ? (own[q.question] ?? "").trim() : (picked[q.question] ?? []).join(", "));
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    onAnswer(Object.fromEntries(questions.map((q) => [q.question, answerOf(q)]).filter(([, a]) => a !== "")));
+  }
+  return (
+    <form onSubmit={submit}>
+      {questions.map((q) => (
+        <fieldset key={q.question} className="chat-question">
+          <legend>{q.question}</legend>
+          {q.options.map((o) => (
+            <label key={o}>
+              <input
+                type={q.multiSelect ? "checkbox" : "radio"}
+                name={q.question}
+                checked={(picked[q.question] ?? []).includes(o)}
+                onChange={(e) =>
+                  setPicked((p) => ({ ...p, [q.question]: q.multiSelect ? (e.target.checked ? [...(p[q.question] ?? []), o] : (p[q.question] ?? []).filter((x) => x !== o)) : [o] }))
+                }
+              />{" "}
+              {o}
+            </label>
+          ))}
+          {q.options.length === 0 && <input type="text" aria-label={q.question} value={own[q.question] ?? ""} onChange={(e) => setOwn((p) => ({ ...p, [q.question]: e.target.value }))} />}
+        </fieldset>
+      ))}
+      <button type="submit" className="button button--small button--primary" disabled={questions.every((q) => answerOf(q) === "")}>
+        Answer
+      </button>
+    </form>
+  );
+}
+
+function AskCard({ item, link, onError }: { item: Extract<Item, { kind: "ask" }>; link: Link; onError: (e: unknown) => void }) {
+  const [sent, setSent] = useState(false);
+  const send = (answer: Parameters<Link["answer"]>[1]) => {
+    setSent(true);
+    link.answer(item.id, answer).catch((e: unknown) => {
+      setSent(false);
+      onError(e);
+    });
+  };
+  const open = item.answer === null;
+  return (
+    <section className={`chat-ask${open ? " is-open" : ""}`} aria-label={open ? "A request that waits for you" : "A request, answered"}>
+      <strong>{item.questions.length > 0 ? "A question for you" : `${item.name || "A tool"} asks for permission`}</strong>
+      <p>{item.title}</p>
+      {item.questions.length === 0 && item.detail !== "" && item.change === null && <pre className="chat-detail">{item.detail}</pre>}
+      {item.change !== null && <Diff change={item.change} />}
+      {open && item.questions.length > 0 && <Questions questions={item.questions} onAnswer={(answers) => send({ answers })} />}
+      {open ? (
+        <div className="chat-ask__row">
+          {item.options.map((o) => (
+            <button key={o.id} type="button" className="button button--small" disabled={sent} onClick={() => send({ option: o.id })}>
+              {o.label}
+            </button>
+          ))}
+          <span className="muted small">Only a click answers this.</span>
+        </div>
+      ) : (
+        <p className="muted small">{item.answer}</p>
+      )}
+    </section>
+  );
+}
+
+function ToolCall({ item }: { item: Extract<Item, { kind: "tool" }> }) {
+  return (
+    <details className={`chat-tool chat-tool--${item.status}`} open={item.change !== null}>
+      <summary>
+        <span className="chat-tool__name">{item.name}</span> {item.title === item.name ? "" : item.title} <span className="muted small">{item.status}</span>
+      </summary>
+      {item.change !== null ? <Diff change={item.change} /> : item.detail !== "" && <pre className="chat-detail">{item.detail}</pre>}
+      {item.output !== "" && <pre className="chat-detail">{item.output}</pre>}
+    </details>
+  );
+}
+
+function Stopped({ report, link, onError }: { report: Report; link: Link; onError: (e: unknown) => void }) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <div className={`chat-notice small${report.ok ? "" : " chat-notice--error"}`}>
+      {reportWords(report)}{" "}
+      {report.detached.length > 0 && !asked && (
+        <button
+          type="button"
+          className="button button--small"
+          onClick={() => {
+            setAsked(true);
+            link.endDetached(report.detached).catch(onError);
+          }}
+        >
+          End {report.detached.length === 1 ? "it" : `these ${report.detached.length}`} too
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The conversation with the orchestrator. Words go in at the voice bar, on every screen. */
+export function Chat({ onClose }: { onClose?: () => void }) {
+  const { guide } = useGuide();
+  const { link, view } = useLink();
+  const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const low = useRef(true);
+  const failed = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const run = (work: Promise<unknown>) => {
+    setError(null);
+    work.catch(failed);
+  };
+  const running = isRunning(view.state);
+
+  // Follows the newest words, unless the person has scrolled up to read.
+  useEffect(() => {
+    if (low.current && box.current !== null) box.current.scrollTop = box.current.scrollHeight;
+  }, [view.items, view.waiting]);
+
+  return (
+    <section className="part chat" aria-label="Chat with the orchestrator" data-guide>
+      <header className="part__head chat__head">
+        <span>
+          <strong>Orchestrator</strong>{" "}
+          <span className="muted small" data-testid="link-state">
+            {STATES[view.state]}
+            {running && view.model !== null ? ` · ${view.model}` : ""}
+          </span>
+        </span>
+        <span className="chat__actions">
+          {(view.state === "working" || view.state === "waiting") && (
+            <button type="button" className="button button--small" onClick={() => run(link.stop())} title="Stops what it does now. You can write to it again.">
+              Stop
+            </button>
+          )}
+          {running && (
+            <button type="button" className="button button--quiet button--small" onClick={() => run(link.end())} title="Ends its process. It can be taken up again.">
+              End
+            </button>
+          )}
+          {onClose !== undefined && (
+            <button type="button" className="icon-button" aria-label="Close the chat" onClick={onClose}>
+              ×
+            </button>
+          )}
+        </span>
+      </header>
+      <div
+        ref={box}
+        className="chat__items"
+        onScroll={(e) => {
+          const b = e.currentTarget;
+          low.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60;
+        }}
+      >
+        {view.items.map((i) => {
+          switch (i.kind) {
+            case "user":
+              return (
+                <p key={i.key} className="part__mine">
+                  {i.text}
+                </p>
+              );
+            case "text":
+              return (
+                <div key={i.key} className="chat-text">
+                  <Markdown source={i.text} />
+                </div>
+              );
+            case "tool":
+              return <ToolCall key={i.key} item={i} />;
+            case "ask":
+              return <AskCard key={i.key} item={i} link={link} onError={failed} />;
+            case "stopped":
+              return <Stopped key={i.key} report={i.report} link={link} onError={failed} />;
+            case "notice":
+              return (
+                <p key={i.key} className={`chat-notice small chat-notice--${i.level}`}>
+                  {i.text}
+                </p>
+              );
+          }
+        })}
+        {view.waiting.map((w) => (
+          <p key={w.id} className="part__mine part__mine--waits">
+            {w.text}{" "}
+            <span className="small">
+              {w.held ? "held, because it was stopped" : "waits until it is ready"}{" "}
+              {w.held && running && (
+                <button type="button" className="link-button" onClick={() => run(link.release(w.id))}>
+                  Send
+                </button>
+              )}{" "}
+              <button type="button" className="link-button" onClick={() => run(link.drop(w.id))}>
+                Remove
+              </button>
+            </span>
+          </p>
+        ))}
+        {!running && (
+          <div className="chat-about">
+            <StartOrchestrator />
+            {view.state === "ended" && view.items.length > 0 && (
+              <button type="button" className="button button--small" onClick={() => run(link.resume())}>
+                Go on with this one
+              </button>
+            )}
+            <ul className="small muted">
+              <li>It is Claude Code, with your sign-in and your allowance.</li>
+              <li>It works in the folder that workplace.sh was given, Tab's own unless you named another, and can change it.</li>
+              <li>It asks before every action, reading included, and only a click answers.</li>
+              <li>Claude Code keeps the conversation in its own folder, as it does in a terminal.</li>
+              <li>The first sentence of each answer is spoken. The rest is here to read.</li>
+            </ul>
+          </div>
+        )}
+        {error !== null && (
+          <p className="chat-notice chat-notice--error small" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <footer className="chat__foot muted small">Speak or type in the bar below.{guide.get().kept.length > 0 && ` ${guide.get().kept.length} kept from before: see “Kept”.`}</footer>
+    </section>
+  );
+}

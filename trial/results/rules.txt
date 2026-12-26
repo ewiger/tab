@@ -1,0 +1,21 @@
+
+== own interface
+Tab was asked for:
+   touch by-rule | ["addRules touch by-rule * localSettings","addDirectories  session","setMode acceptEdits session"]
+   touch by-hook | ["addRules touch by-hook * localSettings","addDirectories  session","setMode acceptEdits session"] | WITHDRAWN before the person answered
+   touch by-person | ["addRules touch by-person * localSettings","addDirectories  session","setMode acceptEdits session"]
+   touch by-always | ["addRules touch by-always * localSettings","addDirectories  session","setMode acceptEdits session"]
+ran: by-rule, by-local, by-hook, by-pre, by-person, by-always, by-always2
+settings.local.json: { "permissions": { "allow": [ "Bash(touch by-local)", "Bash(touch by-always *)" ] } } 
+
+modes now offered: default acceptEdits plan auto
+
+== the protocol, version 1
+Tab was asked for:
+   touch by-rule | Yes / No
+   touch by-hook | Yes / No | IT RAN before the person answered
+   touch by-person | Yes / No
+   touch by-always | Yes / No
+   touch by-always2 | Yes / No
+ran: by-rule, by-local, by-hook, by-pre, by-person, by-always2
+settings.local.json: {"permissions":{"allow":["Bash(touch by-local)"]}}
