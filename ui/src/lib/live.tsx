@@ -24,7 +24,7 @@ interface LiveState {
   /**
    * Bumped when a stream is open again after a drop, or a session appears:
    * the views that keep what the stream delivered (the conversation,
-   * Activity) read everything again only then.
+   * Status) read everything again only then.
    */
   resync: number;
   /** The stream's read failures not followed by an entry of the same session; `discussion` null for the project. */

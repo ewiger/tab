@@ -30,13 +30,13 @@ describe("the Hive route", () => {
     expect(hrefFor({ screen: "hive", project: "hive", tab: "interactions" })).toBe("#/p/hive/hive/interactions");
   });
 
-  it.skipIf(!HIVE_ENABLED)("is in the project menu after Activity", async () => {
+  it.skipIf(!HIVE_ENABLED)("is in the project menu after Status", async () => {
     openAt("#/p/hive/hive");
     const menu = await screen.findByRole("navigation", { name: "Project menu" });
     const labels = within(menu)
       .getAllByRole("link")
       .map((a) => a.textContent);
-    expect(labels.slice(0, 6)).toEqual(["Boards", "Sessions", "Inbox", "Knowledge", "Activity", "Hive"]);
+    expect(labels.slice(0, 6)).toEqual(["Boards", "Knowledge", "Sessions", "Inbox", "Status", "Hive"]);
     expect(within(menu).getByRole("link", { name: "Hive" }).getAttribute("aria-current")).toBe("page");
   });
 

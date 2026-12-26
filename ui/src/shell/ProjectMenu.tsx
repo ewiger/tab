@@ -5,10 +5,10 @@ import { hrefFor, type LaterSection, type Route, type Section } from "../lib/rou
 
 const ALL_SECTIONS: { id: Section; label: string }[] = [
   { id: "boards", label: "Boards" },
+  { id: "knowledge", label: "Knowledge" },
   { id: "sessions", label: "Sessions" },
   { id: "inbox", label: "Inbox" },
-  { id: "knowledge", label: "Knowledge" },
-  { id: "activity", label: "Activity" },
+  { id: "status", label: "Status" },
   { id: "hive", label: "Hive" },
 ];
 
@@ -25,7 +25,7 @@ function currentSection(route: Route): Section | LaterSection | null {
     case "inbox":
     case "sessions":
     case "knowledge":
-    case "activity":
+    case "status":
     case "hive":
     case "boards":
       return route.screen;
@@ -42,6 +42,8 @@ function sectionRoute(section: Section, project: string): Route {
   switch (section) {
     case "knowledge":
       return { screen: "knowledge", project, path: null };
+    case "status":
+      return { screen: "status", project, view: "report", show: "all" };
     case "hive":
       return { screen: "hive", project, tab: null };
     case "boards":

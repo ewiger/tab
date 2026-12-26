@@ -5,6 +5,7 @@ import { Composer, emptyDraft, type Draft } from "../components/Composer";
 import { EntryCard, whoClass } from "../components/EntryCard";
 import { InviteAgent } from "../components/InviteAgent";
 import { Markdown } from "../components/Markdown";
+import { SessionsStatus } from "../components/SessionsStatus";
 import { useApp, useAsync } from "../lib/app";
 import { useLive } from "../lib/live";
 import { day, displayName, hhmm } from "../lib/format";
@@ -140,7 +141,7 @@ interface Props {
   tab: SessionTab;
 }
 
-/** A session: its conversation, summary and plan, the roster beside them. */
+/** A session: its status, conversation, summary and plan, the roster beside them. */
 export function Session({ project, id, entry, tab }: Props) {
   const { client, person, changed } = useApp();
   const live = useLive();
@@ -200,12 +201,21 @@ export function Session({ project, id, entry, tab }: Props) {
 
   // When the stream appends, follow the end if the person was at it.
   const count = useRef<number | null>(null);
+  const shownTab = useRef<SessionTab | null>(null);
   useLayoutEffect(() => {
     if (events.state !== "ok") return;
     const before = count.current;
     count.current = all.length;
     const main = document.getElementById("main");
-    if (before === null) {
+    // Only the conversation grows with the stream: the other tabs stay where
+    // the person is reading.
+    if (tab !== "conversation") {
+      shownTab.current = tab;
+      setUnseen(0);
+      return;
+    }
+    if (before === null || shownTab.current !== tab) {
+      shownTab.current = tab;
       if (main !== null) atBottom.current = nearBottom(main);
       return;
     }
@@ -215,7 +225,7 @@ export function Session({ project, id, entry, tab }: Props) {
     } else {
       setUnseen((n) => n + all.length - before);
     }
-  }, [all.length, events.state]);
+  }, [all.length, events.state, tab]);
 
   if (discussion.state === "loading" || events.state === "loading") {
     return <Workspace title="Roster"><Loading /></Workspace>;
@@ -224,6 +234,7 @@ export function Session({ project, id, entry, tab }: Props) {
   if (events.state === "error") return <Workspace title="Roster"><Failed error={events.error} /></Workspace>;
 
   const d = discussion.value;
+  const state = { id: d.id, layout: d.layout, participants: d.roster, last_entry_at: d.last_entry_at, waiting_on: d.waiting_on };
   const diagnostics = mergeDiagnostics(d.diagnostics, liveDiagnostics);
   const streamError = live.errors.find((e) => e.discussion === id || e.discussion === null);
 
@@ -292,6 +303,9 @@ export function Session({ project, id, entry, tab }: Props) {
           )}
           <div className="session__bar">
             <nav className="tabs" aria-label="Session views">
+              <a className={`tabs__tab${tab === "status" ? " is-current" : ""}`} href={tabHref("status")} aria-current={tab === "status" ? "page" : undefined}>
+                Status
+              </a>
               <a className={`tabs__tab${tab === "conversation" ? " is-current" : ""}`} href={tabHref("conversation")} aria-current={tab === "conversation" ? "page" : undefined}>
                 Conversation
               </a>
@@ -321,6 +335,11 @@ export function Session({ project, id, entry, tab }: Props) {
           </div>
         </header>
 
+        {tab === "status" && (
+          <div className="screen status">
+            <SessionsStatus project={project} scope="session" sessions={[state]} events={all} onWritten={(more) => setArrived((a) => [...a, ...more])} />
+          </div>
+        )}
         {tab === "conversation" && (
           <>
             <ol className="conversation" aria-label="Conversation">

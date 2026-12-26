@@ -1590,7 +1590,180 @@ select:disabled {
   margin: 0;
 }
 
-/* Activity */
+/* Status */
+
+.status-head {
+  margin-bottom: 1.2rem;
+}
+
+.status-head h1 {
+  margin: 0 0 0.4rem;
+}
+
+.status-head .tabs {
+  border-bottom: 1px solid var(--rule);
+}
+
+.status-section {
+  margin-bottom: 2rem;
+}
+
+.status-section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+
+.status-section__head h2 {
+  flex: 1;
+}
+
+.status-section h2 {
+  margin: 0 0 0.6rem;
+}
+
+.status-ask {
+  margin-bottom: 1rem;
+}
+
+.status-ask p {
+  margin: 0.4rem 0 0;
+}
+
+.status-ask__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+.status-ask__row .filter {
+  padding-bottom: 0;
+}
+
+.status-waiting {
+  margin: 0 0 0.5rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius);
+}
+
+.status-waiting p {
+  margin: 0;
+}
+
+.status-waiting p + p {
+  margin-top: 0.3rem;
+}
+
+.status-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.agent-rows {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.agent-row {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.3rem 1.2rem;
+  padding: 0.7rem 1rem;
+}
+
+.agent-row + .agent-row {
+  border-top: 1px solid var(--rule);
+}
+
+.agent-row__who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.agent-row__name {
+  color: var(--who-color);
+}
+
+.agent-row__what p {
+  margin: 0;
+}
+
+.agent-row__entries {
+  margin-top: 0.4rem;
+  font-size: 0.92rem;
+}
+
+.agent-row__entries ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.agent-row__label {
+  font-weight: 600;
+}
+
+.agent-row__entries summary {
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.agent-row__entries--you {
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--human-rule);
+  background: var(--human-bg);
+}
+
+.agent-row__entries--you .agent-row__label {
+  color: var(--human);
+}
+
+.status-summary {
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  border-left: 3px solid var(--human-rule);
+  background: var(--human-bg);
+}
+
+.status-summary .panel-heading {
+  margin-top: 0;
+  color: var(--human);
+}
+
+.status-summary ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.status-summary .markdown p {
+  margin: 0.15rem 0;
+}
+
+.status-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin-bottom: 0.8rem;
+}
+
+.status-note {
+  padding: 1rem 1.3rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+/* Activity: the log in Status */
 
 .activity {
   max-width: none;
@@ -1598,7 +1771,8 @@ select:disabled {
 
 .activity__filters {
   display: flex;
-  gap: 1.2rem;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
   margin-bottom: 1rem;
 }
 
