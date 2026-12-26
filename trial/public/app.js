@@ -98,7 +98,12 @@ function show(e) {
   if (e.type === "task") (parts.get("task" + e.id) ?? put("task" + e.id, el("div", "quiet"))).textContent = `In the background, ${e.status}: ${e.text ?? ""}`;
   if (e.type === "notice") put(null, el("div", e.level === "error" ? "error" : "quiet", e.text));
   if (e.type === "turn") put(null, el("div", "quiet", `Turn: ${e.outcome}`));
-  if (e.type === "stopped") put(null, el("div", e.left.length || e.troubles.length ? "error" : "quiet", [`Stopped in ${e.ms} ms (${e.how}).`, e.programs.length ? `Tab ended: ${e.programs.join("; ")}.` : "", e.left.length ? `STILL RUNNING: ${e.left.join("; ")}.` : "", ...e.troubles, "What it handed to another service, such as Docker or launchd, is not covered."].filter(Boolean).join(" ")));
+  if (e.type === "stopped") {
+    const line = put(null, el("div", e.ok ? "quiet" : "error", [{ interrupted: "Stopped", ended: "Stopped, and the agent's process ended", "not running": "The agent was not running", "still running": "NOT STOPPED: the agent still runs" }[e.how] + ` after ${e.ms} ms.`,
+      e.programs.length ? `Tab ended: ${e.programs.join("; ")}.` : "", e.left.length ? `STILL RUNNING: ${e.left.join("; ")}.` : "", e.checked ? "" : "Tab could not check what still runs.", ...e.troubles,
+      e.detached.length ? `Left running, because it detached from the agent or others may use it: ${e.detached.map((p) => p.command).join("; ")}.` : "", e.blind ? "Tab cannot see programs that detached from this agent." : "", "What an agent handed to another service, such as Docker or launchd, is not covered."].filter(Boolean).join(" ")));
+    if (e.detached.length) line.append(" ", button("End these too", () => act("end-detached", { programs: e.detached })));
+  }
   if (e.type === "exit") put(null, el("div", "quiet", "The agent's process ended. The session can be resumed."));
   if (stick) log.scrollTop = log.scrollHeight;
 }
@@ -111,7 +116,7 @@ $("mode").onchange = () => act("mode", { mode: $("mode").value });
 $("hear").onsubmit = async (e) => {
   e.preventDefault(); const t = $("heard").value.trim(); if (!t) return; $("heard").value = "";
   const r = await api("hear", { text: t });
-  $("answer").replaceChildren(r.kind === "stop-all" ? `Heard "${r.heard}". Stopped: ${Object.entries(r.stopped).map(([n, s]) => `${n} in ${s.ms} ms`).join(", ") || "no agent was running"}.` : r.kind === "unsure" ? `Heard "${r.heard}". Stop every agent? ` : r.kind === "tab" ? "Tab is quiet. The agents go on." : r.to ? (r.busy ? `${r.to} is busy and gets it next.` : `Sent to ${r.to}.`) : `Kept: ${r.why}.`, ...(r.kind === "unsure" ? [button("Stop every agent", () => api("stop-all", {}))] : []));
+  $("answer").replaceChildren(r.kind === "stop-all" ? `Heard "${r.heard}". ` + (Object.entries(r.stopped).map(([n, s]) => (s.ok ? `${n}: stopped.` : `${n}: NOT STOPPED, or not checked. Look there.`) + (s.detached.length ? ` Left running: ${s.detached.map((p) => p.command).join("; ")}.` : "")).join(" ") || "No agent was running.") : r.kind === "unsure" ? `Heard "${r.heard}". Stop every agent? ` : r.kind === "tab" ? "Tab is quiet. The agents go on." : r.to ? (r.busy ? `${r.to} is busy and gets it next.` : `Sent to ${r.to}.`) : `Kept: ${r.why}.`, ...(r.kind === "unsure" ? [button("Stop every agent", () => api("stop-all", {})), button("No, it is a message", () => api("send", { text: t }))] : []));
 };
 $("stop-all").onclick = () => api("stop-all", {});
 addEventListener("keydown", (e) => { if (e.ctrlKey && e.shiftKey && e.code === "Period") api("stop-all", {}); else if (e.key === "Escape" && open) act("stop"); });

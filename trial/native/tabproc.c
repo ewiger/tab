@@ -21,6 +21,8 @@
 #include <sys/un.h>
 #include <unistd.h>
 #define MARK "TAB_AGENT_MARK="
+// For tests: act as if a private call were gone. TABPROC_WITHOUT=coalition,version
+static int without(const char *what) { const char *w = getenv("TABPROC_WITHOUT"); return w && strstr(w, what); }
 static void clean(char *s) { for (; *s; s++) if ((unsigned char)*s < 32) *s = ' '; }
 
 #ifdef __APPLE__
@@ -54,7 +56,7 @@ static int list(void) {
     }
     if (!*command) strlcpy(command, b.pbi_name, sizeof command);
     clean(command); clean(mark);
-    struct coalition co = {0}; proc_pidinfo(pids[i], COALITION_FLAVOR, 0, &co, sizeof co);
+    struct coalition co = {0}; if (without("coalition") || proc_pidinfo(pids[i], COALITION_FLAVOR, 0, &co, sizeof co) <= 0) co.resource = 0;
     printf("%d\t%d\t%d\t%llu\t%llu\t%s\t%s\n", pids[i], b.pbi_ppid, b.pbi_pgid, started(&b), co.resource, mark, command);
   }
   return 0;
@@ -63,8 +65,10 @@ static int list(void) {
 // between our look and the signal is not hit.
 static int hit(pid_t pid, unsigned long long start, int sig) {
   struct unique u; struct proc_bsdinfo b;
-  if (proc_pidinfo(pid, UNIQUE_FLAVOR, 0, &u, sizeof u) != sizeof u) return ESRCH;
+  int known = !without("version") && proc_pidinfo(pid, UNIQUE_FLAVOR, 0, &u, sizeof u) == sizeof u;
   if (!info(pid, &b) || started(&b) != start) return ESRCH;
+  // Without the version only the moment between the look and the signal is open.
+  if (!known) return kill(pid, sig) ? errno : 0;
   audit_token_t t = {{0}}; t.val[5] = pid; t.val[7] = u.version;
   int e = proc_signal_with_audittoken(&t, sig);
   return e < 0 ? errno : e;

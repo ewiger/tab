@@ -9,7 +9,7 @@
   "ws": "^8.23.4"
  },
  "scripts": {
-  "build": "cc -O1 -Wall -o native/tabproc native/tabproc.c && cc -Wall -o native/escape native/escape.c",
+  "build": "cc -O1 -Wall -o native/tabproc.new native/tabproc.c && mv native/tabproc.new native/tabproc && cc -Wall -o native/escape native/escape.c",
   "test": "node --test phrases.test.mjs stop.test.mjs lead.test.mjs"
  }
 }

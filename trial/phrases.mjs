@@ -15,19 +15,23 @@ export function distance(a, b) {
   return d[a.length][b.length];
 }
 
-/** Compared without spaces, so "shut down" is "shutdown". One letter in eight
- *  may be wrong, so a short phrase has to be exact. Said twice is said once. */
+/** The phrase itself, its spellings and fillers, also said twice, stops at once.
+ *  "Shut down" is a spelling of "shutdown", so spaces do not count. What comes
+ *  close is a doubt: Tab asks, and passes nothing on. */
 export function hear(text, phrases = ["emergency shutdown"]) {
-  const said = trim(words(text));
+  const said = trim(words(text)), all = said.join("");
   if (!said.length) return { kind: "nothing" };
   let doubt;
   for (const phrase of phrases) {
-    const want = words(phrase).join(""), allowed = Math.floor(want.length / 8);
-    for (let times = 1; times <= 4; times++) {
-      const wrong = distance(said.join(""), want.repeat(times));
-      if (wrong <= allowed * times) return { kind: "stop-all", phrase, wrong };
-      if (times === 1 && allowed && (wrong <= 5 || (said.length <= 3 && distance(said[0], words(phrase)[0]) <= 1))) doubt = { kind: "unsure", phrase, wrong };
-    }
+    const want = words(phrase), whole = want.join(""), allowed = Math.floor(whole.length / 8);
+    if ([1, 2, 3, 4].some((n) => all === whole.repeat(n))) return { kind: "stop-all", phrase };
+    // Fillers between two of them, such as "emergency shutdown, please, emergency shutdown".
+    if (said.filter((w) => !FILLER.has(w)).join("") === whole.repeat(2)) return { kind: "stop-all", phrase };
+    if (!allowed) continue;
+    // Close: a few letters off, or the phrase with one or two words around it.
+    let inside = false;
+    for (let a = 0; a < said.length; a++) for (let b = a + 1; b <= Math.min(said.length, a + want.length + 1); b++) inside ||= distance(said.slice(a, b).join(""), whole) <= allowed;
+    if (distance(all, whole) <= 5 || (inside && said.length <= want.length + 2) || (said.length <= 3 && distance(said[0], want[0]) <= 1)) doubt ??= { kind: "unsure", phrase, same: all };
   }
   if (doubt) return doubt;
   if (said.join(" ") === "stop") return { kind: "tab", what: "hush" };

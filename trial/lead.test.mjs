@@ -1,12 +1,12 @@
 // The orchestrator's role, over HTTP, with stand-in agents, on port 7431.
+import { home as run } from "./test-home.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { WebSocket } from "ws";
-const port = 7431, run = mkdtempSync(tmpdir() + "/tab-trial-"), here = new URL(".", import.meta.url).pathname, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const port = 7431, here = new URL(".", import.meta.url).pathname, pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - t < ms; await pause(30)) { const v = await f(); if (v) return v; } assert.fail("waited too long for " + f); };
 let server, base, token, A, B; const screens = [];
 const raw = (path, { body, headers = {} } = {}) => fetch(base + path, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body) });
@@ -20,7 +20,7 @@ before(async () => {
   const ws = new WebSocket(base.replace("http", "ws"), ["tab", "token." + token], { origin: base }); ws.on("message", (m) => { m = JSON.parse(m); if (m.type === "screen") screens.push(m); });
   A = await api("start", { agent: "stand-in" }); B = await api("start", { agent: "stand-in" });
 });
-after(async () => { server.kill("SIGTERM"); await new Promise((r) => server.on("exit", r)); rmSync(run, { recursive: true, force: true }); });
+after(async () => { server.kill("SIGTERM"); await new Promise((r) => server.on("exit", r)); });
 
 test("without an orchestrator the words are kept, and no agent gets them", async () => {
   const r = await api("hear", { text: "echo hello leader" }); assert.equal(r.to, null); assert.equal(r.why, "no agent leads");
@@ -109,4 +109,13 @@ test("emergency shutdown with the leader frozen, a request open and a program ru
   const r = await api("hear", { text: "Emergency shut down!" }); assert.equal(r.kind, "stop-all"); console.log("  ", Date.now() - t, JSON.stringify(r.stopped));
   assert.equal(r.stopped.Bob.how, "interrupted"); assert.equal(r.stopped.Alice.how, "ended"); assert.equal((await one(B)).stopped, true); await pause(600); assert.equal((await one(B)).state, "idle");
 });
-test("in doubt it asks, and the second time it acts", async () => { assert.equal((await api("hear", { text: "emergency stop" })).kind, "unsure"); assert.equal((await api("hear", { text: "emergency stop" })).kind, "stop-all"); });
+test("in doubt it asks, and only the same words again stop", async () => {
+  const say = async (t) => (await api("hear", { text: t })).kind;
+  assert.equal(await say("no emergency shutdown"), "unsure"); assert.equal(await say("emergency stop"), "unsure"); assert.equal(await say("Emergency stop!"), "stop-all");
+});
+test("emergency shutdown covers a crashed agent and one that starts, and names what it left", async () => {
+  const C = await api("start", { agent: "stand-in", name: "Cy" }); await says(C, "escape"); await idle(C); await pause(200); process.kill((await one(C)).pid, "SIGKILL"); await until(async () => (await one(C)).state === "ended");
+  const start = api("start", { agent: "stand-in", name: "Di" }).catch(() => {}); await until(async () => (await api("sessions")).some((s) => s.name === "Di" && s.state === "starting"));
+  const r = await api("hear", { text: "emergency shutdown" }); await start; assert.equal(r.stopped.Cy.detached[0].command, "/bin/sleep 73"); assert.equal(r.stopped.Di.how, "ended"); assert.equal((await api("sessions")).find((s) => s.name === "Di").state, "ended");
+  assert.equal((await api(`sessions/${C.id}/end-detached`, { programs: r.stopped.Cy.detached })).ok, true);
+});

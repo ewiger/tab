@@ -97,7 +97,7 @@ export class ClaudeAgent {
         // The person's own settings hold allow rules, which answer requests
         // before Tab sees them. The trial leaves them out, unless asked.
         settingSources: process.env.TRIAL_SETTINGS === "all" ? undefined : [],
-        ...offer, settings,
+        ...offer, settings, settingsDelivery: "initialize",   // and not on the command line
         canUseTool: (name, given, o) => this.#ask(name, given, o),
         stderr: (s) => this.emit({ type: "log", text: s }),
         // Tab's tools. The SDK sends this over the agent's input by default, so

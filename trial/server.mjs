@@ -42,7 +42,7 @@ const changed = () => {
 const add = (r) => { const s = new Session(kinds, r, changed); if (r.created) s.created = r.created; sessions.set(s.id, s); s.listeners.add((e) => project.heardFrom(s, e)); return s; };
 const names = ["Alice", "Bob", "Carol", "Dan", "Eve", "Frank", "Grace", "Heidi"];
 const free = (want) => { const used = new Set([...sessions.values()].map((s) => s.name.toLowerCase())); if (want && used.has(String(want).toLowerCase())) throw new Error(`there is already an agent named ${want}`); return want ? String(want).slice(0, 40) : names.find((n) => !used.has(n.toLowerCase())) ?? `Agent ${used.size + 1}`; };
-const launchOne = async (s, b = {}) => { await s.start({ ...frugal(s, b), mcp: project.grant(s.id, `http://127.0.0.1:${port}/mcp`) }); return s; };
+const launchOne = async (s, b = {}) => { if (project.halted) throw new Error("the agents are being stopped"); await s.start({ ...frugal(s, b), mcp: project.grant(s.id, `http://127.0.0.1:${port}/mcp`) }); return s; };
 const project = new Project(sessions, (m) => tellAll(m), async ({ name }) => launchOne(add({ agent: process.env.TRIAL_WORKER ?? "stand-in", cwd, name: free(name) })));
 if (existsSync(store)) for (const r of JSON.parse(readFileSync(store, "utf8"))) if (kinds[r.agent]) add(r);
 
@@ -111,6 +111,7 @@ async function act(path, b, method) {
   if (kind === "start") { const s = add({ agent: b.agent ?? "claude", cwd, native: b.native, title: b.title, name: free(b.name) }); changed(); await launchOne(s, b); return s.view(); }
   if (kind === "project") return project.view();
   if (kind === "hear") return project.hear(String(b.text), b.phrases);
+  if (kind === "send") return project.toLead(String(b.text), true);   // in doubt, and the person meant it as a message
   if (kind === "lead") return project.name(b.session ?? null);
   if (kind === "kept") return project.kept_(b.id, b.send === true);
   if (kind === "confirm") return project.confirm(b.id, b.words);
@@ -122,6 +123,7 @@ async function act(path, b, method) {
     case "say": project.rounds = 0; return s.say(String(b.text));
     case "answer": return { answered: s.answer(b.ask, b) };
     case "stop": return s.stop();
+    case "end-detached": return s.endDetached(b.programs ?? []);
     case "end": return void (await s.end());
     case "resume": await launchOne(s, b); return s.view();
     case "release": return void s.release(b.message);

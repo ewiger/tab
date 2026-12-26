@@ -27,7 +27,7 @@ const TOOLS = {
 };
 
 export class Project {
-  lead = null; kept = []; proposals = new Map(); rounds = 0; halted = false; #tokens = new Map(); #live = new Set(); #doubt = 0;
+  lead = null; kept = []; proposals = new Map(); rounds = 0; halted = false; #tokens = new Map(); #live = new Set(); #doubt;
   constructor(sessions, tell, start) { Object.assign(this, { sessions, tell, start }); }
   view() { return { lead: this.lead, kept: this.kept, halted: this.halted, proposals: [...this.proposals.values()] }; }
   #changed() { this.tell({ type: "project", project: this.view() }); }
@@ -45,10 +45,10 @@ export class Project {
   async hear(said, phrases) {
     const h = hear(said, phrases);
     if (h.kind === "unsure") {
-      // Twice within ten seconds is no accident.
-      if (Date.now() - this.#doubt < 10000) h.kind = "stop-all"; else { this.#doubt = Date.now(); return { ...h, heard: said }; }
+      // The same words again within ten seconds are no accident.
+      if (this.#doubt?.same === h.same && Date.now() - this.#doubt.at < 10000) h.kind = "stop-all"; else { this.#doubt = { same: h.same, at: Date.now() }; return { ...h, heard: said }; }
     }
-    this.#doubt = 0;
+    this.#doubt = undefined;
     if (h.kind === "stop-all") return { ...h, heard: said, stopped: await this.stopAll() };
     return h.kind === "message" ? { ...h, ...this.toLead(said, true) } : h;
   }
@@ -79,10 +79,12 @@ export class Project {
   async stopAll({ endProcess = false } = {}) {
     this.halted = true;    // first, so that no tool starts or sends anything meanwhile
     this.proposals.clear(); this.#changed();
-    const all = [...this.sessions.values()].filter((s) => s.driver);
+    // Also those that are starting, and those that crashed and left programs.
+    const all = [...this.sessions.values()].filter((s) => s.known);
     const done = await Promise.allSettled(all.map((s) => s.stop({ endProcess })));
     this.halted = false; this.#changed();
-    return Object.fromEntries(all.map((s, i) => [s.name, done[i].value ?? { how: "failed", troubles: [String(done[i].reason)] }]));
+    const said = all.map((s, i) => [s.name, done[i].value ?? { ok: false, how: "unknown", programs: [], left: [], detached: [], troubles: [String(done[i].reason)] }]);
+    return Object.fromEntries(said.filter(([, r]) => r.how !== "not running" || !r.ok || r.detached.length));
   }
   async confirm(id, shown) {
     const p = this.proposals.get(id);

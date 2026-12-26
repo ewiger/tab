@@ -56,6 +56,8 @@ if (["agent", "acp"].includes(process.argv[2])) {
     escape: () => start(escape, ["/bin/sleep", "73"]), bare: () => start(escape, ["bare", "/bin/sleep", "74"]),
     stubborn: () => start("/bin/sh", ["-c", "trap '' TERM; while :; do sleep 0.75; done"], { detached: true }),
     respawn: () => start("/bin/sh", ["-c", `keep() { trap '${"keep & exit"}' TERM; while :; do sleep 0.76; done; }; keep`], { detached: true }),
+    // Its own server, by its own name, so that no other is touched.
+    tmux: () => start("/bin/sh", ["-c", "exec tmux -L tab-trial -f /dev/null new-session -d 'sleep 78'"]),
     outside: () => start("/bin/launchctl", ["submit", "-l", "local.tab-trial.outside", "--", "/bin/sleep", "77"]),
     ask: async (a) => { const id = `a${++n}`; put({ type: "ask", id, name: "Bash", title: a || "Run a command", input: { command: a || "rm x" }, options: [{ id: "allow", label: "Allow once" }, { id: "deny", label: "Refuse" }] }); const got = await new Promise((r) => asks.set(id, r)); if (got === "allow") put({ type: "text", id: `t${++n}`, role: "agent", delta: `ALLOWED ${a}` }); },
     ignore: () => { deaf = true; process.on("SIGTERM", () => {}); },
