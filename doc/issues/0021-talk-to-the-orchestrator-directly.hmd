@@ -1,0 +1,39 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-12-26
+---
+# 0021 — Tab's server talks to the orchestrator directly
+
+## What
+
+Tab cannot reach the orchestrating agent. A question to it is only written into
+the discussion, and waits there until the agent happens to read it. Asking for a
+status therefore often gets no answer.
+
+- **A direct connection.** Tab's server holds a connection to the session of the
+  primary orchestrator, sends it prompts, and receives its answers.
+- **For Claude, a prompt socket on the server.** When the orchestrator is Claude
+  Code, the server opens the socket to that session and addresses it by the
+  session's key. The key stays on the server and is never given to the page.
+- **The discussion is the record, not the transport.** A question asked in a
+  discussion is still written there, and is also delivered through the socket.
+
+## Done when
+
+- A prompt sent through Tab's API reaches a running Claude orchestrator that is
+  not waiting with `tab wait`, and its answer comes back through Tab.
+- Asking for a status in Tab uses this connection.
+- When no orchestrator is connected, Tab says so at once and does not show the
+  question as delivered.
+- The API refuses a prompt from anything but Tab's own page or a program the
+  person has allowed.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]], which has Tab run agents and name an
+  orchestrator
+- [[/issues/0016-status-where-we-stand|Status]], which asks the orchestrator
+- [[/issues/0019-an-agent-stopped-on-the-person|an agent stopped on the person]]

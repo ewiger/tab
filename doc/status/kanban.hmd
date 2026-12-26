@@ -45,7 +45,7 @@ then the archive.
 | lane    | issues |
 | ------- | ------ |
 | backlog | 4      |
-| todo    | 6      |
+| todo    | 7      |
 | doing   | 2      |
 | done    | 3      |
 | archive | 4      |
@@ -79,9 +79,10 @@ range(0, depth)
 | backlog                                            | todo                                                           | doing                                                            | done                                                |
 | -------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
 | 0004 — Find out what Agent Relay actually provides | 0006 — Prototype the UI shell on fixture data                  | 0013 — Design the code editor, the agents, and voice in Tab      | 0020 — TabHub becomes a project of its own          |
-| 0002 — The Agent Relay and UI notes are empty      | 0017 — Bug: a message meant for the agents waits on the person | 0016 — Status: where we stand, who is working, and what happened | 0009 — Boards: the Kanban board in the project view |
-| 0005 — Specify the Tab domain model                | 0019 — Show at once when an agent is stopped, waiting for me   |                                                                  | 0001 — Publish the repository and its first commit  |
-| 0003 — CI: build, test, and lint the vault         | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells    |                                                                  |                                                     |
+| 0002 — The Agent Relay and UI notes are empty      | 0021 — Tab's server talks to the orchestrator directly         | 0016 — Status: where we stand, who is working, and what happened | 0009 — Boards: the Kanban board in the project view |
+| 0005 — Specify the Tab domain model                | 0017 — Bug: a message meant for the agents waits on the person |                                                                  | 0001 — Publish the repository and its first commit  |
+| 0003 — CI: build, test, and lint the vault         | 0019 — Show at once when an agent is stopped, waiting for me   |                                                                  |                                                     |
+|                                                    | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells    |                                                                  |                                                     |
 |                                                    | 0015 — Listen to a card in Knowledge                           |                                                                  |                                                     |
 |                                                    | 0018 — Channels: rooms and lists to write to                   |                                                                  |                                                     |
 <!-- /hql:output -->
