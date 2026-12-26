@@ -1,0 +1,277 @@
+# TAB-0012: Tab as the workplace — a code editor, agents, and voice
+
+**Status**: drafted
+**Created**: 2026-12-26
+**Source**: the owner's request and decisions of 2026-12-26, and a trial the
+same day of VS Code embedded in a page
+
+## Abstract
+
+A person does the whole of their work on a project inside Tab: they edit its
+code and its cards in an advanced editor, work with coding agents, and speak
+instead of typing. The agent is a full part of Tab, on a par with the agents'
+own applications: conversations that stream, every tool call and change shown,
+permissions, plans, several agents at once, and sessions that can be resumed.
+The editor handles code as well as HyperMarkDown, and shares its files, its
+selection and its changes with the agents. Dictation is judged by how well it
+understands the owner, who is not a native speaker of English, and not by which
+engine it uses. The three are designed together, for Tab and for TabHub, and
+nothing is handed over to another application along the way. This record sets
+what they must do and names the candidates for how; the choices are made in a
+working session of several agents and written back here.
+
+## Motivation
+
+- **The work is elsewhere.** Tab holds the board, the sessions and the
+  knowledge, but a person writes code, edits cards and talks to agents in VS
+  Code or a terminal, and carries the context between them by hand.
+- **A workspace with no editor is not a workplace.** Reading what agents
+  changed, correcting it and pointing at a line are part of working with them.
+  Without an editor, a person leaves Tab at each of those steps, and Tab and
+  TabHub become one more window instead of the place to work.
+- **A halfway integration keeps the problem.** Passing a text to an agent in
+  another application still means switching to it.
+- **Speech has to work for people who are not native speakers.** For the owner,
+  the dictation built into macOS makes too many mistakes to use, and Claude
+  Code's works well. A microphone button that mishears is worse than none.
+
+## Goals
+
+- A person can work a full day on a project in Tab without opening another
+  editor or an agent's own application.
+- An agent in Tab can do what it can do in its own application, and what Tab
+  cannot show yet is listed, not hidden.
+- The editor, the agents, the board and the sessions know about each other.
+- Dictation understands the owner at least as well as Claude Code's does.
+- The same design serves Tab and TabHub.
+
+## Non-goals
+
+- **Handing over to another application** as a step on the way, such as opening
+  VS Code with a prompt filled in.
+- **An AI model or an agent of Tab's own.** Tab works with the agents people
+  already use.
+- **Agents that start by themselves.** Scheduling and orchestrating agents
+  stays out of this record.
+
+## Decisions
+
+These are the owner's, and the design works within them.
+
+- An advanced code editor is in scope. It is not limited to cards.
+- The agents are integrated fully, with no intermediate step.
+- The recognition built into macOS is not used for dictation.
+- VS Code in a frame, in the form that was tried, is not adopted.
+
+### What the trial showed
+
+`code-server` 4.112.0 ran in a frame of a throwaway page, with Claude Code's
+extension 2.1.358 and HyperMarkDown's 0.9.1.
+
+- **What worked.** The Claude panel took up the existing sign-in, held a
+  conversation, and asked before writing a file. The HyperMarkDown preview
+  rendered a card, and its language server ran. Another extension could open
+  the Claude panel by command.
+- **What did not.** Claude Code's extension turns dictation off in any window
+  that names a remote, and an editor served to a browser does, on the same
+  machine too. The page cannot reach into the frame, so Tab saw nothing of the
+  conversation or of the editor. The two extensions and the editor took more
+  than 850 MB.
+- **What stands in the way of shipping it.** Homebrew has deprecated
+  `code-server`, because versions after 4.112 include packages that are not
+  free software. Microsoft's VS Code Server may not be hosted as a service.
+  Claude Code's extension is proprietary.
+
+## Specification
+
+### The editor
+
+The editor is where a person reads and changes any file of the project.
+
+- It MUST edit code and cards, with a file tree, tabs, search across the
+  project, and highlighting for the languages a project uses.
+- It MUST use language servers for diagnostics, completion, going to a
+  definition, and hovering. `rust-analyzer`, the TypeScript server and
+  `hmd-lsp` come first.
+- It MUST show changes as diffs, those an agent proposes as well as those in
+  Git, and let a person accept or reject them one by one.
+- It SHOULD have a terminal, so that a person can build and test where they
+  edit.
+- For a HyperMarkDown card it MUST show a live preview, mark references that
+  name no card, and offer cards after `[[`. It runs an HQL cell only when the
+  person asks.
+
+| Candidate | For | Against |
+| --- | --- | --- |
+| Monaco, the editor inside VS Code, with language servers | Close to VS Code in feel, with diffs built in | The file tree, tabs, search and terminal are Tab's to build |
+| CodeMirror 6, with language servers | Light and easy to shape | More to build than with Monaco |
+| VS Code's workbench as a library in Tab's own page | Most of an editor, with no frame between it and Tab | How stable it is, and which extensions run in it, is to be found out |
+| An open build of VS Code behind Tab, other than the one tried | A complete editor, with extensions | The frame, the weight, and the licences the trial ran into |
+
+### Saving without losing an edit
+
+People and agents change the same files at the same time, so a save has to know
+what it replaces. Today the last save of a card wins, without a word.
+
+- A served file MUST carry a revision, computed from its bytes, and a save MUST
+  send back the revision it started from.
+- When the file has changed since, the save MUST be refused with `409`, nothing
+  is written, and the person is shown both versions and chooses.
+- An open file that changes on disk MUST be reported to the person at once.
+
+### The agents
+
+A person starts an agent in Tab, works with it, and comes back to it later.
+
+- **The conversation.** Messages stream as they are written. Every tool call is
+  shown with what it did, every change to a file as a diff that opens in the
+  editor, and the agent's plan and its subagents as they progress.
+- **Control.** A person can interrupt an agent, queue a message while it works,
+  answer its questions, and choose its model and its permission mode.
+- **Permissions.** A request for permission MUST wait for the person, and MUST
+  show exactly what is asked. Tab MUST NOT answer one itself.
+- **Context.** A person can give an agent the open file, a selection, a card,
+  an issue, an entry of a discussion, or an image, by pointing at it.
+- **Several at once.** Agents run side by side, each in a worktree of its own
+  when the person wants that, and Tab shows which of them wait for an answer.
+- **Sessions.** Past sessions of a project are listed and can be resumed,
+  including those started outside Tab where the agent allows it. A session goes
+  on when the page is closed, until it finishes or the person stops it.
+- **The rest of Tab.** An agent can be started from an issue or into a
+  discussion, and takes its place in the discussion under its own name. What a
+  person says in a chat is not an entry on the human line, and other agents
+  MUST NOT take it as the person's decision.
+- **Which agents.** Claude Code comes first and in full. OpenCode, Copilot and
+  Codex follow behind the same interface, and MUST NOT need a chat of their own.
+
+| Candidate | For | Against |
+| --- | --- | --- |
+| The Agent Client Protocol, with Tab as the client | One implementation for many agents. OpenCode and Copilot speak it themselves, and Claude Code and Codex through adapters | It may not carry everything Claude Code can do |
+| Each agent's own interface, such as Claude Code's streaming JSON | Everything that agent can do | One implementation for each agent |
+| Both: the protocol for every agent, and an agent's own interface for what the protocol lacks | Full depth without losing breadth | Two paths to keep in step |
+
+The choice MUST rest on a list of what Claude Code offers in its own extension,
+checked item by item against each candidate.
+
+### Voice
+
+A person speaks wherever they can type, and what appears is what they said.
+
+- The microphone MUST be offered in the agent chat, in the composer of a
+  session, and in the editor.
+- The words SHOULD appear while the person speaks. The person can correct them
+  before anything is sent.
+- The recogniser MUST be given the project's vocabulary: its name, its branch,
+  its agents, its cards and its issues. Claude Code does this with the project
+  and the branch.
+- **The engine is chosen by measurement.** The candidates transcribe the same
+  recordings of the owner speaking about this project, in the accent and with
+  the technical words they really use. The share of wrong words is counted, for
+  all words and for the project's own terms.
+- Engines that run on the machine and engines in the cloud are both candidates.
+  The chosen one MUST do at least as well as Claude Code's dictation on the
+  same sentences, and an engine that does not is not shipped as the default.
+- When an engine sends audio off the machine, Tab MUST say so, and to whom,
+  before it is first used. Audio MUST NOT be kept after it is transcribed.
+
+Claude Code's dictation streams the audio to Anthropic's servers, where the
+recognition is tuned for programming terms. It needs a claude.ai account, and
+its documentation offers no way for another application to use it. It is the
+measure of quality here, and not a candidate.
+
+### Tab and TabHub
+
+- The editor, the chat and the microphone MUST be part of the one shell that
+  Tab and TabHub share.
+- On a person's machine, agents run there, under that person's account, with the
+  files of the local clone.
+- For a project on TabHub, where the agent runs and which copy of the files it
+  changes is a question this record has to answer before it is accepted.
+
+## Backwards Compatibility
+
+- **Tab runs agents.** The initial version's record, the agents record and
+  TabHub's say that running agents belongs to the runtimes or to Agent Relay.
+  This record changes that: Tab starts the agents a person asks for, and talks
+  to them. Those records are amended when this one is accepted.
+- **The boards keep their separation.** A card's column still says only what its
+  frontmatter says. Starting an agent from an issue moves nothing.
+- **The stack follows this record.** `doc/stack.hmd` describes what Tab is
+  built with. Where a choice made here differs from it, the stack is changed
+  with the code.
+- A client that saves cards has to send a revision.
+
+## Security Considerations
+
+- **Agents and a terminal run commands.** Tab's server has no authentication
+  today, and with this it could be made to run anything the person can. On a
+  person's machine these parts MUST be served on a loopback address only, and
+  MUST require a token that the server creates and gives to its own page.
+- **WebSockets do not follow the browser's same-origin rule.** The server MUST
+  check `Host` and `Origin` when one is opened, as it does for every request.
+- **Agents' text is untrusted.** What an agent or a card contains MUST be
+  rendered without running anything in it.
+- **The editor reaches the whole repository.** Reads and writes MUST stay
+  inside the project, through links as well, and a discussion's feedback files
+  stay closed to anything but the feedback writer.
+- **Signing in belongs to the agent.** Tab MUST NOT ask for, read or store an
+  agent's credentials. Anthropic's terms for offering Claude Code inside
+  another product are to be read before this ships to anyone but the owner.
+
+## Deployment / Activation
+
+1. A working session of several agents answers the open questions, with a small
+   trial for each choice, and the owner decides.
+2. The answers are written into this record, and it is accepted.
+3. The three parts are built as one feature and shipped when a person can do
+   their work with them, and not before.
+
+## Reference Implementation
+
+- `crates/tab/` for the agents, the language servers, the files and the voice,
+  behind interfaces that name no provider, and `crates/tab-core/` for what an
+  agent session is.
+- `crates/tab-vault/src/write.rs` and `crates/tab/src/cards.rs` for revisions.
+- `ui/` for the editor, the chat and the microphone.
+
+## Test Plan
+
+- The list of what Claude Code offers in its extension, with each item working
+  in Tab or named as missing.
+- The recordings of the owner, kept outside the repository, with the share of
+  wrong words for each engine and for Claude Code's dictation.
+- A save over a changed file is refused, by a person and while an agent writes.
+- A stand-in agent that streams, asks for permission, is refused, is
+  interrupted, and is resumed.
+- A foreign `Host`, a foreign `Origin` and a missing token are refused.
+- The owner works a day in Tab, and writes down each time they had to leave it.
+
+## Open Questions
+
+- **The editor.** Which of the candidates?
+- **The agents.** Does the Agent Client Protocol carry enough of what Claude
+  Code offers, or does Tab also need Claude Code's own interface?
+- **The voice.** Which engine understands the owner best? Which languages do
+  they dictate in?
+- **TabHub.** Where does an agent of a hosted project run: on a member's
+  machine that is connected to TabHub, or on TabHub's own machines? Who pays
+  for it, and under whose account?
+- **The application.** Is a page in the browser enough for an editor, with its
+  shortcuts and its files, or is this when Tab becomes a desktop application?
+- **Sessions.** What does Tab keep of a chat, and what only the agent?
+
+## See also
+
+- [TAB-0001](../TAB-0001/index.hmd): the boundary with the runtimes, and the two
+  kinds of session.
+- [TAB-0002](../TAB-0002/index.hmd): the shell this extends.
+- [TAB-0005](../TAB-0005/index.hmd): agents, their roles and their authority.
+- [TAB-0006](../TAB-0006/index.hmd): Agent Relay.
+- [TAB-0009](../TAB-0009/index.hmd): TabHub.
+- [TAB-0011](../TAB-0011/index.hmd): Boards, and its separation from execution.
+- [The Agent Client Protocol](https://agentclientprotocol.com/).
+- [Claude Code's dictation](https://code.claude.com/docs/en/voice-dictation).
+
+## Changelog
+
+- 2026-12-26: drafted

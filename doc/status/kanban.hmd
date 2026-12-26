@@ -45,7 +45,7 @@ then the archive.
 | lane    | issues |
 | ------- | ------ |
 | backlog | 1      |
-| todo    | 4      |
+| todo    | 5      |
 | doing   | 3      |
 | done    | 0      |
 | archive | 4      |
@@ -76,12 +76,13 @@ range(0, depth)
 | format(as = Markdown)
 ```
 <!-- hql:output hash=413449cfbcbb status=ok -->
-| backlog                                            | todo                                          | doing                                               | done |
-| -------------------------------------------------- | --------------------------------------------- | --------------------------------------------------- | ---- |
-| 0004 — Find out what Agent Relay actually provides | 0006 — Prototype the UI shell on fixture data | 0001 — Publish the repository and its first commit  |      |
-|                                                    | 0002 — The Agent Relay and UI notes are empty | 0009 — Boards: the Kanban board in the project view |      |
-|                                                    | 0005 — Specify the Tab domain model           | 0007 — Start TabHub on a local Supabase stack       |      |
-|                                                    | 0003 — CI: build, test, and lint the vault    |                                                     |      |
+| backlog                                            | todo                                                        | doing                                               | done |
+| -------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- | ---- |
+| 0004 — Find out what Agent Relay actually provides | 0006 — Prototype the UI shell on fixture data               | 0001 — Publish the repository and its first commit  |      |
+|                                                    | 0002 — The Agent Relay and UI notes are empty               | 0009 — Boards: the Kanban board in the project view |      |
+|                                                    | 0013 — Design the code editor, the agents, and voice in Tab | 0007 — Start TabHub on a local Supabase stack       |      |
+|                                                    | 0005 — Specify the Tab domain model                         |                                                     |      |
+|                                                    | 0003 — CI: build, test, and lint the vault                  |                                                     |      |
 <!-- /hql:output -->
 
 ## Archive

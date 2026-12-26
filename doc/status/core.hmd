@@ -9,6 +9,7 @@ import:
   - from /proposals/TAB-0008 import index as tab-0008
   - from /proposals/TAB-0010 import index as tab-0010
   - from /proposals/TAB-0011 import index as tab-0011
+  - from /proposals/TAB-0012 import index as tab-0012
 ---
 
 # STATUS — the core
@@ -64,6 +65,9 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
+| todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
+| backlog | **Agents, language servers and voice behind the server** | Waits on the design (issue 0013) | [[tab-0012#the-agents]], [[tab-0012#the-editor]], [[tab-0012#voice]] |
+
 ## Broken
 
 | What | Effect | References |
@@ -218,6 +222,8 @@ cargo test
 
 ## Changelog
 
+- 2026-12-26: card revisions, and the agents, language servers and voice, are
+  open rows, from TAB-0012 (issue 0013).
 - 2026-12-26: issues are typed cards read through `hql`, and `kanban.yaml` is
   gone (issue 0011).
 - 2026-12-26: an issue moves between columns through the API, and `tab open`

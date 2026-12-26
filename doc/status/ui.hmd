@@ -6,6 +6,7 @@ import:
   - from /proposals/TAB-0005 import index as tab-0005
   - from /proposals/TAB-0010 import index as tab-0010
   - from /proposals/TAB-0011 import index as tab-0011
+  - from /proposals/TAB-0012 import index as tab-0012
 ---
 
 # STATUS — the UI
@@ -64,6 +65,9 @@ waits on the server's hive endpoints to run over HTTP.
 | backlog | **Boards follows the vault live.** It reads again when opened, not when a file changes | No stream covers cards yet | [[tab-0011#what-boards-reads]] |
 | backlog | **Blocked issues on the board.** Show what an issue waits on, once the type records it | Waits on the owner's decision on a `blocked_by` field | [[tab-0011#proposed-changes-to-the-data-model]] |
 | backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
+| backlog | **The code editor**, for code and cards | Waits on the design (issue 0013) | [[tab-0012#the-editor]] |
+| backlog | **The agent chat**, on a par with the agents' own applications | Waits on the design (issue 0013) | [[tab-0012#the-agents]] |
+| backlog | **The microphone** in the chat, the composer and the editor | Waits on the design (issue 0013) | [[tab-0012#voice]] |
 
 ## Broken
 
@@ -162,6 +166,8 @@ npm test
 
 ## Changelog
 
+- 2026-12-26: the code editor, the agent chat and the microphone are open rows,
+  from TAB-0012 (issue 0013).
 - 2026-12-26: Hive is paused behind `HIVE_ENABLED`, off.
 - 2026-12-26: Tab has a logo (issue 0012).
 - 2026-12-26: Boards reads typed issue cards, and shows a broken card and a

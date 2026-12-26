@@ -1,0 +1,44 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0013 — Design the code editor, the agents, and voice in Tab
+
+## What
+
+A person leaves Tab to write code, to talk to an agent and to dictate. TAB-0012
+says what Tab has to do so that they need not, and leaves open how. Its open
+questions are to be answered by a session of several agents, each choice with a
+small trial behind it, and then the owner decides.
+
+The tracks, which can run at the same time:
+
+- **The editor**: try the candidates on this repository, with `rust-analyzer`,
+  the TypeScript server and `hmd-lsp`.
+- **The agents**: list what Claude Code offers in its extension, and check it
+  against the Agent Client Protocol and Claude Code's own interface.
+- **Voice**: measure the engines on recordings of the owner, against Claude
+  Code's dictation.
+- **TabHub**: where a hosted project's agents run, and on which files.
+- **Security**: a server that runs commands, its token, and what it refuses.
+- **The shell**: how the editor, the chat, the board and the sessions share one
+  screen, as a clickable prototype.
+
+One more agent reviews the answers against each other.
+
+## Done when
+
+- Every open question of TAB-0012 has an answer in the record, with what was
+  tried and what it showed.
+- The owner has tried the prototype, compared the dictation in their own voice,
+  and decided.
+- TAB-0012 is accepted, the records it changes are amended, and the building is
+  split into issues of its own.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/proposals/TAB-0005/index|TAB-0005]]
+- [[/proposals/TAB-0009/index|TAB-0009]]
