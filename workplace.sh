@@ -26,10 +26,6 @@ for part in session voice hearing; do
   [ -d "$part/node_modules" ] || (cd "$part" && npm ci)
 done
 [ -x session/native/tabproc ] || (cd session && npm run build)
-voice/fetch-model.sh || echo "Tab's own voice is not there, so the browser's voice speaks."
-if ! { hearing/fetch-model.sh && { [ -x hearing/cohere ] || hearing/build.sh; }; }; then
-  echo "Tab's hearing is not there, so you can only type."
-fi
 
 started=
 trap 'trap - EXIT; [ -z "$started" ] || { kill $started 2>/dev/null || true; wait; }' EXIT
@@ -41,9 +37,15 @@ if answers http://127.0.0.1:7342/; then
   echo "The orchestrator's server runs already. Stop the other workplace.sh first." >&2
   exit 1
 fi
+# First, so that the chat answers while a first run still fetches and builds the speech.
 PORT=7342 node session/server.mjs &
 session=$!
 started="$session"
+
+voice/fetch-model.sh || echo "Tab's own voice is not there, so the browser's voice speaks."
+if ! { hearing/fetch-model.sh && { [ -x hearing/cohere ] || hearing/build.sh; }; }; then
+  echo "Tab's hearing is not there, so you can only type."
+fi
 node voice/server.mjs "$run/voice.sock" &
 started="$started $!"
 node hearing/server.mjs "$run/hearing.sock" &
