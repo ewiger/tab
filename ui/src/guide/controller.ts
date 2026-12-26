@@ -10,7 +10,7 @@ import type { TabClient } from "../api/client";
 import { errorMessage } from "../api/errors";
 import { hrefFor, type Route } from "../lib/router";
 import { normalise, parseCommand, readNumber, type Command, type Place } from "./commands";
-import { isRunning, reportWords, type Heard, type Link, type News, type Report } from "./session";
+import { isRunning, reportWords, type Heard, type Link, type News, type Report, type Mode } from "./session";
 import type { Ear, Words } from "./ear";
 import type { SpeechSettings, Speaker } from "./speech";
 import { find, readIndex, targetKey, targetsOf, type Target } from "./targets";
@@ -66,6 +66,8 @@ export interface GuideState {
   sending: Kept[];
   /** What did not reach the orchestrator, because none runs or it could not be sent. */
   kept: Kept[];
+  /** What the next orchestrator may do without asking. One that runs has its own. */
+  mode: Mode;
   /** The chat with the orchestrator is in view beside the screen. */
   chat: boolean;
   settings: Settings;
@@ -192,6 +194,7 @@ export class GuideController {
       offer: false,
       unsure: null,
       sending: [],
+      mode: "default",
       kept: readKept(page.load(this.keptKey())),
       chat: page.load("chat") === true,
       settings: readSettings(page.load("settings")),
@@ -760,12 +763,23 @@ export class GuideController {
     this.openChat(true);
     this.set({ offer: false });
     try {
-      await this.link.start(model);
+      await this.link.start(model, this.state.mode);
     } catch (error: unknown) {
       this.set({ note: `The orchestrator did not start: ${errorMessage(error)}.` });
       return;
     }
     for (const k of this.state.kept.filter((k) => this.fresh.has(k.id))) await this.send(k.id);
+  }
+
+  /** What the agent may do without asking, from now on. Only a choice in the page calls this. */
+  async allow(mode: Mode): Promise<void> {
+    if (!isRunning(this.link.get().state)) return this.set({ mode, note: null });
+    try {
+      const now = await this.link.setMode(mode);
+      this.set({ mode: now, note: now === mode ? null : "This model has no Auto, so it accepts edits and asks for the rest." });
+    } catch (error: unknown) {
+      this.set({ note: `The permissions did not change: ${errorMessage(error)}.` });
+    }
   }
 
   // The tour.

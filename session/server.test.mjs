@@ -57,6 +57,14 @@ test("a request waits for its answer, and words are not one", async () => {
   await until(async () => (await state()).state === "idle");
   assert(!(await events()).some((e) => String(e.delta).includes("ALLOWED")));
 });
+test("the person's page switches what it may do unasked, and nothing allows everything", async () => {
+  assert.equal((await state()).mode, "default");
+  assert.deepEqual((await state()).modes, ["default", "acceptEdits", "auto"]);
+  assert.equal((await post(`sessions/${id}/mode`, { mode: "auto" })).mode, "auto");
+  assert.equal((await state()).mode, "auto");
+  for (const mode of ["bypassPermissions", "plan"]) assert.match((await post(`sessions/${id}/mode`, { mode })).error, /no such permission mode/);
+  assert.equal((await post(`sessions/${id}/mode`, { mode: "default" })).mode, "default");
+});
 test("words close to the phrase ask; the phrase ends the programs, and a new message starts it again", async () => {
   await post("hear", { text: "child" });
   await until(async () => (await programs()).length >= 3);

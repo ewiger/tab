@@ -27,6 +27,11 @@ export type Item = (
   at?: number;
 };
 
+/** What the agent may do without asking. */
+export type Mode = "default" | "acceptEdits" | "auto";
+export const MODES: readonly Mode[] = ["default", "acceptEdits", "auto"];
+const isMode = (v: unknown): v is Mode => (MODES as readonly unknown[]).includes(v);
+
 export interface Waiting {
   id: string;
   text: string;
@@ -40,6 +45,7 @@ export interface LinkView {
   /** Messages that wait for their turn. */
   waiting: Waiting[];
   model: string | null;
+  mode: Mode | null;
   /** Requests for permission, and questions, that wait for the person. */
   asks: number;
   stopped: boolean;
@@ -79,8 +85,10 @@ export interface Link {
   subscribe(listener: () => void): () => void;
   /** What Tab is to say or show, as it arrives. */
   listen(listener: (news: News) => void): () => void;
-  start(model: string): Promise<void>;
-  resume(): Promise<void>;
+  start(model: string, mode: Mode): Promise<void>;
+  resume(mode: Mode): Promise<void>;
+  /** Answers the mode that holds now: not every model has each. */
+  setMode(mode: Mode): Promise<Mode>;
   hear(text: string): Promise<Heard>;
   /** Passes on, as a message, words that came close to the stop phrase. */
   send(text: string): Promise<Heard>;
@@ -233,7 +241,7 @@ export function firstSentence(text: string, finished: boolean): string | null {
   return said.length <= LONGEST ? said : `${said.slice(0, LONGEST).replace(/\s+\S*$/, "")}.`;
 }
 
-const EMPTY: LinkView = { state: "absent", items: [], waiting: [], model: null, asks: 0, stopped: false };
+const EMPTY: LinkView = { state: "absent", items: [], waiting: [], model: null, mode: null, asks: 0, stopped: false };
 const RETRY_MS = 3000;
 const BASE = "/session";
 
@@ -323,7 +331,7 @@ export function connect(): Link {
       socket?.send(JSON.stringify({ follow: id, since: 0 }));
     }
     const states: Record<string, LinkState> = { starting: "starting", idle: "ready", working: "working", waiting: "waiting" };
-    set({ state: states[str(last.state)] ?? "ended", model: str(last.model) || null, asks: typeof last.asks === "number" ? last.asks : 0, stopped: last.stopped === true });
+    set({ state: states[str(last.state)] ?? "ended", model: str(last.model) || null, mode: isMode(last.mode) ? last.mode : null, asks: typeof last.asks === "number" ? last.asks : 0, stopped: last.stopped === true });
   }
 
   async function open(at: number) {
@@ -374,10 +382,14 @@ export function connect(): Link {
       ears.add(l);
       return () => ears.delete(l);
     },
-    async start(model) {
-      await post("start", { model });
+    async start(model, mode) {
+      await post("start", { model, mode });
     },
-    resume: () => mine("resume"),
+    resume: (mode) => mine("resume", { mode }),
+    async setMode(mode) {
+      const { mode: now } = await post(`sessions/${id ?? ""}/mode`, { mode });
+      return isMode(now) ? now : mode;
+    },
     async hear(text) {
       const r = await post("hear", { text });
       if (r.kind === "unsure") return { kind: "unsure" };

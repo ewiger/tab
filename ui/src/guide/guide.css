@@ -178,6 +178,25 @@
   margin-left: auto;
 }
 
+.talk__mode {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.talk__mode select {
+  padding-block: 0.2rem;
+}
+
+/* In view at a glance: it acts without asking. */
+.talk__mode--auto select {
+  border-color: var(--human-rule);
+  background: var(--human-bg);
+  color: var(--human);
+}
+
 .talk__step {
   margin-right: 0.3rem;
   color: var(--ink-2);

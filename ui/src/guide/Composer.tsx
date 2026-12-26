@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { GuideController, GuideState, Phase } from "./controller";
 import { useGuide } from "./Guide";
-import { isRunning, type Link } from "./session";
+import { isRunning, MODES, type Link, type Mode } from "./session";
 import { bestVoices, DEFAULT_VOICE, kokoroVoices, type KokoroVoice } from "./speech";
 import { targetKey } from "./targets";
 import { stepHash } from "./tour";
@@ -205,6 +205,31 @@ function Sheet({ state, guide }: { state: GuideState; guide: GuideController }) 
   );
 }
 
+const MODE_NAMES: Record<Mode, string> = { default: "Ask for everything", acceptEdits: "Accept edits", auto: "Auto" };
+const MODE_ABOUT: Record<Mode, string> = {
+  default: "The orchestrator asks before every action, reading included.",
+  acceptEdits: "It changes files in its folder without asking, and asks before commands that change something.",
+  auto: "Claude Code decides by itself what is safe, and does it without asking.",
+};
+
+/** What the orchestrator may do without asking. */
+function Permissions({ state, guide }: { state: GuideState; guide: GuideController }) {
+  const { view } = useLink();
+  const mode = isRunning(view.state) ? (view.mode ?? "default") : state.mode;
+  return (
+    <label className={`talk__mode talk__mode--${mode}`} title={MODE_ABOUT[mode]}>
+      Permissions{" "}
+      <select value={mode} onChange={(e) => void guide.allow(e.target.value as Mode)}>
+        {MODES.map((m) => (
+          <option key={m} value={m}>
+            {MODE_NAMES[m]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function VoiceButton({ state, guide }: { state: GuideState; guide: GuideController }) {
   const { label, press } = PHASES[state.phase];
   return (
@@ -381,6 +406,7 @@ export function Composer() {
           Send
         </button>
       </form>
+      <Permissions state={state} guide={guide} />
       <div className="talk__row talk__row--foot">
         <button type="button" className="button button--quiet button--small" aria-pressed={settings.sound} onClick={() => guide.configure({ sound: !settings.sound })}>
           {settings.sound ? "Sound on" : "Sound off"}

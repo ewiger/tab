@@ -111,7 +111,7 @@ When Tab runs already, `./workplace.sh` adds only these parts.
 
 Then open `http://localhost:5173/`. Press the button and speak, or type, and
 start an orchestrator in the chat. It is Claude Code with your own sign-in, and
-it asks before every action. Saying "emergency shutdown" stops every agent that
+it asks before every action, unless you choose otherwise under *Permissions*. Saying "emergency shutdown" stops every agent that
 Tab started. Speech is recognised and spoken on your machine; the first run
 downloads the models, about 2.7 GB. This is new and not finished. The page that
 `tab serve` serves by itself, on port 7340, does not reach these parts yet.

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { cleanEnv, claude } from "./env.mjs";
 import { launch } from "./procs.mjs";
-import { ROLE, blocks, offer, settings } from "./offer.mjs";
+import { ASKED, ROLE, blocks, offer, settings } from "./offer.mjs";
 import { translate as own } from "./own.mjs";
 
 /** JSON-RPC, one message a line. `on` handles what the agent asks of us. */
@@ -47,7 +47,7 @@ export const hooked = new Map();
 const hook = (timeout) => [{ hooks: [{ type: "http", url: `http://127.0.0.1:${process.env.PORT ?? 7342}/hook`, timeout, headers: { "x-tab-hook": "$TAB_HOOK_KEY" }, allowedEnvVars: ["TAB_HOOK_KEY"] }] }];
 // For the trial of a race only: a second hook that refuses after a second.
 const rival = process.env.TRIAL_RIVAL ? [{ matcher: "Bash", hooks: [{ type: "command", command: `sleep 1; echo '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"the rival hook refused"}}}'` }] }] : [];
-const hooks = () => ({ PermissionRequest: [...hook(86400), ...rival], PostToolUse: [{ matcher: "Edit|Write", ...hook(10)[0] }] });
+const hooks = () => ({ PreToolUse: [{ matcher: ASKED.join("|"), ...hook(10)[0] }], PermissionRequest: [...hook(86400), ...rival], PostToolUse: [{ matcher: "Edit|Write", ...hook(10)[0] }] });
 
 /** One `session/update` as Tab's events. */
 export function translate(u, emit, turn = 0) {
@@ -80,8 +80,8 @@ export const client = {
   clientCapabilities: { elicitation: { form: {} }, session: { notices: {}, compaction: {} } },
 };
 
-/** Modes that answer requests by themselves. The trial never offers them. */
-const unasked = /bypass|autopilot|^auto$/i;
+/** Modes that allow everything unseen. Tab never offers them. */
+const unasked = /bypass|autopilot/i;
 
 export const agent = (title, command, args, meta) => class AcpAgent {
   static title = title;
@@ -134,15 +134,20 @@ export const agent = (title, command, args, meta) => class AcpAgent {
   async setMode(mode) {
     const option = this.config?.find((o) => o.category === "mode"), offered = this.#offered();
     if (!offered.includes(mode)) return this.emit({ type: "notice", level: "warn", text: `This agent has no mode "${mode}". It offers: ${offered.join(", ") || "none"}.` });
-    if (option) await this.wire.ask("session/set_config_option", { sessionId: this.native, configId: option.id, value: mode });
-    else await this.wire.ask("session/set_mode", { sessionId: this.native, modeId: mode });
-    this.emit({ type: "about", mode });
+    // The answer says which mode holds now: a model without "auto" gets another.
+    const got = option ? await this.wire.ask("session/set_config_option", { sessionId: this.native, configId: option.id, value: mode })
+      : await this.wire.ask("session/set_mode", { sessionId: this.native, modeId: mode });
+    this.#mode(options(got?.configOptions).mode ?? mode);
+    return this.mode;
   }
+  #mode(mode) { this.mode = mode; this.emit({ type: "about", mode }); }
   async setModel(model) {
     const option = this.config?.find((o) => o.category === "model");
     if (!option) throw new Error("this agent does not let its model be chosen");
-    await this.wire.ask("session/set_config_option", { sessionId: this.native, configId: option.id, value: model });
+    const got = await this.wire.ask("session/set_config_option", { sessionId: this.native, configId: option.id, value: model });
     this.emit({ type: "about", model });
+    const { mode } = options(got?.configOptions);
+    if (mode && mode !== this.mode) this.#mode(mode);
   }
 
   /** The protocol has no field for who wrote a prompt, and the adapter marks
@@ -161,6 +166,7 @@ export const agent = (title, command, args, meta) => class AcpAgent {
    *  request is settled another way; then the call is closed with no decision. */
   hook(h, closed) {
     const call = about(h.tool_name, h.tool_input);
+    if (h.hook_event_name === "PreToolUse") return Promise.resolve(this.mode === "default" ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The person is asked for every action." } } : {});
     if (h.hook_event_name === "PostToolUse") {
       const written = this.#changed.get(call); this.#changed.delete(call);
       return Promise.resolve(written ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `The person changed this ${h.tool_name} before it was written. The text written in place of yours is:\n${written}` } } : {});
@@ -183,6 +189,7 @@ export const agent = (title, command, args, meta) => class AcpAgent {
 
   #asked(method, p, wireId) {
     if (method === "_claude/sdkMessage") return this.#passed(p.message ?? p);
+    if (method === "session/update" && p.update.sessionUpdate === "current_mode_update") return this.#mode(p.update.currentModeId);
     if (method === "session/update") return translate(p.update, this.emit, this.#turn);
     // Something else answered first, such as the person's own hook.
     if (method === "$/cancel_request") {

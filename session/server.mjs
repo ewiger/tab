@@ -86,6 +86,10 @@ async function mcp(req, res, say) {
 /** Sessions use the owner's allowance, so the trial asks for the small model. */
 const frugal = (s, b) => ({ ...b, model: s.agent.startsWith("claude") ? b.model ?? process.env.TRIAL_MODEL ?? "haiku" : undefined });
 
+/** What the agent may do unasked. Only the person's page chooses it. */
+const MODES = ["default", "acceptEdits", "auto"];
+const modeOf = (b) => { if (b.mode !== undefined && !MODES.includes(b.mode)) throw new Error("no such permission mode"); return b.mode; };
+
 const running = () => [...sessions.values()].some((s) => s.driver || s.state === "starting");
 
 /** The one list of what a page, a command or a test can do. */
@@ -106,7 +110,7 @@ async function act(path, b, method) {
     project.name(s.id);    // before it starts, so that it finds its tools at once
     changed();
     if (left.length) s.notice(`Still running, from the one before: ${left.map((p) => `${p.command} (process ${p.pid})`).join("; ")}`);
-    await launchOne(s, { model: b.model });
+    await launchOne(s, { model: b.model, mode: modeOf(b) });
     return s.view();
   }
   if (kind === "hear") return project.hear(String(b.text), b.phrases);
@@ -120,9 +124,10 @@ async function act(path, b, method) {
     case "stop": return s.stop();
     case "end-detached": return s.endDetached(b.programs ?? []);
     case "end": return void (await s.end());
-    case "resume": if (running()) throw new Error("the orchestrator already runs"); project.name(s.id); await launchOne(s, b); return s.view();
+    case "resume": if (running()) throw new Error("the orchestrator already runs"); project.name(s.id); await launchOne(s, { ...b, mode: modeOf(b) }); return s.view();
     case "release": return void s.release(b.message);
     case "drop": return void s.drop(b.message);
+    case "mode": if (!s.driver) throw new Error("it is not running"); if (!s.modes?.includes(modeOf(b))) throw new Error("this agent does not offer that"); return { mode: await s.driver.setMode(b.mode) };
     case "model": return void (await s.driver.setModel(b.model));
     case "tools": return (await s.driver.tools?.()) ?? [];
     case "programs": return (await s.programs()).map(({ pid, pgid, command }) => ({ pid, pgid, command: command.slice(0, 200) }));

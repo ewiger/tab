@@ -85,7 +85,7 @@ function fakeEar() {
 
 /** An orchestrator that runs nothing and does what the test says. */
 function fakeLink() {
-  let view: LinkView = { state: "none", items: [], waiting: [], model: null, asks: 0, stopped: false };
+  let view: LinkView = { state: "none", items: [], waiting: [], model: null, mode: null, asks: 0, stopped: false };
   let ear: (n: News) => void = () => undefined;
   const nothing = () => Promise.resolve();
   const link = {
@@ -95,11 +95,12 @@ function fakeLink() {
       ear = l;
       return () => undefined;
     },
-    start: vi.fn(() => {
+    start: vi.fn<Link["start"]>(() => {
       view = { ...view, state: "ready" };
       return Promise.resolve();
     }),
     resume: nothing,
+    setMode: vi.fn<Link["setMode"]>((mode) => Promise.resolve(mode)),
     hear: vi.fn<Link["hear"]>(() => Promise.resolve({ kind: "sent", waits: false, held: false })),
     send: vi.fn<Link["send"]>(() => Promise.resolve({ kind: "sent", waits: false, held: false })),
     endDetached: nothing,
@@ -440,6 +441,19 @@ describe("the voice button", () => {
     voice.begin();
     expect(hash()).toBe("#/p/tab/boards");
     expect(agent.link.hear).toHaveBeenCalledTimes(words.length);
+  });
+
+  it("starts with the permissions chosen before, and says when the model has no Auto", async () => {
+    const { guide, agent } = setup();
+    await guide.allow("acceptEdits");
+    expect(agent.link.setMode).not.toHaveBeenCalled();
+    await guide.startOrchestrator("haiku");
+    expect(agent.link.start).toHaveBeenCalledWith("haiku", "acceptEdits");
+    agent.link.setMode.mockResolvedValueOnce("acceptEdits");
+    await guide.allow("auto");
+    expect(guide.get().note).toContain("no Auto");
+    await guide.allow("default");
+    expect(guide.get()).toMatchObject({ mode: "default", note: null });
   });
 
   it("keeps a message that did not arrive, and can send it again", async () => {

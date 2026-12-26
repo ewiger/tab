@@ -99,7 +99,7 @@ if (["agent", "acp"].includes(process.argv[2])) {
   const protocol = (m) => {
     const say = (result) => line({ jsonrpc: "2.0", id: m.id, result });
     if (m.method === "initialize") say({ protocolVersion: 1, agentInfo: { name: "stand-in", version: "0" }, agentCapabilities: { mcpCapabilities: { http: !process.env.TRIAL_NO_TOOLS } } });
-    else if (m.method === "session/new") { const t = m.params.mcpServers[0]; if (t) server = { url: t.url, token: t.headers[0].value.slice(7) }; say({ sessionId: session, modes: { currentModeId: "default", availableModes: [{ id: "default", name: "Ask" }] } }); }
+    else if (m.method === "session/new") { const t = m.params.mcpServers[0]; if (t) server = { url: t.url, token: t.headers[0].value.slice(7) }; say({ sessionId: session, modes: { currentModeId: "default", availableModes: ["default", "acceptEdits", "auto", "bypassPermissions"].map((id) => ({ id, name: id })) } }); }
     else if (m.method === "session/prompt") {
       prompted = m.id;
       const [first, given] = m.params.prompt;

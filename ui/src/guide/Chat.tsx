@@ -314,11 +314,11 @@ export function Chat({ onClose }: { onClose?: () => void }) {
               <>
                 <StartOrchestrator />
                 {view.state === "ended" && view.items.length > 0 && (
-                  <button type="button" className="button button--small" onClick={() => run(link.resume())}>
+                  <button type="button" className="button button--small" onClick={() => run(link.resume(state.mode))}>
                     Go on with this one
                   </button>
                 )}
-                <p className="small muted">Claude Code, with your sign-in, in the folder that dev.sh was given. It asks before every action.</p>
+                <p className="small muted">Claude Code, with your sign-in, in the folder that dev.sh was given. What it may do without asking is set below.</p>
               </>
             )}
           </div>

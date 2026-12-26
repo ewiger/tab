@@ -75,7 +75,7 @@ waits on the server's hive endpoints to run over HTTP.
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
 | doing | **The code editor**, for code and cards | Two candidates are in `trial/editor/`, one of them the VS Code workbench. Neither is in the UI, and the owner has not chosen | [[tab-0012#the-editor]] |
-| doing | **The agent chat**, on a par with the agents' own applications | One orchestrator, beside every screen. It asks before every action, and has no list of earlier conversations | [[tab-0012#the-agents]] |
+| doing | **The agent chat**, on a par with the agents' own applications | One orchestrator, beside every screen. It has no list of earlier conversations | [[tab-0012#the-agents]] |
 | doing | **The microphone** in the chat, the composer and the editor | It is in the voice button. The composer and the editor have none | [[tab-0012#voice]] |
 
 ## Broken
@@ -103,7 +103,9 @@ waits on the server's hive endpoints to run over HTTP.
   a project, where a person speaks and types at the foot of one conversation.
   Everything written appears in it at once, and stays until it has reached the
   orchestrator. Tab acts on clear commands, such as "open the board", and on
-  "emergency shutdown"; everything else is a message. While the chat is open the
+  "emergency shutdown"; everything else is a message. *Permissions* sets what
+  the orchestrator may do without asking: nothing, edits, or what Claude Code
+  finds safe, and it can be changed in the middle of a conversation. While the chat is open the
   context panel is folded, unless an issue is picked. It needs `dev.sh --voice`
   and the page on port 5173. *Layouts* in the project menu, marked as a trial,
   shows three arrangements of the screen.
@@ -197,6 +199,8 @@ npm test
 
 ## Changelog
 
+- 2026-12-26: the person chooses in the chat what the orchestrator may do
+  without asking.
 - 2026-12-26: the chat takes the place of the bar at the foot of the page, whose
   words did not always reach the orchestrator.
 - 2026-12-26: the voice button, the tour, the chat and the layouts come from

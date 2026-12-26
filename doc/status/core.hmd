@@ -99,7 +99,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 - **An orchestrator that Tab starts** — `session/`, on `127.0.0.1:7342`: one
   Claude Code session through the Agent Client Protocol, with a token of its
-  own, every permission asked for in the page, and a stop that ends the agent
+  own, the permissions the person chose, asked for in the page, and a stop that ends the agent
   and what it started, and says what it could not check. macOS only.
   [[/issues/0013-design-tab-as-the-workplace]]
 - **Speech on this machine** — `voice/` speaks with Kokoro, and `hearing/`
