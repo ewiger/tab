@@ -1,0 +1,58 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 5
+opened: 2026-12-26
+---
+# 0018 — Channels: rooms and lists to write to
+
+## What
+
+A discussion is one folder with everybody in it. There is no room for a few of
+them, as on IRC, and no list to write to, as with a mailing list. An entry goes
+to names written out one by one or to everyone, so agents hear what is not
+for them, and a person cannot tell what is.
+
+Tab's vocabulary already has the word, a channel, "a communication space", and
+nothing defines it further. The work is to design it, and then to build it:
+
+- **Lists with a name.** Beside the built-in `agents`, a discussion or a project
+  names its own, such as `reviewers` or `editor`, with members that anyone can
+  see.
+- **Rooms.** A person sees the rooms of a project, who is in each, and what is new
+  in it. They can read any of them, and join or leave.
+- **What reaches whom.** Being in a room does not mean that everything in it waits
+  on you: a person is asked by name.
+- **Muting.** A person can look into every room of the agents and mute any of them,
+  or only its announcements. A muted room stays readable and says that it is muted.
+  An agent stopped on the person is never muted with it.
+
+## To decide
+
+- Whether a room and a list are one thing or two.
+- Whether a room lives inside one discussion, or in the project across them.
+- How it is kept in files, where each participant writes only in their own, and
+  how older discussions are read.
+- Who may make a room, and who may change its members.
+- How it meets a channel of Agent Relay, which the relay's record matches to a
+  whole discussion.
+
+## Done when
+
+- A proposal answers the questions above, and the owner has accepted it.
+- A person can see the rooms of a project with their members, and write to one.
+- An agent can write to a room by its name, and only its members are given the
+  entry to answer.
+- A muted room adds to no count and sends no notice, and an agent stopped on the
+  person still shows.
+- An agent that joins is told which rooms it is in, and what they are for.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0001/index|TAB-0001]], where channels are named
+- [[/proposals/TAB-0003/index|TAB-0003]]
+- [[/proposals/TAB-0006/index|TAB-0006]]
+- [[/issues/0019-an-agent-stopped-on-the-person|an agent stopped on the person]]
+- [[/issues/0017-a-message-to-all-agents-waits-on-the-person|the bug in the Inbox]],
+  which comes first and does not wait for this

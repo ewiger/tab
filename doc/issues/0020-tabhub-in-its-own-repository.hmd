@@ -1,0 +1,51 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-12-26
+---
+# 0020 — TabHub becomes a project of its own
+
+## What
+
+TabHub is a commercial project from now on, in a repository of its own. Tab's
+repository keeps Tab: the local application, its command line and its UI. What
+belongs to hosting, Supabase first of all, leaves with TabHub.
+
+**First, converge.** The split starts from a `main` that holds the open work, so
+that nothing is moved twice:
+
+- the uncommitted work in the main checkout;
+- the two-crates branch, which moves Tab's crates and still holds TabHub's.
+
+The trials of issue 0013 are not merged: they are thrown away or rewritten once
+the owner has decided, and they do not hold the split up.
+
+**Then, split:**
+
+- **To TabHub:** its server and its store, `supabase/`, its tracker, its proposal,
+  its genome card, and [[/issues/0007-start-tabhub|the issue that starts it]].
+- **In Tab:** the README, the stack, the glossary, the CI and the proposals no
+  longer say that TabHub is built here. The boundary stays: Tab knows nothing of
+  accounts, of Supabase or of a hosted database.
+
+## To decide
+
+- Where the repository is, who can see it, and under which licence.
+- Whether TabHub's history moves with it, or it starts from a copy.
+- How TabHub gets the shell it shares with Tab, and the server's types.
+
+## Done when
+
+- The open work above is on `main`, and its checks pass there.
+- TabHub builds and passes its tests in its own repository, without this one
+  beside it.
+- Nothing in Tab's repository builds, tests or describes TabHub as a part of it,
+  and Tab's own checks pass.
+- TabHub's files are taken out of Tab only after they are safe in the new
+  repository.
+
+## Related
+
+- [[/proposals/TAB-0001/index|TAB-0001]]
+- [[/proposals/TAB-0009/index|TAB-0009]]

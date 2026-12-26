@@ -67,6 +67,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
 | todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
+| todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
 | backlog | **Agents, language servers and voice behind the server** | Waits on the design (issue 0013) | [[tab-0012#the-agents]], [[tab-0012#the-editor]], [[tab-0012#voice]] |
 
 ## Broken
@@ -226,6 +227,7 @@ cargo test
 - 2026-12-26: Tab is one crate, `tab`, at the repository root. The crates
   `tab-core`, `tab-vault`, `tab-discussion`, `tab-board` and `tab-hive` are its
   modules, with no change in behaviour.
+- 2026-12-26: running an HQL cell of a card is an open row (issue 0014).
 - 2026-12-26: card revisions, and the agents, language servers and voice, are
   open rows, from TAB-0012 (issue 0013).
 - 2026-12-26: issues are typed cards read through `hql`, and `kanban.yaml` is

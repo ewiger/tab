@@ -39,7 +39,8 @@ function useShortcuts(project: string | null) {
         if (e.key === "i") navigate({ screen: "inbox", project });
         if (e.key === "s") navigate({ screen: "sessions", project });
         if (e.key === "k") navigate({ screen: "knowledge", project, path: null });
-        if (e.key === "a") navigate({ screen: "activity", project });
+        if (e.key === "t") navigate({ screen: "status", project, view: "report", show: "all" });
+        if (e.key === "a") navigate({ screen: "status", project, view: "log", show: "all" });
         if (e.key === "v" && HIVE_ENABLED) navigate({ screen: "hive", project, tab: null });
         if (e.key === "b") navigate({ screen: "boards", project, board: null, issue: null });
         return;

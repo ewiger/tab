@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FEEDBACK_KINDS, type Event, type FeedbackKind } from "../api/types";
-import { entryName } from "../lib/format";
+import { entryName, subjectFrom } from "../lib/format";
 
 /** What the composer holds before it is sent. */
 export interface Draft {
@@ -36,7 +36,9 @@ interface Props {
 export function Composer({ draft, onChange, onSend, addressees, answerable, writesAs, fixedAddress = false, onCancel }: Props) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = draft.subject.trim() !== "" && draft.body.trim() !== "" && draft.to !== "" && !sending;
+  // A subject left empty is taken from the text, so a quick message needs none.
+  const subject = draft.subject.trim() === "" ? subjectFrom(draft.body) : draft.subject;
+  const ready = subject !== "" && draft.body.trim() !== "" && draft.to !== "" && !sending;
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
 
   async function submit(e: { preventDefault(): void }) {
@@ -45,7 +47,7 @@ export function Composer({ draft, onChange, onSend, addressees, answerable, writ
     setSending(true);
     setError(null);
     try {
-      await onSend(draft);
+      await onSend({ ...draft, subject });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -91,7 +93,7 @@ export function Composer({ draft, onChange, onSend, addressees, answerable, writ
         </label>
         <label className="field field--grow">
           <span className="field__label">Subject</span>
-          <input type="text" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder="A short subject" />
+          <input type="text" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder={subject === "" ? "Optional: the first line is used" : subject} />
         </label>
       </div>
       <div className="composer__write">
@@ -115,7 +117,7 @@ export function Composer({ draft, onChange, onSend, addressees, answerable, writ
               Cancel
             </button>
           )}
-          <button type="submit" className="button button--primary" disabled={!ready}>
+          <button type="submit" className="button button--primary" disabled={!ready} title={ready || sending ? undefined : "Write a message first"}>
             {sending ? "Sending…" : "Send"}
           </button>
         </div>

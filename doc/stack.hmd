@@ -77,7 +77,10 @@ keep it current when the stack changes. The reasons for the stack are in
 - `hql` 0.8.0 or later is a dependency of Tab at run time, not only of its
   documentation: `tab` runs it to read the boards. Tab's HQL is in
   `doc/.hql/lib/tab/`, is compiled into the binary, and runs with `--bare`, so
-  HQL that a project brings is never run.
+  reading a board does not depend on the HQL a project brings.
+- A project's own HQL, the cells in its cards and the modules they import, is
+  part of its knowledge base, and Tab may run it through `hql` when a person
+  asks for it. Opening a card never runs a cell.
 - `hmd lint` from `doc/` must pass. `hql render` re-renders the generated
   views, with HQL 0.8.0 or later.
 

@@ -1,7 +1,7 @@
 //! Running `hql` over a vault. The program and its module are Tab's own,
 //! `doc/.hql/lib/tab/kanban/` in Tab's repository, carried in the binary: a
-//! project needs no HQL of its own, and Tab never runs HQL that a project
-//! brought.
+//! project needs no HQL of its own, and reading its boards never runs HQL that
+//! it brought.
 
 use std::fmt;
 use std::fs;

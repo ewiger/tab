@@ -18,7 +18,7 @@ afterEach(() => {
 
 describe("following a project live", () => {
   it("appends an agent's new entry to the conversation and counts it in the inbox", async () => {
-    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const list = await screen.findByRole("list", { name: "Conversation" });
     await waitFor(() => expect(screen.getByTestId("menu-inbox-count").textContent).toBe("3"));
     await waitFor(() => expect(screen.getByTestId("live-indicator").textContent).toBe("live"));
@@ -34,7 +34,7 @@ describe("following a project live", () => {
   });
 
   it("ignores another session's entries in the conversation, but counts them", async () => {
-    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const list = await screen.findByRole("list", { name: "Conversation" });
     await waitFor(() => expect(screen.getByTestId("menu-inbox-count").textContent).toBe("3"));
     const other = (await client.discussions("tab")).find((d) => d.id !== SESSION);
@@ -47,7 +47,7 @@ describe("following a project live", () => {
   });
 
   it("shows a diagnostic from the stream in the session's banner", async () => {
-    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     await screen.findByRole("list", { name: "Conversation" });
     act(() => {
       client.pushDiagnostic("tab", SESSION, {
@@ -139,7 +139,7 @@ describe("inviting an agent", () => {
     const user = userEvent.setup();
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const panel = await screen.findByRole("complementary", { name: "Roster" });
     await user.click(within(panel).getByRole("button", { name: "Invite agent" }));
     await user.type(within(panel).getByRole("textbox", { name: "Name" }), "dave");
@@ -160,7 +160,7 @@ describe("inviting an agent", () => {
   it("selects the prompt when the clipboard refuses", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: () => Promise.reject(new Error("denied")) } });
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const panel = await screen.findByRole("complementary", { name: "Roster" });
     await user.click(within(panel).getByRole("button", { name: "Invite agent" }));
     await user.type(within(panel).getByRole("textbox", { name: "Name" }), "dave");
@@ -174,7 +174,7 @@ describe("inviting an agent", () => {
 
   it("shows the server's refusal of a person's name", async () => {
     const user = userEvent.setup();
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const panel = await screen.findByRole("complementary", { name: "Roster" });
     await user.click(within(panel).getByRole("button", { name: "Invite agent" }));
     await user.type(within(panel).getByRole("textbox", { name: "Name" }), "jo");

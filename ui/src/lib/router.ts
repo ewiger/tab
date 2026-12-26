@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** The sections of the project menu, in its order. */
-export type Section = "boards" | "sessions" | "inbox" | "knowledge" | "activity" | "hive";
+export type Section = "boards" | "knowledge" | "sessions" | "inbox" | "status" | "hive";
 /** The sections that arrive in later phases. */
 export type LaterSection = "discussions" | "agents" | "team";
 
@@ -13,13 +13,20 @@ export type Route =
   | { screen: "sessions"; project: string }
   | { screen: "session"; project: string; id: string; entry: string | null; tab: SessionTab }
   | { screen: "knowledge"; project: string; path: string | null }
-  | { screen: "activity"; project: string }
+  | { screen: "status"; project: string; view: StatusView; show: LogShow }
   | { screen: "hive"; project: string; tab: HiveTab | null }
   | { screen: "boards"; project: string; board: string | null; issue: string | null }
   | { screen: "later"; project: string; section: LaterSection }
   | { screen: "missing"; hash: string };
 
-export type SessionTab = "conversation" | "summary" | "plan";
+/** The tabs of a session. A link that names none opens the conversation when it names an entry, and Status otherwise. */
+export type SessionTab = "status" | "conversation" | "summary" | "plan";
+
+/** The two views of the Status section: the report, and the log of every event. */
+export type StatusView = "report" | "log";
+
+/** What the log starts with: every event, or the status questions and their answers. */
+export type LogShow = "all" | "status";
 
 /** The tabs of the Hive section; null opens the first the project has. */
 export type HiveTab = "population" | "genomes" | "interactions" | "leaps" | "seeds";
@@ -35,7 +42,11 @@ function isLater(s: string): s is LaterSection {
 }
 
 function isTab(s: string | null): s is SessionTab {
-  return s === "conversation" || s === "summary" || s === "plan";
+  return s === "status" || s === "conversation" || s === "summary" || s === "plan";
+}
+
+function defaultTab(entry: string | null): SessionTab {
+  return entry === null ? "status" : "conversation";
 }
 
 /** Where a project opens: its boards. */
@@ -63,12 +74,19 @@ export function parseRoute(hash: string): Route {
       const id = rest[0];
       if (id === undefined) return { screen: "sessions", project };
       const tab = query.get("tab");
-      return { screen: "session", project, id, entry: query.get("entry"), tab: isTab(tab) ? tab : "conversation" };
+      const entry = query.get("entry");
+      return { screen: "session", project, id, entry, tab: isTab(tab) ? tab : defaultTab(entry) };
     }
     case "knowledge":
       return { screen: "knowledge", project, path: rest.length === 0 ? null : rest.join("/") };
+    case "status": {
+      const view = rest[0];
+      if (view === undefined) return { screen: "status", project, view: "report", show: "all" };
+      return view === "log" ? { screen: "status", project, view, show: query.get("show") === "status" ? "status" : "all" } : { screen: "missing", hash };
+    }
+    // The log was a section of its own, Activity, and its links still open it.
     case "activity":
-      return { screen: "activity", project };
+      return { screen: "status", project, view: "log", show: "all" };
     case "hive": {
       const which = rest[0];
       if (which === undefined) return { screen: "hive", project, tab: null };
@@ -98,15 +116,15 @@ export function hrefFor(route: Route): string {
       return `#/p/${enc(route.project)}/sessions`;
     case "session": {
       const query = new URLSearchParams();
-      if (route.tab !== "conversation") query.set("tab", route.tab);
+      if (route.tab !== defaultTab(route.entry)) query.set("tab", route.tab);
       if (route.entry !== null) query.set("entry", route.entry);
       const q = query.toString();
       return `#/p/${enc(route.project)}/sessions/${enc(route.id)}${q === "" ? "" : `?${q}`}`;
     }
     case "knowledge":
       return `#/p/${enc(route.project)}/knowledge${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
-    case "activity":
-      return `#/p/${enc(route.project)}/activity`;
+    case "status":
+      return `#/p/${enc(route.project)}/status${route.view === "report" ? "" : `/log${route.show === "all" ? "" : `?show=${route.show}`}`}`;
     case "hive":
       return `#/p/${enc(route.project)}/hive${route.tab === null ? "" : `/${route.tab}`}`;
     case "boards": {

@@ -56,7 +56,7 @@ describe("the project menu", () => {
 
 describe("a session's conversation", () => {
   it("sets human feedback apart from agent entries", async () => {
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const list = await conversation();
     const human = [...list.querySelectorAll<HTMLElement>('article[data-line="human"]')];
     const agent = [...list.querySelectorAll<HTMLElement>('article[data-line="agent"]')];
@@ -79,7 +79,7 @@ describe("a session's conversation", () => {
 
   it("fills To and Re when replying to an entry", async () => {
     const user = userEvent.setup();
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     await conversation();
     await user.click(screen.getByRole("button", { name: "Reply to Carol 22:20" }));
     const to = screen.getByRole("combobox", { name: "To" });
@@ -90,7 +90,7 @@ describe("a session's conversation", () => {
 
   it("writes feedback that answers the entry and leaves the inbox", async () => {
     const user = userEvent.setup();
-    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     await conversation();
     await waitFor(() => expect(screen.getByTestId("menu-inbox-count").textContent).toBe("3"));
 
@@ -109,9 +109,24 @@ describe("a session's conversation", () => {
     expect(within(list).getByText("A few proposals").closest("article")?.getAttribute("data-line")).toBe("human");
   });
 
+  it("sends a message with no subject under its first line", async () => {
+    const user = userEvent.setup();
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
+    await conversation();
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send instanceof HTMLButtonElement && send.disabled).toBe(true);
+    expect(send.title).toBe("Write a message first");
+    await user.type(screen.getByRole("textbox", { name: "Feedback text" }), "Only English.");
+    await user.click(send);
+    await waitFor(async () => {
+      const written = (await client.events("tab", SESSION, "human")).at(-1);
+      expect(written?.subject).toBe("Only English.");
+    });
+  });
+
   it("filters to the entries addressed to the person", async () => {
     const user = userEvent.setup();
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const list = await conversation();
     await user.selectOptions(screen.getByRole("combobox", { name: "Filter entries" }), "me");
     expect(list.querySelectorAll('article[data-line="human"]')).toHaveLength(0);
@@ -120,7 +135,7 @@ describe("a session's conversation", () => {
   });
 
   it("shows the roster and the summary's waiting list in the context panel", async () => {
-    openAt(`#/p/tab/sessions/${SESSION}`);
+    openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const panel = await screen.findByRole("complementary", { name: "Roster" });
     for (const name of ["Alice", "Bob", "Carol", "Jo"]) expect(within(panel).getByText(name)).toBeTruthy();
     expect(within(panel).getByText("tab-c2")).toBeTruthy();
@@ -128,7 +143,7 @@ describe("a session's conversation", () => {
   });
 
   it("shows what waits on each agent, and opens its entries", async () => {
-    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     const panel = await screen.findByRole("complementary", { name: "Roster" });
     const roster = await client.discussion("tab", SESSION);
     const counts = await Promise.all(

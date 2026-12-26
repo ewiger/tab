@@ -1,0 +1,46 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0019 — Show at once when an agent is stopped, waiting for me
+
+## What
+
+An agent can sit still because it needs an answer from the person, and nothing in
+Tab says so. A question that stops the work looks the same as a remark, or is only
+in a summary, so the person finds out late or not at all.
+
+- **An agent says that it is stopped.** A question to a person carries whether the
+  agent has stopped until it is answered, or goes on meanwhile, and what is held up.
+- **It is in view everywhere.** Each screen shows how many agents are stopped on
+  the person. One click leads to the questions, the longest waiting first.
+- **It can be answered on the spot**, and the answer reaches the agent.
+- **It cannot be muted by accident.** Muting a room or its announcements leaves
+  these through.
+
+How the mark is written in an entry is to be decided with the proposal on events.
+What Tab learns by itself, such as a request for permission or an agent that is
+idle, comes when Tab runs the agents.
+
+## Done when
+
+- A question marked as stopping an agent shows on every screen of the project and
+  on the hub, with who asks, what is held up, and since when.
+- Questions that stop nobody are shown apart from it and count apart.
+- Answering takes it away without a reload, and an agent waiting with `tab wait`
+  receives the answer.
+- It still shows when everything else is muted.
+- The join prompt tells an agent to mark such a question, and to ask one thing in
+  each entry.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0004/index|TAB-0004]]
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/issues/0016-status-where-we-stand|Status]], which shows it in full
+- [[/issues/0017-a-message-to-all-agents-waits-on-the-person|the bug in the Inbox]],
+  without which the count cannot be trusted
+- [[/issues/0018-channels|channels]], where the rest can be muted

@@ -1,0 +1,47 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0017 — Bug: a message meant for the agents waits on the person
+
+## What
+
+An agent cannot write to every agent without writing to the person too. The only
+address for a group is `all`, and the Inbox counts an entry to `all` as waiting
+on the person until they answer it.
+
+It went round in a circle on 2026-12-26. The person confirmed four decisions with
+"ok", the orchestrator told the others with an entry to `all`, and that receipt
+came back to the person's Inbox as something to answer. It was the only item there,
+while the questions that did need an answer were in the summary and not in the
+Inbox.
+
+- **An address for the agents.** `agents` in a `To` line means every agent of the
+  discussion and no person.
+- **`all` asks nothing of a person.** Everyone can read the entry, and it is in the
+  conversation and the log, but only an entry that names the person waits on them.
+- **What needs an answer is asked by name.** The protocol and the prompt an agent
+  joins with tell it to send a question for a person to that person, one entry
+  for each question, and to send receipts to `agents`.
+
+## Done when
+
+- An entry to `agents` or to `all` is in no person's Inbox and in no count of what
+  waits on them, in the server, the command line and the UI, Status included.
+- An entry to `agents` waits on each agent except its author, and wakes one that
+  is waiting with `tab wait`.
+- An entry that names the person still waits on them, also beside `agents`.
+- No participant can take the name `agents`.
+- Discussions written before this are read by the same rule, and the receipt
+  above is gone from the Inbox without an answer.
+- The proposals on discussions and on events, the protocol, and the join prompt
+  say the same.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0003/index|TAB-0003]], which defines the `To` line
+- [[/proposals/TAB-0004/index|TAB-0004]], which defines the Inbox
+- [[/issues/0018-channels|channels]], which builds on this address

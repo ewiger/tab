@@ -218,11 +218,11 @@ describe("a session from the board", () => {
 });
 
 describe("the project menu", () => {
-  it("starts with Boards, then Sessions, and a project opens on its boards", async () => {
+  it("starts with Boards, then Knowledge, and a project opens on its boards", async () => {
     openAt("#/p/tab");
     const menu = await screen.findByRole("navigation", { name: "Project menu" });
     const names = within(menu).getAllByRole("link").map((a) => a.querySelector("span")?.textContent);
-    const sections = ["Boards", "Sessions", "Inbox", "Knowledge", "Activity", ...(HIVE_ENABLED ? ["Hive"] : [])];
+    const sections = ["Boards", "Knowledge", "Sessions", "Inbox", "Status", ...(HIVE_ENABLED ? ["Hive"] : [])];
     expect(names.slice(0, sections.length)).toEqual(sections);
     expect(within(menu).getByRole("link", { name: "Boards" }).getAttribute("aria-current")).toBe("page");
   });

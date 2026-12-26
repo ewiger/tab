@@ -32,7 +32,7 @@ async function projectIndex(client: TabClient, project: string): Promise<Hit[]> 
       kind: "session" as const,
       label: shortSession(s.id),
       detail: s.goal ?? s.title ?? "",
-      href: hrefFor({ screen: "session", project, id: s.id, entry: null, tab: "conversation" }),
+      href: hrefFor({ screen: "session", project, id: s.id, entry: null, tab: "status" }),
       text: `${s.id} ${s.title ?? ""} ${s.goal ?? ""}`,
     })),
     ...events.map((e) => ({

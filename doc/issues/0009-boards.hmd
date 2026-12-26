@@ -1,7 +1,6 @@
 ---
 type: TabKanbanCard
-column: doing
-priority: 2
+column: done
 opened: 2026-12-06
 ---
 # 0009 — Boards: the Kanban board in the project view

@@ -68,6 +68,10 @@ These are the owner's, and the design works within them.
 - Everything about voice is configurable, in Tab's settings file.
 - One agent is the main orchestrator, and what is spoken goes to it. Tab itself
   answers only the few commands named under *The voice button and the tour*.
+- The owner speaks English to Tab, and Tab answers in English.
+- "Emergency shutdown" is the phrase that stops every agent.
+- When the owner decides something by voice, Tab offers to write it on their line
+  of the discussion, and they confirm it.
 - One large button starts a spoken conversation. Tab speaks, and switches its own
   screens while it does.
 - Stopping agents is part of this feature, and not a later addition.
@@ -176,6 +180,10 @@ talks to by default.
 - When there is no orchestrator, Tab MUST say so and offer to start one. It
   keeps what was said until then, and gives it to no other agent.
 - A person can still open any other agent and type to it.
+- When the person seems to decide something in the chat, Tab MUST offer to write
+  it on the human line of the discussion, in the words it will have there. It is
+  written only when the person confirms it, and only then is it a decision for
+  the other agents.
 - The orchestrator directs the other agents, and does not gain the person's
   authority. It MUST NOT answer another agent's request for permission.
 
@@ -197,10 +205,11 @@ A person can stop what agents are doing at once, whatever else is going on.
   person sends it or drops it.
 - Files stay as they are when an agent is stopped. Tab shows what it changed, so
   that the person can keep it or undo it.
-- **Stopping by voice.** A recording that holds a stop phrase and nothing else
-  stops every agent of the project. Tab MUST act on it itself and not pass it to
-  the orchestrator, which may be the agent that has to stop. A stop phrase inside
-  a longer sentence is a part of the message.
+- **Stopping by voice.** "Emergency shutdown", spoken alone, stops every agent of
+  the project. Tab MUST act on it itself and not pass it to the orchestrator,
+  which may be the agent that has to stop. Inside a longer sentence the phrase is
+  a part of the message. "Stop" alone MUST NOT stop the agents, because it is
+  said too easily.
 
 ### Voice
 
@@ -295,7 +304,7 @@ live = true                 # show the words while speaking
 max_minutes = 5             # the longest recording
 project_vocabulary = true   # give the recogniser the project's own names
 vocabulary = ["HyperMarkDown", "TabHub", "HQL"]
-stop_phrases = ["stop", "stop all agents"]   # [] turns this off
+stop_phrases = ["emergency shutdown"]   # stops every agent; [] turns this off
 
 [voice.speech]
 enabled = true              # answer aloud
@@ -409,14 +418,9 @@ follow = true               # let the screen change while Tab speaks
 - **The editor.** Which of the candidates?
 - **The agents.** Does the Agent Client Protocol carry enough of what Claude
   Code offers, or does Tab also need Claude Code's own interface?
-- **The voice.** Which model understands the owner best? Which languages do they
-  dictate in?
+- **The voice.** Which model understands the owner best?
 - **The voice of Tab.** Are the browser's voices good enough, or is Kokoro the
-  default? In which language does Tab answer?
-- **Decisions by voice.** Agents take a person's decision only from the human
-  line of a discussion. When the person decides something while talking to the
-  orchestrator, does Tab write it there, after asking, so that the other agents
-  can rely on it?
+  default?
 - **TabHub.** Where does an agent of a hosted project run: on a member's
   machine that is connected to TabHub, or on TabHub's own machines? Who pays
   for it, and under whose account?
@@ -441,6 +445,8 @@ follow = true               # let the screen change while Tab speaks
 
 ## Changelog
 
+- 2026-12-26: English, "emergency shutdown" as the stop phrase, and decisions by
+  voice confirmed in writing, from the owner's answers.
 - 2026-12-26: the orchestrator, stopping agents, the voice settings, the local
   speech models, and the voice button with its tour, from the owner's decisions.
 - 2026-12-26: drafted

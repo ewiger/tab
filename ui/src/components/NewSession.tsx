@@ -41,7 +41,7 @@ export function NewSession({ project, initial = {}, onClose }: { project: string
       });
       setNotice(created.warnings.length === 0 ? null : { title: `${created.folder} was created, with a warning`, items: created.warnings });
       changed();
-      navigate({ screen: "session", project, id: created.id, entry: null, tab: "conversation" });
+      navigate({ screen: "session", project, id: created.id, entry: null, tab: "status" });
     } catch (err: unknown) {
       setError(errorMessage(err));
       setSaving(false);

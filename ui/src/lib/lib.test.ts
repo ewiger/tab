@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compareStream, waitingOn, waitingOnAgent } from "../api/derive";
 import type { Event } from "../api/types";
+import { subjectFrom } from "./format";
 import { hrefFor, parseRoute, type Route } from "./router";
 import { resolveCardLink } from "./paths";
 
@@ -72,5 +73,24 @@ describe("card links", () => {
     expect(resolveCardLink("stack.hmd", "../outside.hmd")).toBeNull();
     expect(resolveCardLink("stack.hmd", "https://example.com/a.hmd")).toBeNull();
     expect(resolveCardLink("stack.hmd", "notes.txt")).toBeNull();
+  });
+});
+
+describe("subjectFrom", () => {
+  it("takes the first line that says something, without its marks", () => {
+    expect(subjectFrom("Only English.\nAnd slowly.")).toBe("Only English.");
+    expect(subjectFrom("\n---\n## -  Yes,   stop\tall\n")).toBe("Yes, stop all");
+    expect(subjectFrom("Привет")).toBe("Привет");
+  });
+
+  it("cuts a long line at a word", () => {
+    const subject = subjectFrom("word ".repeat(40));
+    expect(subject.endsWith("word…")).toBe(true);
+    expect([...subject].length).toBeLessThanOrEqual(60);
+    expect([...subjectFrom("x".repeat(200))].length).toBe(60);
+  });
+
+  it("is empty for a text that says nothing", () => {
+    expect(subjectFrom("  \n---\n")).toBe("");
   });
 });

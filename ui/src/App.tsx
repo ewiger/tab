@@ -3,7 +3,6 @@ import { projectProblem } from "./api/derive";
 import { AppProvider, useAsync } from "./lib/app";
 import { HIVE_ENABLED } from "./lib/features";
 import { hrefFor, useRoute, type Route } from "./lib/router";
-import { Activity } from "./screens/Activity";
 import { Boards } from "./screens/Boards";
 import { Hive } from "./screens/Hive";
 import { Hub } from "./screens/Hub";
@@ -12,6 +11,7 @@ import { Knowledge } from "./screens/Knowledge";
 import { Later } from "./screens/Later";
 import { Session } from "./screens/Session";
 import { Sessions } from "./screens/Sessions";
+import { Status } from "./screens/Status";
 import { Shell } from "./shell/Shell";
 import { Workspace } from "./shell/ContextPanel";
 
@@ -27,8 +27,8 @@ function Screen({ route }: { route: Route }) {
       return <Session key={`${route.project}/${route.id}`} project={route.project} id={route.id} entry={route.entry} tab={route.tab} />;
     case "knowledge":
       return <Knowledge key={route.project} project={route.project} path={route.path} />;
-    case "activity":
-      return <Activity key={route.project} project={route.project} />;
+    case "status":
+      return <Status key={route.project} project={route.project} view={route.view} show={route.show} />;
     case "hive":
       if (!HIVE_ENABLED) {
         return (

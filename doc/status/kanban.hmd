@@ -44,10 +44,10 @@ then the archive.
 <!-- hql:output hash=7c9660ef8378 status=ok -->
 | lane    | issues |
 | ------- | ------ |
-| backlog | 1      |
-| todo    | 5      |
-| doing   | 3      |
-| done    | 0      |
+| backlog | 5      |
+| todo    | 7      |
+| doing   | 2      |
+| done    | 2      |
 | archive | 4      |
 <!-- /hql:output -->
 
@@ -76,13 +76,15 @@ range(0, depth)
 | format(as = Markdown)
 ```
 <!-- hql:output hash=413449cfbcbb status=ok -->
-| backlog                                            | todo                                                        | doing                                               | done |
-| -------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- | ---- |
-| 0004 — Find out what Agent Relay actually provides | 0006 — Prototype the UI shell on fixture data               | 0001 — Publish the repository and its first commit  |      |
-|                                                    | 0002 — The Agent Relay and UI notes are empty               | 0009 — Boards: the Kanban board in the project view |      |
-|                                                    | 0013 — Design the code editor, the agents, and voice in Tab | 0007 — Start TabHub on a local Supabase stack       |      |
-|                                                    | 0005 — Specify the Tab domain model                         |                                                     |      |
-|                                                    | 0003 — CI: build, test, and lint the vault                  |                                                     |      |
+| backlog                                            | todo                                                           | doing                                                            | done                                                |
+| -------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| 0007 — Start TabHub on a local Supabase stack      | 0006 — Prototype the UI shell on fixture data                  | 0013 — Design the code editor, the agents, and voice in Tab      | 0009 — Boards: the Kanban board in the project view |
+| 0004 — Find out what Agent Relay actually provides | 0020 — TabHub becomes a project of its own                     | 0016 — Status: where we stand, who is working, and what happened | 0001 — Publish the repository and its first commit  |
+| 0002 — The Agent Relay and UI notes are empty      | 0017 — Bug: a message meant for the agents waits on the person |                                                                  |                                                     |
+| 0005 — Specify the Tab domain model                | 0019 — Show at once when an agent is stopped, waiting for me   |                                                                  |                                                     |
+| 0003 — CI: build, test, and lint the vault         | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells    |                                                                  |                                                     |
+|                                                    | 0015 — Listen to a card in Knowledge                           |                                                                  |                                                     |
+|                                                    | 0018 — Channels: rooms and lists to write to                   |                                                                  |                                                     |
 <!-- /hql:output -->
 
 ## Archive
