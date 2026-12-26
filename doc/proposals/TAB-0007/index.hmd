@@ -145,9 +145,9 @@ A project is a Git repository with a vault, registered with Tab by its path.
   registered and shown as having no vault.
 - A project's name defaults to the repository directory's name, and MUST be
   unique among the registered projects.
-- The registered projects are kept in `projects.toml`, in Tab's directory
-  under the operating system's configuration directory (`~/.config/tab/` on
-  Linux, `~/Library/Application Support/tab/` on macOS):
+- The registered projects are kept in `projects.toml`, in Tab's configuration
+  directory, `~/.tab/` on every operating system, beside `settings.toml`.
+  `TAB_CONFIG_DIR` names another directory instead:
 
   ```toml
   [[project]]

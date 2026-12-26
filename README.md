@@ -63,6 +63,9 @@ tab events ui-shell --follow                             # follow it in the term
 echo "Keep it flat." | tab feedback ui-shell --to alice --kind decision --subject menu
 ```
 
+Tab keeps its list of projects, your settings, and the background server's log
+in `~/.tab/`. Set `TAB_CONFIG_DIR` to use another directory.
+
 Every command takes `--json`, so agents can read discussions too. For
 development, `tab serve --dev` with `npm run dev` in `ui/` serves the UI with
 hot reload; `npm run dev` alone shows the prototype on example data.

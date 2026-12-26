@@ -62,7 +62,7 @@ then the archive.
 | todo    | 4      |
 | doing   | 3      |
 | done    | 0      |
-| archive | 1      |
+| archive | 2      |
 <!-- /hql:output -->
 
 ## Board
@@ -112,5 +112,6 @@ issues
 <!-- hql:output hash=9f3896a8ca27 status=ok -->
 | id   | title                                                       |
 | ---- | ----------------------------------------------------------- |
+| 0010 | Keep Tab's own files in `~/.tab/`                           |
 | 0008 | Tab as the hive's bus: agents coordinate through Tab itself |
 <!-- /hql:output -->

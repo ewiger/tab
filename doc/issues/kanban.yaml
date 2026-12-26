@@ -20,7 +20,7 @@ board:
     { name: "doing", description: "Issues that are currently being worked on." },
     { name: "done", description: "Issues that have been completed." }
   ]
-  last_id: 9
+  last_id: 10
   items:
     backlog:
       - id: "0004"
@@ -50,6 +50,9 @@ board:
         title: "Publish the repository and its first commit"
         file: "0001-publish-the-repository.hmd"
     done:
+      - id: "0010"
+        title: "Keep Tab's own files in ~/.tab/"
+        file: "archive/0010-keep-tabs-files-in-home.hmd"
       - id: "0008"
         title: "Tab as the hive's bus: agents coordinate through Tab itself"
         file: "archive/0008-tab-as-the-hives-bus.hmd"
