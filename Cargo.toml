@@ -1,12 +1,32 @@
 [package]
-name = "tab"
+name = "tab-ai"
 description = "The Tab local application: the command line, the HTTP API, and the server for the web UI"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.98"
 license = "GPL-3.0-only"
 repository = "https://github.com/ewiger/tab"
-publish = false
+readme = "README.md"
+# What the package ships. `ui/dist` is ignored by Git, and it is listed here so
+# that an installed `tab` carries the web UI: run `npm run build` in `ui/`
+# before publishing.
+include = [
+    "/src/**",
+    "/build.rs",
+    "/ui/dist/**",
+    "/doc/.hql/lib/tab/kanban/*.hql",
+    "/README.md",
+    "/LICENSE",
+]
+
+# The package is `tab-ai` because `tab` is taken on crates.io. The library and
+# the command are both `tab`.
+[lib]
+name = "tab"
+
+[[bin]]
+name = "tab"
+path = "src/main.rs"
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -31,17 +31,24 @@ Tab does not run agents and is not an orchestration framework. Agents run
 wherever they run, and Tab is the workspace around them.
 
 > **Status: pre-alpha.** The server, the command line and the web UI work end to
-> end on real projects. Nothing is released yet, and the formats may still
+> end on real projects. The first release is out, and the formats may still
 > change.
 
 ## Quick start
 
-You need [rustup](https://rustup.rs), Node.js 24 or later, and
-[HQL](https://hql-lang.org) 0.8.0 or later, which Tab runs to read a project's
-boards. Build the UI first, because the binary carries it:
+You need [rustup](https://rustup.rs), and [HQL](https://hql-lang.org) 0.8.0 or
+later, which Tab runs to read a project's boards. The crate is `tab-ai`, and the
+command it installs is `tab`:
 
 ```sh
 cargo install hql --locked
+cargo install tab-ai --locked
+```
+
+To install from source, you also need Node.js 24 or later. Build the UI first,
+because the binary carries it:
+
+```sh
 git clone https://github.com/ewiger/tab && cd tab
 (cd ui && npm ci && npm run build)
 cargo install --path . --locked

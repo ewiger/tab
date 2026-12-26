@@ -19,7 +19,7 @@ pub const PLACEHOLDER: &str = "<!doctype html>
 answers under <a href=\"/api/health\"><code>/api</code></a>.</p>
 <p>To put the UI in the binary, build it, then build <code>tab</code> again:</p>
 <pre>cd ui &amp;&amp; npm ci &amp;&amp; npm run build
-cd .. &amp;&amp; cargo build -p tab</pre>
+cd .. &amp;&amp; cargo build</pre>
 </body>
 </html>
 ";
