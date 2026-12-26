@@ -26,8 +26,11 @@ the HyperMarkDown extension for VS Code.
 - The editor saves by itself, and `Cmd+S` saves at once. When the file has changed on
   disk, it stops saving that file and shows both versions, so that neither the person's
   text nor an agent's is lost.
-- Multi-cursor, Vim keys, the person's own shortcuts and theme, and staging in Git are
-  all in the first version. Vim keys can be turned off.
+- Multi-cursor, the person's own shortcuts and theme, and staging in Git are all in the
+  first version.
+- So are Vim keys and Sublime Text's keys. The person picks the keys in the settings, and
+  VS Code's are the default. Sublime's are the list of Microsoft's extension, under the MIT
+  licence, which worked in VS Code's parts when tried.
 - The terminal is not in the first version.
 
 ## The order of the work
@@ -58,7 +61,8 @@ the HyperMarkDown extension for VS Code.
 - An agent's change is reviewed here, and accepted or refused in parts.
 - A change on disk is told at once, and no save loses it, also when the editor saves by
   itself while an agent writes the same file.
-- A person can work with several cursors, with Vim keys, and with shortcuts and a theme of
+- A person can work with several cursors, with VS Code's, Sublime Text's or Vim's keys, and
+  with shortcuts and a theme of
   their own, which are still there after a restart.
 - A person can stage and unstage a file or a part of it, and commit.
 - The other screens do not load the editor, and open as fast as before.
