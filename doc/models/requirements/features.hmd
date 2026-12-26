@@ -1,0 +1,35 @@
+# Features
+
+What Tab has to be good at, in the owner's order: the few features without which
+a person would still work somewhere else. This card says what each one is for.
+It does not say how far it has got, which is in [[status/index|the trackers]],
+and the full inventory, feature by feature, is
+[[genome/tab|Tab's genome]].
+
+## The essential features
+
+| | Feature | A person can | Decided in | Work |
+| --- | --- | --- | --- | --- |
+| 1 | **Code editor** | Read and change any file of the project, with a file tree, search, language servers and diffs, and review what agents changed. It is made of VS Code's own parts, and not the whole of it | [Workplace](../../proposals/TAB-0012/index.hmd) | [editor](../../issues/0025-the-code-editor.hmd), [safe saving](../../issues/0024-refuse-a-save-over-a-changed-card.hmd) |
+| 2 | **A chat that knows the context** | Say "this card" or "this function", and be understood, because the open card, file or selection goes with the message | [Workplace](../../proposals/TAB-0012/index.hmd) | [context](../../issues/0023-the-chat-knows-what-is-open.hmd) |
+| 3 | **Messages that arrive** | Write to an agent or a channel, and see that the message was delivered and answered | [Messaging](../../proposals/TAB-0013/index.hmd) | [delivery](../../issues/0026-messages-that-arrive.hmd), [channels](../../issues/0018-channels.hmd), [stopped agents](../../issues/0019-an-agent-stopped-on-the-person.hmd) |
+| 4 | **Several agents** | Start agents, give them work, see which of them wait, and stop one or all | [Workplace](../../proposals/TAB-0012/index.hmd) | [several agents](../../issues/0027-several-agents.hmd) |
+| 5 | **Work as a flowchart** | See what an agent did as blocks and arrows, and open any step | [Messaging](../../proposals/TAB-0013/index.hmd) | [flowchart](../../issues/0029-an-agents-work-as-a-flowchart.hmd) |
+| 6 | **Room on the screen** | Fold the menu on the left and the chat on the right, and find every section of the menu working | [UI shell](../../proposals/TAB-0002/index.hmd) | [folding](../../issues/0022-fold-the-menu-and-the-chat.hmd), [the menu](../../issues/0028-the-rest-of-the-project-menu.hmd) |
+| 7 | **Cards read aloud and summarised** | Listen to a card, or to a short summary of it | [Workplace](../../proposals/TAB-0012/index.hmd) | [listening](../../issues/0015-listen-to-a-card.hmd) |
+| 8 | **Questions in HQL** | Ask about cards, and also about agents, prompts and messages | [Messaging](../../proposals/TAB-0013/index.hmd) | [agents in HQL](../../issues/0030-ask-hql-about-agents-and-prompts.hmd), [cells in Knowledge](../../issues/0014-hypermarkdown-and-hql-in-knowledge.hmd) |
+
+## What they all rest on
+
+- **One command starts everything**, the agents and the voice included:
+  [[/issues/0031-one-program-to-start|one program to start]].
+- **Tab knows who is asking**, before it has a terminal:
+  [[/issues/0032-a-token-for-tabs-server|a token for the server]].
+- **People decide.** An agent never writes a person's decision, whichever feature
+  it works through: [[/proposals/TAB-0005/index|Agents and AI]].
+
+## Keeping this card
+
+A feature joins the list when a person would leave Tab for want of it, and only
+the owner changes the order. The *Work* column names issues that are open or were
+the ones to build it, and changes when an issue is split or replaced.

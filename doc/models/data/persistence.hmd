@@ -1,0 +1,78 @@
+# Persistence
+
+What Tab stores, where, and who may write it. The files of a project are the
+record. Tab has no database.
+
+## In the project's repository
+
+| What | Where | Written by | Committed |
+| --- | --- | --- | --- |
+| Cards | the vault, `*.hmd` | people and agents, and Tab when a person saves or moves an issue | yes |
+| Discussions | `discussion/` in the vault | each participant, in their own file | no |
+| Memory and notes | `memory/` and `notes/` in the vault | people and agents, never Tab by itself | no |
+| Seeds of a hive | `seeds/` in the vault | Tab, when a person assembles one | yes |
+
+Tab writes a file and never commits one. The commit stays with the person.
+
+## In the person's home
+
+Tab's own directory is `~/.tab/`, or the one `TAB_CONFIG_DIR` names.
+
+| What | File | Lost if deleted |
+| --- | --- | --- |
+| The registered projects | `projects.toml` | The list; no project is touched |
+| The person's name | `settings.toml` | The name, until it is set again |
+| A server that Tab started in the background | `server-<address>-<port>.pid` and `.log` | How `tab stop` finds it |
+| The sockets of the voice and the hearing | `run/` | Nothing that lasts |
+
+The registry and the settings are read again on every request, so a change made on
+the command line shows without a restart.
+
+## Beside the orchestrator's server
+
+`session/.run/` holds the record of the orchestrator's session, so that it can be
+resumed, and the token of the running server. Both are readable only by the
+person. The conversation itself stays with the agent's runtime, and is read
+back from it.
+
+## In memory, and gone with the process
+
+- **The event index**: the last read of each discussion, which is how a rewritten
+  entry is noticed. It starts empty with each server.
+- **The orchestrator's events, queue and open requests**, in `session/`.
+
+## In the browser
+
+The theme, and what the voice button and the chat remember, are in the browser's
+local storage. They are a convenience, and no other part of Tab reads them.
+
+## Rules for writing
+
+- **A participant's file only grows.** Tab appends an entry and changes nothing
+  before it.
+- **A person's feedback goes to their own file** under `feedback/`, and an agent's
+  entry to its own file. Tab refuses to write an agent's entry under a
+  person's name.
+- **Tab never writes a discussion's summary or plan** once it has created the
+  discussion.
+- **A card is written only inside the vault.** A path that leaves it, a symbolic
+  link, a hidden folder, a nested vault and `discussion/` are all refused.
+- **A card is replaced whole or not at all**, and so are the registry and the
+  settings.
+- **The last save of a card wins.** Nothing tells a person that the card changed
+  while they edited it.
+- **Moving an issue changes only its `column` and `priority`**, and the priority
+  of issues in its way. It is refused on a board that has changed since.
+
+## Decided or proposed, and not in the code
+
+- A save names the revision it started from, and is refused when the file has
+  changed:
+  [saving without losing an edit](../../proposals/TAB-0012/index.hmd#saving-without-losing-an-edit).
+- The event index survives a restart, and holds the rewrites a person accepted:
+  [the event index](../../proposals/TAB-0004/index.hmd#the-event-index).
+- New sessions keep their messages in SQLite, in
+  `~/.tab/projects/<project>/messages.sqlite3`, and the discussion folder becomes
+  an export: [the log](../../proposals/TAB-0013/index.hmd#the-log).
+- Voice settings in `settings.toml`:
+  [the voice settings](../../proposals/TAB-0012/index.hmd#the-voice-settings).

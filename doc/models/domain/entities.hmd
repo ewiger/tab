@@ -1,0 +1,111 @@
+# Entities
+
+The entities Tab's code has, what each one holds, and how they relate.
+[The glossary](../../wiki/glossary.hmd) names the whole vocabulary, one line
+each; this card covers the part of it that exists.
+
+## How they relate
+
+```mermaid
+erDiagram
+    PROJECT ||--o| VAULT : has
+    VAULT ||--o{ CARD : holds
+    VAULT ||--o{ DISCUSSION : holds
+    CARD }o--o{ CARD : references
+    DISCUSSION ||--o{ PARTICIPANT : "lists in its roster"
+    DISCUSSION ||--o{ EVENT : contains
+    EVENT }o--o| EVENT : answers
+    VAULT ||--o{ BOARD : has
+    BOARD ||--|{ COLUMN : has
+    COLUMN ||--o{ ISSUE : holds
+    ISSUE ||--|| CARD : "is written in"
+```
+
+## Identities
+
+Three identities are kept apart, as distinct types in `src/model.rs`:
+
+| Identity | Names | Owned by |
+| --- | --- | --- |
+| `MemberId` | A person or an agent, whatever it runs in | Tab |
+| `RuntimeSessionId` | A running instance of an agent | the runtime; Tab only shows it |
+| `CollaborationSessionId` | A context for work on one subject | Tab |
+
+A member stays the same when it moves to another runtime session, and a
+collaboration session goes on after the runtime sessions in it end. In the files,
+a member is a participant's name and a collaboration session is a discussion's
+folder name.
+
+## Projects and people
+
+| Entity | Holds | Identified by |
+| --- | --- | --- |
+| **Project** | Its name, its path, its vault if it has one, and a status: `ok`, `missing` or `no-vault` | Its name, unique among the registered projects |
+| **Person** | The name they write feedback as | That name; Tab serves one person |
+
+The status is worked out from the disk each time and is never stored.
+
+## Knowledge
+
+| Entity | Holds | Identified by |
+| --- | --- | --- |
+| **Vault** | A folder with `.hmd/`, at the repository's root or in `doc/` | Its path |
+| **Card** | Its source, a title, its references and its backlinks | Its path in the vault |
+| **Reference** | The text as written, where it stands, and its target: a card, none, several candidates, or outside the vault | Its place in the card |
+
+A card's title is its frontmatter `title`, or else its first top heading, or else
+its name.
+
+## Work
+
+| Entity | Holds | Identified by |
+| --- | --- | --- |
+| **Board** | Columns in flow order, and what is wrong with the board as a whole | The folder its issues are in |
+| **Column** | Its name, a description, its issues, and whether they carry a priority | Its name |
+| **Issue** | A title, priority, opening date, summary, related cards, and what is wrong with its card | The number its file name starts with |
+
+An issue is a card typed as a `TabKanbanCard`. The type is written once, in HQL,
+in `doc/.hql/lib/tab/kanban/mod.hql`. A card that claims the type and breaks it is
+shown with its problem, and is not hidden.
+
+## Communication
+
+| Entity | Holds | Identified by |
+| --- | --- | --- |
+| **Discussion** | A title, a goal, a roster, its events, a summary and a plan | Its folder, `YYYY-MM-DD-<slug>-NN` |
+| **Participant** | A name, a kind (`agent` or `human`), a role, and an agent's runtime session | Its name within the discussion |
+| **Event** | Its line, author, time, subject, addressees, the event it answers, a body, where it was read, and a kind on the human line | `<discussion>/<author>/<ordinal>` |
+| **Diagnostic** | What breaks the protocol, with the file, the line and the event concerned | — |
+
+An event's line is `agent` or `human`, and follows from where its file sits. The
+kinds of the human line are `decision`, `correction`, `approval`, `question`
+and `note`.
+
+## The hive
+
+| Entity | Holds |
+| --- | --- |
+| **Genome** | Genes, a kind (`organism`, `runtime` or `product`), a generation and a parent |
+| **Gene** | A name, a contract, a record, and whether it is active and expressed |
+| **Organism** | Its generations, each with a genome and a seal: `open`, `intact` or `broken` |
+| **Run** | The organism and generation that ran, the product gene it expresses, and the outcome |
+| **Leap** | Where it starts from, and whether it was authorised |
+| **Seed** | The genomes it gathers, and a note |
+
+## The orchestrator's session
+
+`session/` has a type of its own, in `session/agents/session.mjs`: the agent's
+kind, its name, the folder it works in, a title, the runtime's own session
+identifier, a state, a queue of messages, and the requests that wait on the
+person. [The life of an agent](../behavior/agent-lifecycle.hmd) has its states.
+It is not yet joined to the participants of a discussion: the two share no
+identity.
+
+## Named, and not in the code
+
+Organization, team, permission, channel, message, task and artifact are words of
+the vocabulary with no type behind them. Which of them become cards and which
+become database records is open, in
+[[/issues/0005-specify-the-domain-model|the domain model issue]].
+[Messaging](../../proposals/TAB-0013/index.hmd) proposes the shapes of a channel,
+a message and a step.

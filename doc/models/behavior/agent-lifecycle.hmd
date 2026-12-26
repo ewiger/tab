@@ -1,0 +1,74 @@
+# The life of an agent
+
+How an agent comes to work in a project, and how it stops.
+[Agents and AI](../../proposals/TAB-0005/index.hmd) decides what an agent is, and
+[Workplace](../../proposals/TAB-0012/index.hmd) how Tab runs one.
+
+## Two kinds of agent
+
+| | An agent a person runs | The orchestrator |
+| --- | --- | --- |
+| Runs in | Any runtime, outside Tab | `session/`, through the Agent Client Protocol |
+| Joins by | A join prompt that Tab writes and the person pastes | The voice button or the chat |
+| Tab can stop it | No | Yes |
+| How many | Any number | One at a time |
+
+An agent a person runs has no state in Tab. Tab knows it by its row in a roster
+and by the entries it writes. The rest of this card is about the orchestrator.
+
+## Its states
+
+```mermaid
+stateDiagram-v2
+    [*] --> ended
+    ended --> starting: start or resume
+    starting --> idle: ready
+    starting --> ended: failed, or stopped meanwhile
+    idle --> working: a message goes out
+    working --> waiting: it asks the person
+    waiting --> working: answered
+    working --> idle: the turn ends
+    waiting --> idle: the turn ends
+    idle --> ended: its process ends
+    working --> ended: its process ends
+    waiting --> ended: its process ends
+```
+
+*Stopped* is not one of these states. It is a mark on the session that says a person
+stopped it, and it stays until that person sends something.
+
+- **Starting.** It works in one folder: this checkout, or the one `workplace.sh`
+  was given. The person chooses what it may do unasked. A new start replaces
+  the session Tab knew; the runtime keeps the earlier conversation.
+- **Waiting.** A request for permission, or a question, waits for the person. Only
+  the person's page can answer it.
+- **Leading.** Tab holds the role and the agent does not. The agent that leads has
+  two tools, to show one of Tab's screens and to say a sentence. Neither
+  changes anything.
+- **Ended.** The session can be resumed. What was in its queue is held.
+
+## Stopping
+
+A stop is the same from the button and from the stop phrase:
+
+1. The mark is set and the queue is held, before anything else.
+2. The agent is interrupted, and the programs it started for its work are ended.
+3. An agent still busy after five seconds has its process ended as well.
+4. Tab looks at what still runs, and reports that, not what it asked for.
+
+- A program that has detached from the agent is named and left running. The person
+  confirms before Tab ends it.
+- An agent that goes on by itself after a stop is stopped again, and the third time
+  its process is ended.
+- Files stay as they are.
+
+This works on macOS only.
+
+## Decided or proposed, and not in the code
+
+- Several agents side by side, each with a worktree when the person wants one:
+  [the agents](../../proposals/TAB-0012/index.hmd#the-agents).
+- `tab agent stop` on the command line, and a keyboard shortcut:
+  [stopping agents](../../proposals/TAB-0012/index.hmd#stopping-agents).
+- A stored record of each turn, tool call and change:
+  [the steps of the work](../../proposals/TAB-0013/index.hmd#the-steps-of-the-work).

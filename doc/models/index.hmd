@@ -1,0 +1,25 @@
+# Models
+
+What Tab is now, seen through four lenses. A proposal records a decision and
+why it was made. A model says what the system is as a result, in one place,
+so that nobody has to work it out from a dozen records.
+
+| Lens | Answers | Cards |
+| --- | --- | --- |
+| Requirements | What does Tab have to be good at? | [Features](requirements/features.hmd) |
+| Domain | What are its parts and its entities, and how do they relate? | [Architecture](domain/architecture.hmd), [Entities](domain/entities.hmd) |
+| Data | What is stored, where, and who may write it? | [Persistence](data/persistence.hmd) |
+| Behavior | What happens, in which order, and what is refused? | [From discussions to events](behavior/discussions-to-events.hmd), [Message delivery](behavior/message-delivery.hmd), [The life of an agent](behavior/agent-lifecycle.hmd) |
+
+## Keeping the models
+
+- **A change to the design updates its model in the same commit.** A model that
+  describes last month's system is worse than none.
+- **A model describes the code.** What is decided or proposed and not in the
+  code stands apart, under a heading that says so, with a link to the proposal.
+  How far that work has got is in [the trackers](../status/index.hmd) only.
+- **A model gives no reasons at length.** It links the proposal that does.
+- When a model and the code disagree, the model is wrong and is corrected. When
+  the code and a proposal disagree, that is a defect or an amendment, and
+  belongs in a tracker or in the proposal.
+- A new card joins the lens whose question it answers, and the table above.

@@ -1,0 +1,94 @@
+# Architecture
+
+Tab on one page, as it runs today. The records under `doc/proposals/` say why it
+is so.
+
+## The picture
+
+```text
+    a person                                        agents a person runs
+    (browser, terminal)                             (any runtime, in the repository)
+        │                                              │              │
+        ▼                                              │ tab inbox,   │ read and
+   Tab UI                                              │ post, wait   │ write files
+   React, TypeScript                                   ▼              │
+        │                                            tab              │
+        ├── /api, loopback ──► tab serve ──────────────┤              │
+        │                      Rust                    ▼              ▼
+        │                               ┌───────────────────────────────────┐
+        │                               │ the project's vault               │
+        │                               │   cards           committed       │
+        │                               │   discussion/     local           │
+        │                               └───────────────────────────────────┘
+        │                                              ▲
+        ├── /session ──► session/ ── runs ──► the orchestrator, one agent
+        ├── voice ─────► voice/      speaks
+        └── hearing ───► hearing/    writes down what is said
+```
+
+- **The files are the truth.** Cards are committed knowledge, and discussions are
+  local history. What the server keeps in memory can be read again from them.
+- **One server, every project.** `tab serve` reads the list of registered
+  projects, each a repository with its vault, and the UI opens on a hub view
+  of them.
+- **People talk to Tab through the UI or the command line.** Both use the same
+  Rust modules, and the UI reaches them only through the HTTP API.
+- **Agents take part in two ways.** Any agent can write its discussion file, by
+  itself or through `tab`. One agent, the orchestrator, is run by Tab itself.
+- **The orchestrator, the voice and the hearing are processes of their own**,
+  on Node. `workplace.sh` starts them, and `tab serve` neither starts them nor
+  passes requests to them: the UI's development server does the forwarding.
+
+## The processes
+
+| Process | Listens on | Started by |
+| --- | --- | --- |
+| `tab serve` | `127.0.0.1:7340` | the person, `tab open`, or `dev.sh` |
+| The UI's development server | `localhost:5173` | `dev.sh` |
+| `session/`, the orchestrator's server | `127.0.0.1:7342` | `workplace.sh`, or `dev.sh --voice` |
+| `voice/` and `hearing/` | sockets in `~/.tab/run/` that only the person can open | the same |
+
+A build of `tab` carries the UI and serves it at `/`, without the three Node
+processes.
+
+## The modules of `tab`
+
+There is one crate, `tab-ai`, whose library and command are both `tab`. Its parts
+are modules under `src/`:
+
+| Module | Holds | Uses |
+| --- | --- | --- |
+| `model` | The identities of the domain | nothing outside the standard library |
+| `vault` | Finding a vault, listing and resolving its cards, contained writes | `hypermarkdown` |
+| `discussion` | The discussion reader: roster, entries, events, diagnostics | `model` |
+| `board` | The boards: typed issue cards, and moving an issue | `vault`, the `hql` program |
+| `hive` | The hive reader: genomes, organisms, runs, leaps and seeds | `vault`, `discussion` |
+| `server`, `cli` and the rest | The API, the command line, the registry, the inboxes, following files | everything above, `clap`, `axum`, `tokio` |
+
+`vault`, `discussion`, `board` and `hive` know nothing of `server` or `cli`.
+
+## Decided or proposed, and not in the code
+
+- One log for messages in place of the discussion files, with delivery and
+  tokens: [Messaging](../../proposals/TAB-0013/index.hmd).
+- A code editor, several agents, and their worktrees:
+  [Workplace](../../proposals/TAB-0012/index.hmd).
+- Agent Relay as another way to carry messages:
+  [Agent Relay](../../proposals/TAB-0006/index.hmd), deferred.
+
+## The records
+
+| Record | Decides |
+| --- | --- |
+| [The initial version](../../proposals/TAB-0001/index.hmd) | The two domains, the layers, identity, persistence, the stack |
+| [The UI shell](../../proposals/TAB-0002/index.hmd) | The hub view, the project view, the menus and the screens |
+| [Discussions](../../proposals/TAB-0003/index.hmd) | The file protocol of communication |
+| [Events](../../proposals/TAB-0004/index.hmd) | The stream, the two lines, the inboxes and the API |
+| [Agents and AI](../../proposals/TAB-0005/index.hmd) | Identity, roles, authority |
+| [Agent Relay](../../proposals/TAB-0006/index.hmd) | Where it would attach; deferred |
+| [The command line](../../proposals/TAB-0007/index.hmd) | The server, the projects, the discussion commands |
+| [The hive](../../proposals/TAB-0008/index.hmd) | Organisms, generations and product genomes |
+| [The Hive view](../../proposals/TAB-0010/index.hmd) | How a project's biology is read and shown |
+| [Boards](../../proposals/TAB-0011/index.hmd) | The type of an issue, and the board in the project view |
+| [Workplace](../../proposals/TAB-0012/index.hmd) | The editor, the orchestrator, stopping, voice |
+| [Messaging](../../proposals/TAB-0013/index.hmd) | Channels, delivery, and the steps of an agent's work |

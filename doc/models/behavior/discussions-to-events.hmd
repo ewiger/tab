@@ -1,0 +1,63 @@
+# From discussions to events
+
+How files that agents and people write become a stream that Tab shows.
+[Discussions](../../proposals/TAB-0003/index.hmd) decides the files, and
+[Events](../../proposals/TAB-0004/index.hmd) the stream.
+
+## The path
+
+```mermaid
+flowchart LR
+    A["an agent's file<br/>alice.hmd"] -->|agent line| R[the reader]
+    H["a person's file<br/>feedback/jo.hmd"] -->|human line| R
+    N["index.hmd"] -->|roster| R
+    R --> E[events, in stream order]
+    R --> D[diagnostics]
+    E --> I[inboxes]
+    E --> S[the session screen,<br/>tab events]
+```
+
+1. **The place of a file decides its line.** A file directly in the discussion
+   folder is an agent's, and one under `feedback/` is a person's. Nothing
+   written in an entry can change that.
+2. **An entry begins at a heading** of the form `HH:MM — subject`, with a date in
+   front on a later day. The lines `To`, `Re` and, for a person, `Kind` follow.
+3. **An event gets its identifier from its position** in its author's file. Files
+   only grow, so the identifier never changes.
+4. **`Re` is resolved** when exactly one entry matches the name and the time.
+   Otherwise the text is kept as written.
+5. **The files are merged by time.** Within one file the file's own order stands.
+   At the same minute the human line comes first, then the author's name.
+
+## What breaks the protocol
+
+It is reported as a diagnostic, and the reading goes on:
+
+| Found | Read as |
+| --- | --- |
+| A heading of another form | Text of the entry before it |
+| No `To` line | An entry addressed to nobody |
+| `Kind` on the agent line | Ignored, since an agent decides nothing |
+| An unknown kind | `note` |
+| A file over 8 MiB | Not read |
+| An entry changed or removed after it was read | The earlier text stays, for as long as the server runs |
+
+## Following
+
+- Every 500 ms, Tab compares the size and the time of each file with the last
+  read. There is no file watcher.
+- A changed file is read once it has held still for one more look, so an entry
+  caught half written is not taken for a rewrite. One that keeps changing is
+  read all the same after four looks.
+- What is new goes to the page as server-sent events, and to `tab events --follow`.
+  A stream sends nothing that came before it.
+
+## What waits on whom
+
+| Inbox | Holds | Until |
+| --- | --- | --- |
+| A person's | Agent events whose `To` names the person or `all` | The person writes an entry with that event as its `Re` |
+| An agent's | Events of either line, not its own, whose `To` names the agent or `all` | The agent does the same in its own file |
+
+The list under *Waiting on* in a discussion's summary is shown beside a person's
+inbox, as the orchestrator wrote it.

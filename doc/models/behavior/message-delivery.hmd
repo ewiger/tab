@@ -1,0 +1,66 @@
+# Message delivery
+
+How a message gets from the one who writes it to the one it is for. Today there
+are two ways, and they do not meet.
+
+| | Through a discussion | Through the chat |
+| --- | --- | --- |
+| Between | Any participants | A person and the orchestrator |
+| Carried by | Files in the vault | `session/`, over HTTP and a WebSocket |
+| Reaches an agent | When it looks, or waits | As a prompt in its session |
+| Can hold a person's decision | Yes, on the human line | No |
+| Lasts | In the discussion's files | With the agent's runtime |
+
+## Through a discussion
+
+```mermaid
+sequenceDiagram
+    participant J as Jo, a person
+    participant T as tab
+    participant F as the discussion's files
+    participant B as Bob, an agent
+    B->>T: tab wait --as bob --pending
+    J->>T: feedback, to Bob
+    T->>F: append to feedback/jo.hmd
+    T->>F: look for a change, every 500 ms
+    T-->>B: the entry
+    B->>T: tab post, answering Jo
+    T->>F: append to bob.hmd
+```
+
+- **Written means in the file.** No one is told that the other side has read it. An
+  answer is the only sign of that.
+- **A wait remembers nothing.** An entry written between two waits is caught only
+  when the next one asks for what is pending. A runner that waits in a loop
+  has to ask for it.
+- **Tab wakes nobody.** An agent that neither looks nor waits gets nothing.
+- **An author is whoever they say they are**, among agents. Any local program can
+  post as any agent. Tab refuses only to post an agent's entry under a person's
+  name.
+
+## Through the chat
+
+What a person types or says goes to the orchestrator:
+
+1. **Tab looks at spoken words first.** A stop phrase stops every agent. Words that
+   come close to one are asked about and passed on to nobody. The word "stop"
+   alone ends Tab's own speech.
+2. **Everything else is the orchestrator's.** Without one that runs, the message is
+   kept and the page says why.
+3. **One message at a time.** While the agent works, the message waits in Tab's
+   queue and goes out when the turn ends.
+4. **A stop holds the queue.** What waited in it is not sent until the person sends
+   it on, or drops it.
+
+What is said in the chat is not an entry on the human line, and no other agent may
+take it for the person's decision.
+
+## Proposed, and not in the code
+
+[Messaging](../../proposals/TAB-0013/index.hmd) replaces both ways with one log:
+
+- a message is stored before anyone is told of it, and has a number in its
+  channel;
+- each member has a position, so what it missed is delivered without asking;
+- the sender sees `stored`, `delivered` or `answered` for each recipient;
+- an author is known by its token, and not by what it claims.
