@@ -25,6 +25,7 @@ There is one crate, `tab`. A new part is a module, not a crate of its own.
   the tour and the chat.
 - `session/`, `voice/` and `hearing/` are Node processes beside `tab`, started by
   `workplace.sh`: the orchestrator's server, and speech in both directions.
+- `dev.sh` runs the API and the UI for development, and with `--voice` these too.
 - `trial/` holds the trials behind them and the code editor. Nothing in Tab
   uses it.
 

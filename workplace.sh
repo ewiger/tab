@@ -1,9 +1,9 @@
 #!/bin/sh
 # Runs what the voice button and the orchestrator need, beside Tab's page, in
 # the foreground: the orchestrator's server on 127.0.0.1:7342, and Tab's voice
-# and hearing on sockets that only you can open. `tab serve` and the page on
-# http://localhost:5173 are started too when they do not run. Ctrl-C ends what
-# this script started, and a running orchestrator with it.
+# and hearing on sockets that only you can open. The page is the one that dev.sh
+# serves on http://localhost:5173, and `dev.sh --voice` runs both. Ctrl-C ends
+# all three, and a running orchestrator with them.
 #
 # No orchestrator starts before its button is pressed. It then works in the
 # folder below, can change it, and asks before every action.
@@ -22,7 +22,7 @@ run="${TAB_CONFIG_DIR:-$HOME/.tab}/run"
 mkdir -p "$run"
 chmod 700 "$run"
 
-for part in ui session voice hearing; do
+for part in session voice hearing; do
   [ -d "$part/node_modules" ] || (cd "$part" && npm ci)
 done
 [ -x session/native/tabproc ] || (cd session && npm run build)
@@ -49,13 +49,4 @@ started="$started $!"
 node hearing/server.mjs "$run/hearing.sock" &
 started="$started $!"
 
-if ! answers http://127.0.0.1:7340/api/health; then
-  if [ -x target/debug/tab ]; then target/debug/tab serve & else tab serve & fi
-  started="$started $!"
-fi
-if ! answers http://localhost:5173/; then
-  (cd ui && VITE_TAB_CLIENT=http exec ./node_modules/.bin/vite --port 5173 --strictPort) &
-  started="$started $!"
-fi
-echo "Open http://localhost:5173/"
 wait "$session"

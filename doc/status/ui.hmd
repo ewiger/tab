@@ -101,8 +101,8 @@ waits on the server's hive endpoints to run over HTTP.
 
 - **The voice button, the tour and the chat** — on every screen of a project:
   speak or type, open a screen by name, a spoken tour of the project, a chat
-  with the orchestrator, and "emergency shutdown". They need `workplace.sh` and
-  the page on port 5173; without it they say that nothing answers. *Layouts* in
+  with the orchestrator, and "emergency shutdown". They need `dev.sh --voice`
+  and the page on port 5173; without it they say that nothing answers. *Layouts* in
   the project menu, marked as a trial, shows three arrangements of the screen.
   [[/issues/0013-design-tab-as-the-workplace]]
 - **Status** — the project menu's Status section in place of Activity, `g t`,

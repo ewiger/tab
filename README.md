@@ -99,13 +99,15 @@ tell a person's decision from another agent's message.
 
 ## Talking to Tab
 
-On macOS, one script runs what the voice button and the orchestrator need, and
-Tab itself when it does not run yet:
+On macOS, the development script also runs what the voice button and the
+orchestrator need:
 
 ```sh
-./workplace.sh                  # the orchestrator works in this checkout
-./workplace.sh ~/code/other     # or in another folder
+./dev.sh --voice                  # the orchestrator works in this checkout
+./dev.sh --voice ~/code/other     # or in another folder
 ```
+
+When Tab runs already, `./workplace.sh` adds only these parts.
 
 Then open `http://localhost:5173/`. Press the button and speak, or type, and
 start an orchestrator in the chat. It is Claude Code with your own sign-in, and
@@ -125,11 +127,10 @@ your `PATH`, name it in `TAB_HQL`.
 The UI with hot reload, on real projects:
 
 ```sh
-cargo run -p tab -- serve --dev                  # the API, on port 7340
-cd ui && VITE_TAB_CLIENT=http npm run dev        # the UI, on port 5173
+./dev.sh        # the API on port 7340, and the UI on port 5173
 ```
 
-`npm run dev` alone shows the UI on example data, with no server. The checks a
+Ctrl-C ends both. `npm run dev` in `ui/` alone shows the UI on example data, with no server. The checks a
 change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 
 ## Repository layout

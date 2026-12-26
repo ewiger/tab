@@ -37,7 +37,7 @@ export function StartOrchestrator({ small = false }: { small?: boolean }) {
         type="button"
         className={`button button--primary${small ? " button--small" : ""}`}
         disabled={off}
-        title={view.state === "absent" ? "The orchestrator's server does not answer. Run workplace.sh in Tab's own folder, and open Tab on localhost:5173." : "Starts Claude Code with your sign-in, in the folder that workplace.sh was given"}
+        title={view.state === "absent" ? "The orchestrator's server does not answer. Run dev.sh --voice in Tab's own folder, and open Tab on localhost:5173." : "Starts Claude Code with your sign-in, in the folder that dev.sh was given"}
         onClick={() => {
           setBusy(true);
           void guide.startOrchestrator(model).finally(() => setBusy(false));
@@ -288,7 +288,7 @@ export function Chat({ onClose }: { onClose?: () => void }) {
             )}
             <ul className="small muted">
               <li>It is Claude Code, with your sign-in and your allowance.</li>
-              <li>It works in the folder that workplace.sh was given, Tab's own unless you named another, and can change it.</li>
+              <li>It works in the folder that dev.sh was given, Tab's own unless you named another, and can change it.</li>
               <li>It asks before every action, reading included, and only a click answers.</li>
               <li>Claude Code keeps the conversation in its own folder, as it does in a terminal.</li>
               <li>The first sentence of each answer is spoken. The rest is here to read.</li>
