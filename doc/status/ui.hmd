@@ -75,7 +75,8 @@ waits on the server's hive endpoints to run over HTTP.
 | todo | **HQL cells in Knowledge.** The saved output first, the code on request, a badge on a stale output, and a Run button | Issue 0014. Run waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
-| todo | **The code editor**, for code and cards | Issue 0025. VS Code's parts in Tab's layout, chosen from the trial in `trial/editor/`. Not in the UI yet | [[tab-0012#the-editor]] |
+| todo | **Diagrams, and the graph of the vault** | Issue 0033. Waits on the renderer | [[tab-0012#the-editor]] |
+| doing | **The code editor**, for code and cards, and every *Edit* button | Issue 0025. VS Code's parts in Tab's layout, chosen from the trial in `trial/editor/`. Not in the UI yet | [[tab-0012#the-editor]] |
 | todo | **Fold the menu and the chat**, each by a button and a shortcut | Issue 0022. The chat closes today; the menu does not | [[tab-0002#the-project-view]] |
 | todo | **The chat knows what is open.** Each message carries the open card, issue or file, and the selection | Issue 0023. Today it carries only the words | [[tab-0012#the-agents]] |
 | todo | **The rest of the project menu.** Agents, Discussions and Team | Issue 0028. Agents and Team can be built from the rosters; Discussions waits on the messages | [[tab-0002#the-project-menu]], [[tab-0013#channels]] |
@@ -204,6 +205,8 @@ npm test
 
 ## Changelog
 
+- 2026-12-27: the editor is started, for code and cards together; diagrams and the graph
+  are an open row (issues 0025 and 0033).
 - 2026-12-26: the editor is chosen; folding the sides, the context of a message,
   the rest of the menu and the flowchart are open rows.
 - 2026-12-26: the person chooses in the chat what the orchestrator may do

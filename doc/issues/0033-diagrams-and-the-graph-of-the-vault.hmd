@@ -1,0 +1,34 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-27
+---
+# 0033 — Diagrams in cards, and the graph of the vault
+
+## What
+
+A `d2#show` or `mermaid#show` fence is shown as source, and there is no picture of how
+the cards of a vault link to each other. The HyperMarkDown extension has both.
+
+- **Diagrams.** `tab` draws them with `d2` and `merman-cli`, which a person installs
+  beside it. The preview shows the drawing with its source behind a switch, and keeps
+  the last good drawing, marked stale, while the source does not draw.
+- **The graph.** Cards as nodes, with links and embeds drawn apart: the whole vault, or
+  one card and its neighbours. A click opens the card.
+
+## Done when
+
+- A card with a D2 and a Mermaid diagram shows both, and follows the source as it is
+  edited.
+- A drawing that takes too long is ended, and one that fails says why.
+- A missing program is named with how to install it, and the source is shown.
+- What a drawing contains cannot run anything in the page.
+- The graph of this repository's vault can be read, zoomed and clicked through.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/issues/0025-the-code-editor|the code editor]], which this is a part of
+- [[/issues/0014-hypermarkdown-and-hql-in-knowledge|the renderer]], which comes first

@@ -71,7 +71,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
 | todo | **Messages that arrive.** One log in SQLite, a position for each member of a channel, and a state for each message | Issue 0026. Waits on the owner accepting the record | [[tab-0013#the-log]], [[tab-0013#delivery]] |
 | todo | **A token for the server.** One for the person's page, and one for each agent that carries its name | Issue 0032. The terminal and the messages need it | [[tab-0013#who-is-writing]], [[tab-0012#security-considerations]] |
-| todo | **Files and language servers for the editor.** Reads and writes of any project file by revision, and a bridge to each language server | Issue 0025 | [[tab-0012#the-editor]] |
+| doing | **Files and language servers for the editor.** Reads and writes of any project file by revision, and a bridge to each language server | Issue 0025 | [[tab-0012#the-editor]] |
+| todo | **Draw D2 and Mermaid diagrams** with `d2` and `merman-cli`, within a time limit | Issue 0033 | [[tab-0012#the-editor]] |
 | backlog | **Several agents**, each with a name and, when wanted, a worktree of its own | Issue 0027. Waits on the messages | [[tab-0012#the-agents]] |
 | backlog | **The steps of an agent's work, and HQL over them** | Issues 0029 and 0030. Waits on the messages | [[tab-0013#the-steps-of-the-work]], [[tab-0013#queries]] |
 | backlog | **One command that starts everything** | Issue 0031 | [[tab-0012#the-agents]], [[tab-0012#voice]] |
@@ -239,6 +240,8 @@ cargo test
 
 ## Changelog
 
+- 2026-12-27: the editor's files and language servers are started, and drawing diagrams
+  is an open row (issues 0025 and 0033).
 - 2026-12-26: the package is named `tab-ai`, since `tab` is taken on crates.io.
   The library and the command stay `tab`. The package carries the built web
   UI, and its first version is 0.1.0.

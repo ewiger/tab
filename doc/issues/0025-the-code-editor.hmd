@@ -1,39 +1,70 @@
 ---
 type: TabKanbanCard
-column: todo
-priority: 2
+column: doing
+priority: 1
 opened: 2026-12-26
 ---
-# 0025 — The code editor in Tab
+# 0025 — The code editor in Tab, for code and for cards
 
 ## What
 
-Tab has no code editor. The trial compared several, and the choice is VS Code's own
-parts, placed in Tab's layout: its file tree, search, source control, editor with
-tabs, and problems, with none of its outer bars.
+Tab has no editor. *Edit* on a card opens a plain text box, and code cannot be opened
+at all. The trial compared several editors, and the choice is VS Code's own parts,
+placed in Tab's layout, with none of its outer bars.
 
-They are built into `ui/` from the trial, with the files and the language servers
-served by `tab`:
+Code and cards are delivered together, and a card is as good to work on in Tab as in
+the HyperMarkDown extension for VS Code.
 
-- `rust-analyzer`, the TypeScript server and `hmd-lsp`;
-- changes as diffs, each accepted or refused by itself;
-- a terminal, which waits for the token;
-- a click on a file or a change in the chat opens it here.
+## Decided
+
+- Code files and cards come in one delivery, and not one after the other.
+- *Edit* on a card opens the editor in the card's place, at full width, with a switch
+  between the source and the preview. The preview shows the text as it is, saved or not.
+- Problems, creating a missing card, HQL cells, D2 and Mermaid diagrams, and the graph
+  of the vault are all in the first version.
+- Pressing *Run* is the consent to run an HQL cell. Nothing runs when a card opens.
+- The terminal is not in the first version.
+
+## The order of the work
+
+1. **The ground.** [[/issues/0032-a-token-for-tabs-server|A token]], because language
+   servers, cells and diagrams start programs, and
+   [[/issues/0024-refuse-a-save-over-a-changed-card|saving by revision]] for every file
+   of the project, with a stream that tells of changes on disk.
+2. **The editor.** One editor, loaded when it is first needed. *Edit* in Knowledge and
+   on an issue opens it, and a Code section has the file tree, tabs and search.
+3. **The languages.** `hmd-lsp`, the TypeScript server and `rust-analyzer`, through
+   `tab`. One that is not installed is named, with how to install it, and the rest works.
+4. **Cards on a par.** [[/issues/0014-hypermarkdown-and-hql-in-knowledge|The renderer
+   and the HQL cells]], then problems, new cards, and
+   [[/issues/0033-diagrams-and-the-graph-of-the-vault|diagrams and the graph]].
+5. **Review.** An agent's change as a diff, accepted or refused in parts, and opened
+   from the chat.
 
 ## Done when
 
 - A person can find, read, edit and save any file of the project, with completion,
-  definitions and problems in Rust, TypeScript and HyperMarkDown.
+  definitions and problems in Rust and TypeScript, and with hover, definitions and
+  problems in HyperMarkDown.
+- Every *Edit* button in Tab opens this editor, and the plain text box is gone.
+- Each thing that the HyperMarkDown extension does with a card works in Tab, or is
+  listed as missing with the reason.
+- A switch to the preview and back keeps the place and the unsaved text.
 - An agent's change is reviewed here, and accepted or refused in parts.
 - A change on disk is told at once, and no save loses it.
 - The other screens do not load the editor, and open as fast as before.
 - Its shortcuts work inside it, and Tab's work outside it.
 - Reads and writes stay inside the project, and people's feedback files are closed
   to it.
+- The published crate stays under the size limit of crates.io.
 - The stack card names what it is built with, and the trackers record it.
 
 ## Related
 
 - [[/proposals/TAB-0012/index|TAB-0012]]
-- [[/issues/0024-refuse-a-save-over-a-changed-card|saving safely]], which comes first
-- [[/issues/0032-a-token-for-tabs-server|the token]], which the terminal waits for
+- [[/proposals/TAB-0002/index|TAB-0002]], whose menu gains the Code section
+- [[/issues/0024-refuse-a-save-over-a-changed-card|saving safely]] and
+  [[/issues/0032-a-token-for-tabs-server|the token]], which come first
+- [[/issues/0014-hypermarkdown-and-hql-in-knowledge|HyperMarkDown and HQL in Knowledge]]
+  and [[/issues/0033-diagrams-and-the-graph-of-the-vault|diagrams and the graph]],
+  which are parts of it
