@@ -46,14 +46,15 @@ function draw() {
   $("stop").disabled = $("end").disabled = s.state === "ended"; $("resume").disabled = s.state !== "ended";
   $("mode").replaceChildren(...s.modes.map((m) => { const o = el("option", "", { default: "Ask first", acceptEdits: "Accept edits", plan: "Plan first" }[m] ?? m.split("#").pop()); o.value = m; return o; })); $("mode").value = s.mode; $("mode").disabled = s.state === "ended";
   $("queue").replaceChildren(...(s.queue.length ? [el("div", "quiet", s.held ? "Held, until you send it or drop it:" : "Sent when the agent is ready:"),
-    ...s.queue.map((q) => el("div", "", `${q.from === "person" ? "" : q.from + ": "}${q.text} `, button("Drop", () => act("drop", { message: q.id })))), ...(s.held && s.state !== "ended" ? [button("Send now", () => act("release"))] : [])] : []));
+    ...s.queue.map((q) => el("div", "", `${q.from === "person" ? "" : q.from + ": "}${q.words?.text ?? q.text} `, button("Drop", () => act("drop", { message: q.id })))), ...(s.held && s.state !== "ended" ? [button("Send now", () => act("release"))] : [])] : []));
 }
 
 const diff = (c) => el("pre", "diff", null, el("span", "quiet", c.path), ...c.hunks.flatMap((h) => h.lines.map((l) => el("span", l[0] === "+" ? "a" : l[0] === "-" ? "d" : "", l))));
 /** A request shows the whole input, and an edit as the change it would make. */
 function given(name, input) {
   if (name === "Bash") return el("pre", "", input.command);
-  if (input?.old_string != null) return diff({ path: input.file_path, hunks: [{ lines: [...input.old_string.split("\n").map((l) => "-" + l), ...input.new_string.split("\n").map((l) => "+" + l)] }] });
+  // An edit streams in, so its parts can still be missing.
+  if (input?.old_string != null && input.new_string != null) return diff({ path: input.file_path, hunks: [{ lines: [...input.old_string.split("\n").map((l) => "-" + l), ...input.new_string.split("\n").map((l) => "+" + l)] }] });
   if (input?.plan) return el("pre", "", input.plan);
   return el("pre", "", JSON.stringify(input, null, 2));
 }
@@ -63,7 +64,7 @@ function show(e) {
   const log = $("log"), stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
   const put = (id, node) => { if (id) parts.set(id, node); if (e.parent) node.classList.add("child"); log.append(node); return node; };
   if (e.type === "text") (parts.get(e.id) ?? put(e.id, el("div", "text " + e.role))).append(e.delta);
-  if (e.type === "user") put(null, el("div", e.from && e.from !== "person" ? "text other" : "text user", e.from && e.from !== "person" ? `From ${e.from}, not from you: ${e.text}` : e.text));
+  if (e.type === "user") put(null, el("div", e.from && e.from !== "person" ? "text other" : "text user", e.from && e.from !== "person" ? `Not from you. ${e.text}${e.words ? `\n${e.words.from}: ${e.words.text}` : ""}` : e.text));
   if (e.type === "tool") {
     const t = parts.get(e.id) ?? put(e.id, el("div", "tool", null, el("strong"), el("span", "quiet")));
     if (e.name || e.title) t.firstChild.textContent = (e.title ?? e.name) + " ";
@@ -84,6 +85,12 @@ function show(e) {
       })));
       a.append(el("br"), button("Send answers", () => act("answer", { ask: e.id, answers })));
     } else a.append(e.change ? diff(e.change) : given(e.name, e.input));
+    const text = e.input?.new_string ?? e.input?.content;
+    if (!e.questions && sessions.find((s) => s.id === open)?.can.change) {
+      const box = el("details", "", null, el("summary", "", text != null ? "Change it, or refuse with a reason" : "Refuse with a reason"));
+      if (text != null) { const t = el("textarea", "change"); t.value = text; t.rows = Math.min(12, text.split("\n").length + 1); t.setAttribute("aria-label", "What to write instead"); box.append(t, button("Allow as changed", () => act("answer", { ask: e.id, text: t.value }))); }
+      const why = el("input", "why"); why.placeholder = "Why not? The agent reads this."; box.append(why, button("Refuse with this reason", () => why.value.trim() && act("answer", { ask: e.id, note: why.value.trim() }))); a.append(box);
+    }
     a.append(...e.options.map((o) => { const b = button(o.label, () => act("answer", { ask: e.id, option: o.id })); return b; }));
   }
   if (e.type === "asked") { const a = parts.get("ask" + e.id); a?.querySelectorAll("button").forEach((b) => (b.disabled = true)); a?.append(el("div", "quiet", "Answer: " + e.answer)); }

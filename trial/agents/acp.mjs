@@ -3,8 +3,10 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { cleanEnv } from "./env.mjs";
+import { randomBytes } from "node:crypto";
+import { cleanEnv, claude } from "./env.mjs";
 import { launch } from "./procs.mjs";
+import { blocks, offer, settings } from "./offer.mjs";
 import { translate as own } from "./claude.mjs";
 
 /** JSON-RPC, one message a line. `on` handles what the agent asks of us. */
@@ -31,6 +33,21 @@ export class Wire {
 const lines = (t) => (t ?? "").split("\n");
 /** The protocol gives a change as the text before and after, not as hunks. */
 const change = (d) => ({ path: d.path, hunks: [{ lines: [...(d.oldText ? lines(d.oldText).map((l) => "-" + l) : []), ...lines(d.newText).map((l) => "+" + l)] }] });
+
+/** The same request, told by the hook and by the protocol. A hook is given no
+ *  tool call id, so the tool and its whole input have to match. */
+const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
+const about = (tool, input) => tool + stable(input);
+
+/** Claude Code calls Tab when it asks and after an edit. A hook can carry what
+ *  the protocol cannot: a changed input, and a reason. It travels with the
+ *  session and is written to no settings file. The key lets a caller show Tab a
+ *  request, and answer none. */
+export const hooked = new Map();
+const hook = (timeout) => [{ hooks: [{ type: "http", url: `http://127.0.0.1:${process.env.PORT ?? 7420}/hook`, timeout, headers: { "x-tab-hook": "$TAB_HOOK_KEY" }, allowedEnvVars: ["TAB_HOOK_KEY"] }] }];
+// For the trial of a race only: a second hook that refuses after a second.
+const rival = process.env.TRIAL_RIVAL ? [{ matcher: "Bash", hooks: [{ type: "command", command: `sleep 1; echo '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"the rival hook refused"}}}'` }] }] : [];
+const hooks = () => ({ PermissionRequest: [...hook(86400), ...rival], PostToolUse: [{ matcher: "Edit|Write", ...hook(10)[0] }] });
 
 /** One `session/update` as Tab's events. */
 export function translate(u, emit, turn = 0) {
@@ -68,16 +85,18 @@ const unasked = /bypass|autopilot|^auto$/i;
 
 export const agent = (title, command, args, meta) => class AcpAgent {
   static title = title;
-  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: false, tasks: false };
-  #asks = new Map(); #turn = 0;
+  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: false, tasks: false, change: !!meta };
+  #asks = new Map(); #turn = 0; #calls = new Map(); #changed = new Map(); #settled = new Map();
   constructor(emit) { this.emit = emit; }
 
-  async start({ cwd, resume, mode = "default", model, id }) {
-    // A job of its own, for its id and its programs. Tab's tools are not passed on here.
-    this.child = launch({ command, args, cwd, env: cleanEnv(), id });
+  async start({ cwd, resume, mode = "default", model, id, mcp }) {
+    if (meta) hooked.set((this.key = randomBytes(24).toString("base64url")), this);
+    // A job of its own, for its id and its programs.
+    this.child = launch({ command, args, cwd, id, env: { ...cleanEnv(), ...(meta && { CLAUDE_CODE_EXECUTABLE: claude, TAB_HOOK_KEY: this.key }) } });
     const failed = new Promise((_, reject) => this.child.once("exit", () => reject(new Error("the agent's process ended"))));
     failed.catch(() => {});
     this.child.stderr.on("data", (d) => this.emit({ type: "log", text: String(d) }));
+    this.child.on("exit", () => hooked.delete(this.key));
     this.child.on("exit", (code, signal) => this.emit({ type: "exit", code, signal }));
     await this.child.ready;
     Object.assign(this, { pid: this.child.pid, start: this.child.start, group: this.child.group });
@@ -88,7 +107,11 @@ export const agent = (title, command, args, meta) => class AcpAgent {
       this.emit({ type: "about", version: [this.about.agentInfo?.name, this.about.agentInfo?.version].filter(Boolean).join(" ") });
       // The history is already on the page, or came from `history`, so take up
       // the session without a replay where the agent offers it.
-      const at = { cwd, mcpServers: [], ...(meta && { _meta: meta }) };
+      // Tab's tools. The token goes over the agent's input, so that it is in no
+      // argument and no environment, which other programs can read.
+      const servers = mcp && caps.mcpCapabilities?.http ? [{ type: "http", name: "tab", url: mcp.url, headers: [{ name: "Authorization", value: "Bearer " + mcp.token }] }] : [];
+      if (mcp && !servers.length) this.emit({ type: "notice", level: "warn", text: "This agent takes no tools from Tab, so it cannot lead." });
+      const at = { cwd, mcpServers: servers, ...(meta && { _meta: meta }) };
       const got = !resume ? await this.wire.ask("session/new", at)
         : caps.sessionCapabilities?.resume ? await this.wire.ask("session/resume", { sessionId: resume, ...at })
         : await this.wire.ask("session/load", { sessionId: resume, ...at });
@@ -122,13 +145,31 @@ export const agent = (title, command, args, meta) => class AcpAgent {
     this.emit({ type: "about", model });
   }
 
-  send(text) {
+  /** The protocol has no field for who wrote a prompt, and the adapter marks
+   *  each as typed by a person. So Tab's sentence says whose words follow, and
+   *  the words themselves go in a block of their own. */
+  send(text, from, words) {
     this.#turn++; this.prompting = true;
     const over = () => { this.prompting = false; };
-    this.wire.ask("session/prompt", { sessionId: this.native, prompt: [{ type: "text", text }] })
+    this.wire.ask("session/prompt", { sessionId: this.native, prompt: blocks(text, words) })
       .finally(over)
       .then((r) => this.emit({ type: "turn", outcome: r.stopReason === "end_turn" ? "done" : r.stopReason }))
       .catch((e) => { this.emit({ type: "notice", level: "error", text: e.message }); this.emit({ type: "turn", outcome: "error" }); });
+  }
+
+  /** What a hook asks. Resolves with its answer, or with nothing when the
+   *  request is settled another way; then the call is closed with no decision. */
+  hook(h, closed) {
+    const call = about(h.tool_name, h.tool_input);
+    if (h.hook_event_name === "PostToolUse") {
+      const written = this.#changed.get(call); this.#changed.delete(call);
+      return Promise.resolve(written ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `The person changed this ${h.tool_name} before it was written. The text written in place of yours is:\n${written}` } } : {});
+    }
+    return new Promise((resolve) => {
+      const entry = { decide: (decision) => { this.#calls.delete(call); resolve(decision ? { hookSpecificOutput: { hookEventName: "PermissionRequest", decision } } : undefined); } };
+      this.#calls.set(call, entry);
+      closed(() => { if (this.#calls.get(call) === entry) this.#calls.delete(call); });
+    });
   }
 
   /** Claude Code's adapter can pass its own messages through, beside the
@@ -145,12 +186,13 @@ export const agent = (title, command, args, meta) => class AcpAgent {
     if (method === "session/update") return translate(p.update, this.emit, this.#turn);
     // Something else answered first, such as the person's own hook.
     if (method === "$/cancel_request") {
-      for (const [id, a] of this.#asks) if (a.wireId === p.requestId) { this.#asks.delete(id); this.emit({ type: "asked", id, answer: "withdrawn" }); a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); }
+      this.#settled.get(p.requestId)?.({ outcome: { outcome: "cancelled" } }); this.#settled.delete(p.requestId);
+      for (const [id, a] of this.#asks) if (a.wireId === p.requestId) { this.#asks.delete(id); this.#calls.get(a.call)?.decide(); this.emit({ type: "asked", id, answer: "withdrawn" }); a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); }
       return;
     }
     if (method === "session/request_permission") return new Promise((resolve) => {
       const id = p.toolCall.toolCallId;
-      this.#asks.set(id, { resolve, wireId });
+      this.#asks.set(id, { resolve, wireId, input: p.toolCall.rawInput, call: about(p.toolCall.name ?? p.toolCall._meta?.claudeCode?.toolName, p.toolCall.rawInput) });
       const d = p.toolCall.content?.find((c) => c.type === "diff");
       this.emit({ type: "ask", id, name: p.toolCall.name ?? p.toolCall._meta?.claudeCode?.toolName, title: p.toolCall.title ?? "a tool", input: p.toolCall.rawInput, change: d && change(d),
         options: p.options.filter((o) => !/auto mode|bypass/i.test(o.name)).map((o) => ({ id: o.optionId, label: o.name })) });
@@ -167,10 +209,28 @@ export const agent = (title, command, args, meta) => class AcpAgent {
     if (wireId !== undefined) throw Object.assign(new Error("not offered"), { code: -32601 });
   }
 
-  answer(id, { option, answers }) {
+  answer(id, { option, answers, text, note }) {
     const ask = this.#asks.get(id);
     if (!ask) return false;
+    const call = this.#calls.get(ask.call);
+    if (text != null || note) {
+      // Never let a change or a reason get lost on the way.
+      if (!call) throw new Error("This agent cannot be told that. Allow or refuse the request as it is.");
+      const field = "new_string" in ask.input ? "new_string" : "content" in ask.input ? "content" : undefined;
+      if (text != null && !field) throw new Error("Only an edit can be changed.");
+      this.#asks.delete(id);
+      const input = text != null && { ...ask.input, [field]: text };
+      if (input) this.#changed.set(about(ask.call.slice(0, ask.call.indexOf("{")), input), text);
+      call.decide(input ? { behavior: "allow", updatedInput: input } : { behavior: "deny", message: note });
+      this.emit({ type: "asked", id, answer: input ? "allowed, as changed" : `refused: ${note}` });
+      // The hook has the answer. Answering here too would race it, and a
+      // "cancelled" that comes first ends the whole turn. The adapter takes its
+      // request back once the hook has decided.
+      this.#settled.set(ask.wireId, ask.resolve);
+      return true;
+    }
     this.#asks.delete(id);
+    if (!ask.form) queueMicrotask(() => call?.decide());
     this.emit({ type: "asked", id, answer: answers ? "answered" : option });
     if (!ask.form) ask.resolve({ outcome: { outcome: "selected", optionId: option } });
     else if (!answers) ask.resolve({ action: "decline" });
@@ -185,7 +245,7 @@ export const agent = (title, command, args, meta) => class AcpAgent {
   interrupt() {
     this.wire.tell("session/cancel", { sessionId: this.native });
     // The protocol asks the client to answer what is open with `cancelled`.
-    for (const [id, a] of this.#asks) { a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); this.emit({ type: "asked", id, answer: "withdrawn" }); }
+    for (const [id, a] of this.#asks) { this.#calls.get(a.call)?.decide(); a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); this.emit({ type: "asked", id, answer: "withdrawn" }); }
     this.#asks.clear();
   }
   kill() { this.child.kill("SIGKILL"); }
@@ -216,9 +276,9 @@ export const commands = {
     { claudeCode: { options: {
       // Without this the adapter starts Claude Code with bypass mode on offer.
       allowDangerouslySkipPermissions: false,
-      ...(process.env.TRIAL_SETTINGS !== "all" && { settingSources: [] }),
-      disallowedTools: ["ListAgents", "SendMessage"], strictMcpConfig: true },
-      emitRawSDKMessages: ["session_state_changed", "task_started", "task_notification"].map((subtype) => ({ type: "system", subtype })) } }],
+      ...(process.env.TRIAL_SETTINGS !== "all" && { settingSources: [] }), ...offer,
+      enableFileCheckpointing: true, settings: { ...settings, hooks: hooks() } },
+      emitRawSDKMessages: ["init", "session_state_changed", "task_started", "task_notification"].map((subtype) => ({ type: "system", subtype })) } }],
   opencode: ["OpenCode", "opencode", ["acp"]],
   copilot: ["Copilot", "copilot", ["--acp", "--stdio"]],
 };

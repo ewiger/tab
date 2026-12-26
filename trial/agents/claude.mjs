@@ -1,8 +1,9 @@
 // Claude Code through its own interface: the Agent SDK, which starts the
 // `claude` binary and speaks streaming JSON with it.
 import { launch } from "./procs.mjs";
+import { offer, oneText, settings } from "./offer.mjs";
 import { query, listSessions, getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
-import { cleanEnv } from "./env.mjs";
+import { cleanEnv, claude } from "./env.mjs";
 
 const text = (c) => typeof c === "string" ? c : (c ?? []).map((b) => b.text ?? `[${b.type}]`).join("\n");
 
@@ -46,7 +47,7 @@ export function translate(m, emit, { stored = false } = {}) {
       return;
     }
     case "system":
-      if (m.subtype === "init") emit({ type: "about", native: m.session_id, model: m.model, mode: m.permissionMode, version: m.claude_code_version, commands: m.slash_commands });
+      if (m.subtype === "init") emit({ type: "about", native: m.session_id, model: m.model, mode: m.permissionMode, version: m.claude_code_version, commands: m.slash_commands, tools: m.tools });
       if (m.subtype === "status" && m.permissionMode) emit({ type: "about", mode: m.permissionMode });
       if (m.subtype === "task_started") emit({ type: "task", id: m.task_id, tool: m.tool_use_id, status: "running", text: m.description });
       if (m.subtype === "task_progress") emit({ type: "task", id: m.task_id, status: "running", text: m.summary ?? m.description });
@@ -71,7 +72,7 @@ const meaning = (u) => {
 };
 
 export class ClaudeAgent {
-  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: true, tasks: true };
+  static can = { interrupt: true, resume: true, modes: true, model: true, rewind: true, tasks: true, change: true };
   static title = "Claude Code, own interface";
   #wake; #inbox = []; #asks = new Map(); #closed = false;
 
@@ -92,24 +93,19 @@ export class ClaudeAgent {
         cwd, resume, model, permissionMode: mode,
         includePartialMessages: true, enableFileCheckpointing: true,
         env: cleanEnv(),
+        pathToClaudeCodeExecutable: claude,
         // The person's own settings hold allow rules, which answer requests
         // before Tab sees them. The trial leaves them out, unless asked.
         settingSources: process.env.TRIAL_SETTINGS === "all" ? undefined : [],
-        // Claude Code's sessions see and write to one another by themselves, the
-        // person's other ones on this machine too. In Tab, only Tab passes messages.
-        disallowedTools: ["ListAgents", "SendMessage"], settings: { crossSessionInbound: "refuse" },
-        strictMcpConfig: true,   // and not the person's connectors of claude.ai
+        ...offer, settings,
         canUseTool: (name, given, o) => this.#ask(name, given, o),
         stderr: (s) => this.emit({ type: "log", text: s }),
-        ...(process.env.TRIAL_CLAUDE ? { pathToClaudeCodeExecutable: process.env.TRIAL_CLAUDE } : {}),
-        // Tab's tools. The token is in the environment and not in the
-        // arguments, which every account of the machine can read.
-        ...(mcp ? { mcpServers: { tab: { type: "http", url: mcp.url, headers: { Authorization: "Bearer ${TAB_AGENT_TOKEN}" } } },
-          // Tab decides at each call what this agent may do, so Claude Code need not ask.
-          allowedTools: ["mcp__tab"] } : {}),
+        // Tab's tools. The SDK sends this over the agent's input by default, so
+        // the token is in no argument and no environment.
+        ...(mcp ? { mcpServers: { tab: { type: "http", url: mcp.url, headers: { Authorization: "Bearer " + mcp.token } } } } : {}),
         // Start it ourselves, as a job of its own, for its id and its programs.
         spawnClaudeCodeProcess: ({ command, args, cwd, env }) => {
-          const child = launch({ command, args, cwd, env: { ...env, ...(mcp ? { TAB_AGENT_TOKEN: mcp.token } : {}) }, id });
+          const child = launch({ command, args, cwd, env, id });
           child.stderr.on("data", (d) => this.emit({ type: "log", text: String(d) }));
           child.once("spawn", () => Object.assign(this, { pid: child.pid, start: child.start, group: child.group }));
           child.on("exit", () => this.emit({ type: "exit" }));
@@ -147,20 +143,22 @@ export class ClaudeAgent {
     });
   }
 
-  answer(id, { option, note, answers }) {
+  answer(id, { option, note, answers, text }) {
     const ask = this.#asks.get(id);
     if (!ask) return false;
     this.#asks.delete(id);
-    this.emit({ type: "asked", id, answer: answers ? "answered" : option });
-    if (answers) ask.resolve({ behavior: "allow", updatedInput: { ...ask.given, answers } });
+    this.emit({ type: "asked", id, answer: answers ? "answered" : text != null ? "allowed, as changed" : note ? `refused: ${note}` : option });
+    const field = "new_string" in ask.given ? "new_string" : "content" in ask.given ? "content" : undefined;
+    if (text != null && field) ask.resolve({ behavior: "allow", updatedInput: { ...ask.given, [field]: text } });
+    else if (answers) ask.resolve({ behavior: "allow", updatedInput: { ...ask.given, answers } });
     else if (option === "allow") ask.resolve({ behavior: "allow", updatedInput: ask.given });
     else if (option === "always") ask.resolve({ behavior: "allow", updatedInput: ask.given, updatedPermissions: ask.suggestions });
     else ask.resolve({ behavior: "deny", message: note || "The person refused." });
     return true;
   }
 
-  send(said, from = "person") {
-    this.#inbox.push({ type: "user", message: { role: "user", content: said }, parent_tool_use_id: null, origin: from === "person" ? { kind: "human" } : { kind: "peer", from, name: from } });
+  send(said, from = "person", words) {
+    this.#inbox.push({ type: "user", message: { role: "user", content: oneText(said, words) }, parent_tool_use_id: null, origin: from === "person" ? { kind: "human" } : { kind: "peer", from, name: from } });
     this.#wake?.();
   }
   interrupt() { return this.query.interrupt(); }

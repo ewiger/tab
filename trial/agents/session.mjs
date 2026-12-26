@@ -35,8 +35,10 @@ export class Session {
 
   #on(e) {
     if (e.type === "raw" || e.type === "log") return;
+    // The adapter can report the same end twice.
+    if (e.type === "turn" && this.state === "idle") return;
     if (e.type === "about") {
-      for (const k of ["native", "model", "mode", "modes", "version"]) if (e[k]) this[k] = e[k];
+      for (const k of ["native", "model", "mode", "modes", "version", "tools"]) if (e[k]) this[k] = e[k];
       this.changed();
     }
     if (e.type === "task") e.status === "running" ? this.tasks.set(e.id, { ...this.tasks.get(e.id), ...e }) : this.tasks.delete(e.id);
@@ -93,10 +95,10 @@ export class Session {
   /** While the agent works, Tab keeps the message and not the agent, so that
    *  stopping holds it back. Only the person's own words, sent after the stop,
    *  start a stopped agent again. */
-  say(text, { from = PERSON, spoken = false, toRole = false } = {}) {
+  say(text, { from = PERSON, words, spoken = false, toRole = false } = {}) {
     if (from === PERSON) this.title ??= text.slice(0, 60);
     const held = !!this.#stopping || (this.stopped && from !== PERSON) || !this.driver;
-    const q = { id: randomUUID(), text, from, spoken, toRole, held, at: Date.now() };
+    const q = { id: randomUUID(), text, from, words, spoken, toRole, held, at: Date.now() };
     if (!held && this.stopped) { this.stopped = false; this.#again = 0; }
     this.queue.push(q);
     this.#queued();
@@ -119,10 +121,12 @@ export class Session {
     if (!q) return;
     this.queue.splice(this.queue.indexOf(q), 1);
     this.#queued();
-    this.#put({ type: "user", text: q.text, from: q.from, spoken: q.spoken });
+    const text = this.note ? `${this.note}\n\n${q.text}` : q.text;
+    this.note = undefined;
+    this.#put({ type: "user", text, from: q.from, words: q.words, spoken: q.spoken });
     this.turnFrom = q.from;
     this.#set("working");
-    this.driver.send(q.text, q.from);
+    this.driver.send(text, q.from, q.words);
   }
 
   /** Only the server's person route calls this. */

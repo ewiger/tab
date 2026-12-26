@@ -9,17 +9,18 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { ClaudeAgent } from "./agents/claude.mjs";
 import { Session } from "./agents/session.mjs";
-import { kinds as acp } from "./agents/acp.mjs";
-import { StandIn } from "./agents/standin.mjs";
+import { agent, hooked, kinds as acp } from "./agents/acp.mjs";
+import { StandIn, standin } from "./agents/standin.mjs";
 import { Project } from "./lead.mjs";
 
 const port = Number(process.env.PORT ?? 7430);
 const here = dirname(fileURLToPath(import.meta.url));
-const run = join(here, ".run"), store = join(run, `sessions-${port}.json`);
+// A test brings a folder of its own, so that it shares nothing with a server in use.
+const run = process.env.TRIAL_RUN ?? join(here, ".run"), store = join(run, `sessions-${port}.json`);
 mkdirSync(run, { recursive: true, mode: 0o700 });
 const token = randomBytes(32).toString("base64url");
 
-const kinds = { claude: ClaudeAgent, "claude-acp": acp["claude-acp"], "stand-in": StandIn };
+const kinds = { claude: ClaudeAgent, "claude-acp": acp["claude-acp"], "stand-in": StandIn, "stand-in-acp": agent("Stand-in, through the protocol", process.execPath, [standin, "acp"]) };
 
 // The only folder sessions run in: a repository made for the trial.
 const work = join(run, "playground");
@@ -62,6 +63,15 @@ const server = createServer(async (req, res) => {
     return res.end(readFileSync(join(here, "public", name)));
   }
   if (url.pathname === "/mcp") return mcp(req, res, say);
+  if (url.pathname === "/hook" && req.method === "POST") {
+    // Claude Code calls here, with its session's own key and never the page's
+    // token. A browser sends Origin, and has no business here.
+    const agent = req.headers.origin ? undefined : hooked.get(req.headers["x-tab-hook"]);
+    if (!agent) return say(403, { error: "no session" });
+    let body = ""; for await (const c of req) if ((body += c).length > 5e6) return say(413, {});
+    const answer = await agent.hook(JSON.parse(body), (gone) => res.on("close", gone));
+    return res.destroyed ? undefined : say(200, answer ?? {});
+  }
   if (!okToken(req.headers.authorization?.replace(/^Bearer /, ""))) return say(401, { error: "no token" });
   let body = "";
   for await (const c of req) if ((body += c).length > 1e6) return say(413, { error: "too long" });
@@ -155,5 +165,5 @@ server.listen(port, "127.0.0.1", () => {
   writeFileSync(join(run, `url-${port}`), address + "\n", { mode: 0o600 });
   console.log(`Open ${address}`);
 });
-const quit = async () => { await Promise.all([...sessions.values()].map((s) => s.end())); process.exit(0); };
+const quit = async () => { await Promise.allSettled([...sessions.values()].map((s) => s.end())); setTimeout(() => process.exit(0), 300); };
 process.on("SIGINT", quit); process.on("SIGTERM", quit);

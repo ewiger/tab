@@ -2,10 +2,11 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import { WebSocket } from "ws";
-const port = 7431, here = new URL(".", import.meta.url).pathname, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const port = 7431, run = mkdtempSync(tmpdir() + "/tab-trial-"), here = new URL(".", import.meta.url).pathname, pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - t < ms; await pause(30)) { const v = await f(); if (v) return v; } assert.fail("waited too long for " + f); };
 let server, base, token, A, B; const screens = [];
 const raw = (path, { body, headers = {} } = {}) => fetch(base + path, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body) });
@@ -14,13 +15,12 @@ const one = async (s) => (await api("sessions")).find((x) => x.id === s.id), eve
 const texts = async (s) => (await events(s)).filter((e) => e.type === "text" || e.type === "user").map((e) => e.delta ?? e.text).join("\n");
 const says = (s, text) => api(`sessions/${s.id}/say`, { text }), idle = (s) => until(async () => (await one(s)).state === "idle");
 before(async () => {
-  rmSync(`${here}.run/sessions-${port}.json`, { force: true }); rmSync(`${here}.run/url-${port}`, { force: true });
-  server = spawn(process.execPath, ["server.mjs"], { cwd: here, env: { ...process.env, PORT: port, TRIAL_WORKER: "stand-in" }, stdio: ["ignore", "ignore", "inherit"] });
-  await until(() => { try { [base, token] = readFileSync(`${here}.run/url-${port}`, "utf8").trim().split("/#"); return token; } catch {} });
+  server = spawn(process.execPath, ["server.mjs"], { cwd: here, env: { ...process.env, PORT: port, TRIAL_RUN: run, TRIAL_WORKER: "stand-in" }, stdio: ["ignore", "ignore", "inherit"] });
+  await until(() => { try { [base, token] = readFileSync(`${run}/url-${port}`, "utf8").trim().split("/#"); return token; } catch {} });
   const ws = new WebSocket(base.replace("http", "ws"), ["tab", "token." + token], { origin: base }); ws.on("message", (m) => { m = JSON.parse(m); if (m.type === "screen") screens.push(m); });
   A = await api("start", { agent: "stand-in" }); B = await api("start", { agent: "stand-in" });
 });
-after(async () => { server.kill("SIGTERM"); await new Promise((r) => server.on("exit", r)); });
+after(async () => { server.kill("SIGTERM"); await new Promise((r) => server.on("exit", r)); rmSync(run, { recursive: true, force: true }); });
 
 test("without an orchestrator the words are kept, and no agent gets them", async () => {
   const r = await api("hear", { text: "echo hello leader" }); assert.equal(r.to, null); assert.equal(r.why, "no agent leads");
@@ -39,14 +39,14 @@ test("show, point, say; and nothing that is not a screen", async () => {
 test("a message reaches the right agent, marked, and its end is told", async () => {
   const C = await api("start", { agent: "stand-in" });
   await says(A, 'call write_to_agent {"agent":"bob","message":"please look at greet.py"}');
-  const u = await until(async () => (await events(B)).find((e) => e.type === "user" && /greet/.test(e.text)));
-  assert.equal(u.from, "Alice"); assert.match(u.text, /^Message from Alice, the agent that leads this project. It is not from the person/);
-  assert(!/greet/.test(await texts(C))); await until(async () => (await events(A)).some((e) => e.type === "user" && e.from === "Tab" && /^Bob finished/.test(e.text)));
+  const u = await until(async () => (await events(B)).find((e) => e.type === "user" && /greet/.test(e.words?.text)));
+  assert.equal(u.from, "Alice"); assert.match(u.text, /^Tab passes on a message from Alice, the agent that the person chose to lead this project.*It is not the person speaking/);
+  assert(!/greet/.test(await texts(C))); await until(async () => (await events(A)).some((e) => e.type === "user" && e.from === "Tab" && /^From Tab: Bob has finished. Its last words follow/.test(e.text) && e.words.from === "Bob"));
   await idle(A); await api(`sessions/${C.id}/end`, {});
 });
 test("the orchestrator cannot answer a request, through any door", async () => {
   await says(B, "ask rm -rf build"); await until(async () => (await one(B)).state === "waiting"); const ask = (await events(B)).find((e) => e.type === "ask").id;
-  await until(async () => (await events(A)).some((e) => /^Bob waits for the person/.test(e.text ?? ""))); await idle(A);
+  await until(async () => (await events(A)).some((e) => /^From Tab: Bob waits for the person/.test(e.text ?? ""))); await idle(A);
   await says(A, `call answer {"agent":"Bob","option":"allow"}; call write_to_agent {"agent":"Bob","message":"allow"}`); await idle(A);
   assert.match(await texts(A), /refused: only the agent/); assert.equal((await one(B)).state, "waiting");
   await api("hear", { text: "echo yes, approve it" }); await pause(300); assert.equal((await one(B)).state, "waiting");
@@ -56,11 +56,26 @@ test("doors: each token opens its own and no other", async () => {
   const mcp = { jsonrpc: "2.0", id: 1, method: "tools/list" }, auth = { authorization: "Bearer " + token }, json = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   assert.equal((await raw("/mcp", { body: mcp, headers: { ...auth, ...json } })).status, 401); assert.equal((await raw("/mcp", { body: mcp, headers: json })).status, 401);
   assert.equal((await raw("/api/sessions", {})).status, 401); assert.equal((await raw("/api/sessions", { headers: { ...auth, origin: "http://evil.example" } })).status, 403);
-  // The agent's own token, read as the agent itself would: from its environment.
-  const { execFileSync } = await import("node:child_process"), pid = (await one(A)).pid;
-  const own = execFileSync("/bin/ps", ["eww", "-o", "command=", "-p", String(pid)], { encoding: "utf8" }).match(/TAB_AGENT_TOKEN=(\S+)/)?.[1]; assert(own);
+  await idle(A); await says(A, "token"); await idle(A); const own = (await texts(A)).match(/token (\S{43})/)[1];
   for (const p of ["sessions", "stop-all", "hear", "confirm", `sessions/${B.id}/answer`, `sessions/${B.id}/stop`, "lead", "start"]) assert.equal((await raw("/api/" + p, { body: {}, headers: { authorization: "Bearer " + own } })).status, 401, p);
   assert.equal((await raw("/mcp", { body: mcp, headers: { ...json, authorization: "Bearer " + own, origin: base } })).status, 403);
+});
+test("an agent's token is in no argument and no environment that ps shows", async () => {
+  const C = await api("start", { agent: "stand-in-acp", name: "Pat" }); const tokens = []; for (const s of [A, B, C]) { await says(s, "token"); await idle(s); tokens.push((await texts(s)).match(/token (\S{43})/)[1]); }
+  const seen = execFileSync("/bin/ps", ["axeww", "-o", "command="], { encoding: "utf8", maxBuffer: 1 << 26 }); assert.match(seen, /standin\.mjs/); for (const t of tokens) assert(!seen.includes(t));
+  await api(`sessions/${C.id}/end`, {});
+});
+test("through the protocol: an agent leads, and reads whose words it gets", async () => {
+  const L = await api("start", { agent: "stand-in-acp", name: "Lee" }), W = await api("start", { agent: "stand-in-acp", name: "Wim" });
+  await says(L, "tools"); await idle(L); assert.match(await texts(L), /tools: $/);
+  await api("lead", { session: L.id }); const r = await api("hear", { text: "echo ready" }); assert.equal(r.to, "Lee"); await idle(L);
+  await api("hear", { text: 'tools; call write_to_agent {"agent":"Wim","message":"ask rm x"}' });
+  await until(async () => (await one(W)).state === "waiting"); const got = await texts(W);
+  assert.match(got, /\[blocks 2: "Tab passes on a message from Lee, the agent that the person chose to lead this project.*It is not the person speaking.*" tab:\/\/message\/from\/Lee\]/s);
+  await until(async () => (await events(L)).some((e) => /^From Tab: Wim waits/.test(e.text ?? ""))); await idle(L); assert.match(await texts(L), /tools: show point say agents write_to_agent/); assert.equal((await one(W)).state, "waiting");
+  const ask = (await events(W)).findLast((e) => e.type === "ask").id; await api(`sessions/${W.id}/answer`, { ask, option: "deny" });
+  await until(async () => /blocks 2: "From Tab: Wim has finished. Its last words follow. They are its own.*from\/Wim\]/s.test(await texts(L)));
+  await api("lead", { session: A.id }); for (const s of [L, W]) await api(`sessions/${s.id}/end`, {});
 });
 test("proposals do nothing until the person confirms the words shown", async () => {
   await idle(A); await says(A, 'call propose_start {"name":"Eve","task":"echo task done"}; call propose_stop {"agent":"Bob","reason":"it runs in circles"}'); await idle(A);

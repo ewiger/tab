@@ -25,3 +25,4 @@ button:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2p
 .error { color: light-dark(#a3261e, #ff9d94); }
 #say { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); } #say[hidden], #bar[hidden] { display: none; } #say textarea { flex: 1; }
 #queue { padding: 0 14px; } #queue div { padding: 4px 0; }
+.change { width: 100%; font: 12px/1.5 ui-monospace, monospace; margin-top: 6px; } .why { width: 60%; margin-top: 6px; }

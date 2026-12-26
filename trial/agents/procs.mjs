@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const tool = join(root, "native/tabproc"), jobs = join(root, ".run/jobs");
+const tool = join(root, "native/tabproc"), jobs = join(process.env.TRIAL_RUN ?? join(root, ".run"), "jobs");
 const mac = process.platform === "darwin", STOP = mac ? 17 : 19;
 export const PREFIX = "local.tab-trial.agent.";
 
