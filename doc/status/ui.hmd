@@ -38,6 +38,11 @@ filters, and the selected issue in the context panel with its card rendered. An 
 panel, and a session is started from the board or from an issue; anything else
 about an issue is changed through Knowledge.
 
+**Hive is paused.** `HIVE_ENABLED` in `ui/src/lib/features.ts` is off: Hive is
+not in the project menu, `g v` does nothing, its address says it is paused, and
+its tests are skipped. The code stays; turning the flag on brings it back as
+described below.
+
 **Hive is in the project menu**, after Activity, on the fixtures: a hive's
 population and lineage, its genomes, the matrix of organisms against product
 genes, the leaps and the Sovereign's decisions, and its seeds, with a form that
@@ -51,8 +56,8 @@ waits on the server's hive endpoints to run over HTTP.
 | todo | **Agree the design on the prototype.** Walk the screens, and write every change back into the UI shell record and its wireframes | The wireframes' counts disagreed with each other; the prototype's data is consistent and the wireframes need to follow | [[tab-0002#prototyping]] |
 | backlog | **Open on one project** when started for one, as `tab open` in a repository does | — | [[tab-0002#two-levels]] |
 | backlog | **Hide the later sections in a release build** | The prototype shows them marked as later | [[tab-0002#the-project-menu]] |
-| doing | **Hive over the real API.** Drive the five tabs and the seed write against `tab serve` once the server answers the hive read and the seed write; until then Hive runs on the fixtures only | Unblocked by the hive endpoints in the core | [[tab-0010#the-api]] |
-| todo | **A seed's genomes from the projects a hive works on.** The form sends each genome's path as the answer gives it, which is relative to its own vault, so Tab's product genome is sent as `genome/tab.hmd` | Agree with the core how a seed names a genome of another project | [[tab-0010#the-api]], [[tab-0010#what-hive-reads]] |
+| backlog | **Hive over the real API** (paused). Drive the five tabs and the seed write against `tab serve` once the server answers the hive read and the seed write; until then Hive runs on the fixtures only | Unblocked by the hive endpoints in the core | [[tab-0010#the-api]] |
+| backlog | **A seed's genomes from the projects a hive works on** (paused). The form sends each genome's path as the answer gives it, which is relative to its own vault, so Tab's product genome is sent as `genome/tab.hmd` | Agree with the core how a seed names a genome of another project | [[tab-0010#the-api]], [[tab-0010#what-hive-reads]] |
 | backlog | **Hive follows the vault live.** It reads again after a write in Tab, but not when a harness seals a generation or writes a run | No stream covers cards yet | [[tab-0010#the-hive-section]] |
 | todo | **Agree the design of Boards.** Walk the board on this repository's own issues, and write every change back into TAB-0011 | Built from the Harmony reference on 2026-12-06 | [[tab-0011#the-boards-section]] |
 | backlog | **Archive a done issue from the board.** Move its file to `archive/`, with the links in it and to it | A move to `done` leaves the file where it is | [[tab-0011#moving-an-issue]] |
@@ -157,6 +162,7 @@ npm test
 
 ## Changelog
 
+- 2026-12-26: Hive is paused behind `HIVE_ENABLED`, off.
 - 2026-12-26: Tab has a logo (issue 0012).
 - 2026-12-26: Boards reads typed issue cards, and shows a broken card and a
   card with no column (issue 0011).

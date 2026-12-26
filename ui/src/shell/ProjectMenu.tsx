@@ -1,8 +1,9 @@
 import { useAsync } from "../lib/app";
+import { HIVE_ENABLED } from "../lib/features";
 import { useLive } from "../lib/live";
 import { hrefFor, type LaterSection, type Route, type Section } from "../lib/router";
 
-const SECTIONS: { id: Section; label: string }[] = [
+const ALL_SECTIONS: { id: Section; label: string }[] = [
   { id: "boards", label: "Boards" },
   { id: "sessions", label: "Sessions" },
   { id: "inbox", label: "Inbox" },
@@ -10,6 +11,8 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: "activity", label: "Activity" },
   { id: "hive", label: "Hive" },
 ];
+
+const SECTIONS = ALL_SECTIONS.filter((s) => HIVE_ENABLED || s.id !== "hive");
 
 export const LATER: { id: LaterSection; label: string; phase: string; shows: string }[] = [
   { id: "discussions", label: "Discussions", phase: "the boards phase", shows: "Persistent forum-style threads, distinct from working sessions." },

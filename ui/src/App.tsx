@@ -1,6 +1,7 @@
 import type { TabClient } from "./api/client";
 import { projectProblem } from "./api/derive";
 import { AppProvider, useAsync } from "./lib/app";
+import { HIVE_ENABLED } from "./lib/features";
 import { hrefFor, useRoute, type Route } from "./lib/router";
 import { Activity } from "./screens/Activity";
 import { Boards } from "./screens/Boards";
@@ -29,6 +30,16 @@ function Screen({ route }: { route: Route }) {
     case "activity":
       return <Activity key={route.project} project={route.project} />;
     case "hive":
+      if (!HIVE_ENABLED) {
+        return (
+          <div className="screen">
+            <h1>Hive is paused</h1>
+            <p>
+              Hive is switched off for now. <a href={hrefFor({ screen: "boards", project: route.project, board: null, issue: null })}>Go to Boards</a>
+            </p>
+          </div>
+        );
+      }
       return <Hive key={route.project} project={route.project} tab={route.tab} />;
     case "boards":
       return <Boards key={route.project} project={route.project} board={route.board} issue={route.issue} />;

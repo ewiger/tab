@@ -5,6 +5,7 @@ import { ApiError } from "../api/errors";
 import { FixtureClient } from "../api/fixture";
 import { App } from "../App";
 import { fixtureHives } from "../fixtures/hive";
+import { HIVE_ENABLED } from "../lib/features";
 import { lineage } from "../lib/hive";
 import { parseRoute, hrefFor } from "../lib/router";
 
@@ -29,7 +30,7 @@ describe("the Hive route", () => {
     expect(hrefFor({ screen: "hive", project: "hive", tab: "interactions" })).toBe("#/p/hive/hive/interactions");
   });
 
-  it("is in the project menu after Activity", async () => {
+  it.skipIf(!HIVE_ENABLED)("is in the project menu after Activity", async () => {
     openAt("#/p/hive/hive");
     const menu = await screen.findByRole("navigation", { name: "Project menu" });
     const labels = within(menu)
@@ -39,7 +40,7 @@ describe("the Hive route", () => {
     expect(within(menu).getByRole("link", { name: "Hive" }).getAttribute("aria-current")).toBe("page");
   });
 
-  it("opens with g v", async () => {
+  it.skipIf(!HIVE_ENABLED)("opens with g v", async () => {
     const user = userEvent.setup();
     openAt("#/p/hive/inbox");
     await screen.findByRole("navigation", { name: "Project menu" });
@@ -49,7 +50,7 @@ describe("the Hive route", () => {
   });
 });
 
-describe("a hive", () => {
+describe.skipIf(!HIVE_ENABLED)("a hive", () => {
   it("has five tabs and opens on Population", async () => {
     openAt("#/p/hive/hive");
     expect(await hiveTabs()).toEqual(["Population", "Genomes", "Interactions", "Leaps and decisions", "Seeds"]);
@@ -186,7 +187,7 @@ describe("a hive", () => {
   });
 });
 
-describe("a project that is not a hive", () => {
+describe.skipIf(!HIVE_ENABLED)("a project that is not a hive", () => {
   it("shows Genomes only, with its product genome and a one-line explanation", async () => {
     openAt("#/p/tab/hive");
     expect(await hiveTabs()).toEqual(["Genomes"]);
@@ -208,7 +209,7 @@ describe("a project that is not a hive", () => {
   });
 });
 
-describe("the Hive's states", () => {
+describe.skipIf(!HIVE_ENABLED)("the Hive's states", () => {
   it("shows the server's error", async () => {
     const client = new FixtureClient();
     vi.spyOn(client, "hive").mockRejectedValue(new ApiError(500, "the hive cannot be read"));
@@ -231,5 +232,27 @@ describe("the fixture hive", () => {
     const roots = lineage(hive);
     expect(roots.map((r) => r.genome.name)).toEqual(["genesis"]);
     expect(roots[0]?.children.map((c) => c.genome.path)).toEqual(["organisms/ada/g0/genome.hmd", "leaps/protoagent.hmd"]);
+  });
+});
+
+describe.skipIf(HIVE_ENABLED)("while Hive is paused", () => {
+  it("is not in the project menu", async () => {
+    openAt("#/p/hive/inbox");
+    const menu = await screen.findByRole("navigation", { name: "Project menu" });
+    expect(within(menu).queryByRole("link", { name: "Hive" })).toBeNull();
+  });
+
+  it("does not open with g v", async () => {
+    const user = userEvent.setup();
+    openAt("#/p/hive/inbox");
+    await screen.findByRole("navigation", { name: "Project menu" });
+    await user.keyboard("gv");
+    expect(window.location.hash).toBe("#/p/hive/inbox");
+  });
+
+  it("says so at its address, and points to Boards", async () => {
+    openAt("#/p/hive/hive");
+    expect(await screen.findByRole("heading", { level: 1, name: "Hive is paused" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to Boards" }).getAttribute("href")).toBe("#/p/hive/boards");
   });
 });

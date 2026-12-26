@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { useApp } from "../lib/app";
+import { HIVE_ENABLED } from "../lib/features";
 import { LiveProvider } from "../lib/live";
 import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
@@ -39,7 +40,7 @@ function useShortcuts(project: string | null) {
         if (e.key === "s") navigate({ screen: "sessions", project });
         if (e.key === "k") navigate({ screen: "knowledge", project, path: null });
         if (e.key === "a") navigate({ screen: "activity", project });
-        if (e.key === "v") navigate({ screen: "hive", project, tab: null });
+        if (e.key === "v" && HIVE_ENABLED) navigate({ screen: "hive", project, tab: null });
         if (e.key === "b") navigate({ screen: "boards", project, board: null, issue: null });
         return;
       }

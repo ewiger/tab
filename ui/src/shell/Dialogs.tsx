@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { SET_NAME_COMMAND } from "../api/errors";
 import { useApp } from "../lib/app";
+import { HIVE_ENABLED } from "../lib/features";
 import { displayName } from "../lib/format";
 
 export const SHORTCUTS: { keys: string[]; does: string }[] = [
@@ -15,7 +16,7 @@ export const SHORTCUTS: { keys: string[]; does: string }[] = [
   { keys: ["⌘", "Enter"], does: "Send feedback from the composer" },
   { keys: ["?"], does: "This list" },
   { keys: ["Esc"], does: "Close a menu or a dialog" },
-];
+].filter((s) => HIVE_ENABLED || s.does !== "Hive");
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {

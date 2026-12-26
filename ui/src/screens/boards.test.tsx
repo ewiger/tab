@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FixtureClient } from "../api/fixture";
 import { App } from "../App";
 import { fixtureBoards } from "../fixtures/boards";
+import { HIVE_ENABLED } from "../lib/features";
 import { sessionDraft } from "./Boards";
 import { hrefFor, parseRoute } from "../lib/router";
 
@@ -221,7 +222,8 @@ describe("the project menu", () => {
     openAt("#/p/tab");
     const menu = await screen.findByRole("navigation", { name: "Project menu" });
     const names = within(menu).getAllByRole("link").map((a) => a.querySelector("span")?.textContent);
-    expect(names.slice(0, 6)).toEqual(["Boards", "Sessions", "Inbox", "Knowledge", "Activity", "Hive"]);
+    const sections = ["Boards", "Sessions", "Inbox", "Knowledge", "Activity", ...(HIVE_ENABLED ? ["Hive"] : [])];
+    expect(names.slice(0, sections.length)).toEqual(sections);
     expect(within(menu).getByRole("link", { name: "Boards" }).getAttribute("aria-current")).toBe("page");
   });
 });
