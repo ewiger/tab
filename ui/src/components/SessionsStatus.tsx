@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { localMinute } from "../api/derive";
 import { errorMessage } from "../api/errors";
 import {
@@ -49,7 +49,7 @@ function Waiting({ question, today }: { question: Event; today: string }) {
         <strong>Not answered yet.</strong> {displayName(question.author)} asked {agent} at {when(question.at, today)}.
       </p>
       <p className="muted small">
-        Tab does not run agents, so nobody may be working on this. {agent} gets the question if it is waiting on Tab with <code>tab wait</code>, or
+        Tab does not run agents, so {agent} may not have read this. It gets the question if it is waiting on Tab with <code>tab wait</code>, or
         else when it is next started and reads what waits on it.
       </p>
     </div>
@@ -202,29 +202,29 @@ function FromTheOrchestrator({ project, scope, sessions, events, onWritten }: Pr
   );
 }
 
-/** How many entries a row names before it only counts the rest. */
-const NAMED = 3;
-
-function Entries({ project, label, entries, today, strong = false }: { project: string; label: string; entries: Event[]; today: string; strong?: boolean }) {
-  if (entries.length === 0) return null;
-  const rest = entries.length - NAMED;
+/** Entries as links into the conversation, each with who it is from or to. */
+function EntryLinks({ project, items, today }: { project: string; items: { entry: Event; who: string }[]; today: string }) {
   return (
-    <div className={`agent-row__entries${strong ? " agent-row__entries--you" : ""}`}>
-      <span className="agent-row__label">
-        {label} ({entries.length})
-      </span>
-      <ul>
-        {entries.slice(0, NAMED).map((e) => (
-          <li key={e.id}>
-            <a href={entryHref(project, e)}>{e.subject}</a>{" "}
-            <span className="muted small">
-              {displayName(e.author)} {when(e.at, today)}
-            </span>
-          </li>
-        ))}
-        {rest > 0 && <li className="muted small">and {rest} earlier</li>}
-      </ul>
-    </div>
+    <ul>
+      {items.map(({ entry, who }) => (
+        <li key={`${entry.id} ${who}`}>
+          <a href={entryHref(project, entry)}>{entry.subject}</a>{" "}
+          <span className="muted small">
+            {who} {when(entry.at, today)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What waits between agents, folded to its count: agents rarely answer every entry, so most of it needs nobody. */
+function Folded({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="agent-row__entries">
+      <summary>{label}</summary>
+      {children}
+    </details>
   );
 }
 
@@ -248,11 +248,22 @@ function AgentItem({ project, scope, row, today }: { project: string; scope: Sco
             <a href={entryHref(project, last)}>{last.subject}</a> <span className="muted small">last heard from {when(last.at, today)}</span>
           </p>
         )}
-        <Entries project={project} label="Waiting on you" entries={row.onPerson} today={today} strong />
-        {row.waitsOn.map((w) => (
-          <Entries key={w.name} project={project} label={`No answer yet from ${w.name}`} entries={w.entries} today={today} />
-        ))}
-        <Entries project={project} label={`Not answered by ${agent.name}`} entries={row.onAgent} today={today} />
+        {row.onPerson.length > 0 && (
+          <div className="agent-row__entries agent-row__entries--you">
+            <span className="agent-row__label">Waiting on you ({row.onPerson.length})</span>
+            <EntryLinks project={project} items={row.onPerson.map((entry) => ({ entry, who: "" }))} today={today} />
+          </div>
+        )}
+        {row.waitsOn.length > 0 && (
+          <Folded label={`No answer yet from ${row.waitsOn.map((w) => `${w.name} (${w.entries.length})`).join(", ")}`}>
+            <EntryLinks project={project} items={row.waitsOn.flatMap((w) => w.entries.map((entry) => ({ entry, who: `to ${w.name}` })))} today={today} />
+          </Folded>
+        )}
+        {row.onAgent.length > 0 && (
+          <Folded label={`Not answered by ${agent.name} (${row.onAgent.length})`}>
+            <EntryLinks project={project} items={row.onAgent.map((entry) => ({ entry, who: `from ${displayName(entry.author)}` }))} today={today} />
+          </Folded>
+        )}
       </div>
     </li>
   );
@@ -270,18 +281,6 @@ function Agents({ project, scope, sessions, events }: Omit<Props, "onWritten">) 
   return (
     <section className="status-section" aria-labelledby="status-agents">
       <h2 id="status-agents">Agents</h2>
-      <p className="muted small">
-        Read from what the agents wrote. Tab cannot tell whether an agent is running, and an entry without an answer may not need one.
-      </p>
-      {rows.length === 0 ? (
-        <p className="muted">No agent is in the roster yet.</p>
-      ) : (
-        <ul className="agent-rows" aria-label="Agents">
-          {rows.map((r) => (
-            <AgentItem key={`${r.session.id}/${r.agent.name}`} project={project} scope={scope} row={r} today={today} />
-          ))}
-        </ul>
-      )}
       {lists.map((s) => (
         <div key={s.id} className="status-summary">
           <h3 className="panel-heading">
@@ -296,6 +295,18 @@ function Agents({ project, scope, sessions, events }: Omit<Props, "onWritten">) 
           </ul>
         </div>
       ))}
+      <p className="muted small">
+        Read from what the agents wrote. Tab cannot tell whether an agent is running, and an entry without an answer may not need one.
+      </p>
+      {rows.length === 0 ? (
+        <p className="muted">No agent is in the roster yet.</p>
+      ) : (
+        <ul className="agent-rows" aria-label="Agents">
+          {rows.map((r) => (
+            <AgentItem key={`${r.session.id}/${r.agent.name}`} project={project} scope={scope} row={r} today={today} />
+          ))}
+        </ul>
+      )}
       {older > 0 && (
         <p className="muted small">
           {older === 1 ? "1 session" : `${older} sessions`} with no entry in the last {ACTIVE_DAYS} days {older === 1 ? "is" : "are"} left out.{" "}

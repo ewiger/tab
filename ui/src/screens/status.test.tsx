@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FixtureClient } from "../api/fixture";
-import { askable, STATUS_SUBJECT, statusFolder, statusRequest, statusThreads } from "../api/status";
+import { activeSessions, agentRows, askable, STATUS_SUBJECT, statusFolder, statusRequest, statusThreads } from "../api/status";
 import type { CardListItem, Event, Participant } from "../api/types";
 import { App } from "../App";
 import { hrefFor, parseRoute } from "../lib/router";
@@ -229,5 +229,117 @@ describe("reading the status questions", () => {
     const list = await new FixtureClient().discussions("tab");
     expect(askable(list.map((d) => ({ ...d, waiting_on: [] }))).map((t) => t.orchestrator.name)).toEqual(["Alice", "Dave", "Alice"]);
     expect(askable(list.map((d) => ({ ...d, waiting_on: [], layout: "legacy" })))).toEqual([]);
+  });
+});
+
+describe("the agents", () => {
+  const row = (name: string) => screen.findByRole("listitem", { name });
+
+  it("shows each agent's role, last entry, and what waits between it and the others", async () => {
+    const { client } = openAt("#/p/tab/status");
+    const alice = await row("Alice in ui-shell-01");
+    expect(within(alice).getByText(/^orchestrator: assigns work/)).toBeTruthy();
+    expect(within(alice).getByText("last heard from 22:44")).toBeTruthy();
+    expect(within(alice).getByText(/Waiting on you/).textContent).toBe("Waiting on you (1)");
+    const link = within(alice).getAllByRole("link", { name: "Name of the Sessions section" })[0];
+    expect(link?.getAttribute("href")).toContain(`/sessions/${SESSION}?entry=`);
+
+    const waiting = await client.agentInbox("tab", "Alice", SESSION);
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(within(alice).getByText(`Not answered by Alice (${waiting.length})`)).toBeTruthy();
+    expect(within(await row("Bob in ui-shell-01")).getByText(/No answer yet from Alice/)).toBeTruthy();
+    expect(screen.getByText(/as the summary of ui-shell-01 says/)).toBeTruthy();
+  });
+
+  it("puts those waiting on the person first, then those with entries waiting on them", async () => {
+    const client = new FixtureClient();
+    const sessions = (await client.discussions("tab")).map((d) => ({ ...d, waiting_on: [] }));
+    const events = (await Promise.all(sessions.map((d) => client.events("tab", d.id)))).flat();
+    const ranks = agentRows(sessions, events, "jo").map((r) => (r.onPerson.length > 0 ? 0 : r.onAgent.length > 0 ? 1 : 2));
+    expect(new Set(ranks).size).toBeGreaterThan(1);
+    expect(ranks).toEqual([...ranks].sort());
+  });
+
+  it("shows an agent that has never written, and never calls one running", async () => {
+    const client = new FixtureClient();
+    await client.createDiscussion("tab", { slug: "parser", goal: "Agree the parser.", orchestrator: "Zoe" });
+    openAt("#/p/tab/status", client);
+    const zoe = await row("Zoe in parser-01");
+    expect(within(zoe).getByText("Has written nothing in this session yet.")).toBeTruthy();
+    expect(within(zoe).queryByText(/last heard from/)).toBeNull();
+    expect(screen.getByRole("list", { name: "Agents" }).textContent).not.toMatch(/running|working|blocked|online/i);
+  });
+
+  it("follows the stream", async () => {
+    const { client } = openAt("#/p/tab/status");
+    const carol = await row("Carol in ui-shell-01");
+    act(() => {
+      client.push("tab", SESSION, { author: "carol", subject: "Which icon for Status?", to: ["Jo", "Bob"] });
+    });
+    expect(await within(carol).findByText("last heard from 22:51")).toBeTruthy();
+    expect(within(carol).getByText(/Waiting on you/).parentElement?.textContent).toContain("Which icon for Status?");
+    expect(within(carol).getByText(/No answer yet from .*Bob \(1\)/)).toBeTruthy();
+    expect(within(await row("Bob in ui-shell-01")).getByText(/Not answered by Bob/).parentElement?.textContent).toContain("Which icon for Status?");
+  });
+
+  it("counts a session active for a week, and always the most recent one", () => {
+    const at = (id: string, last_entry_at: string | null) => ({ id, last_entry_at });
+    const list = [at("2026-11-30-new-01", null), at("2026-11-25-a-01", "2026-11-26T10:00"), at("2026-11-01-old-01", "2026-11-02T10:00")];
+    expect(activeSessions(list, "2026-11-30T23:00").map((s) => s.id)).toEqual(["2026-11-30-new-01", "2026-11-25-a-01"]);
+    expect(activeSessions(list.slice(2), "2026-11-30T23:00")).toHaveLength(1);
+  });
+});
+
+describe("a session's Status tab", () => {
+  it("is where a session opens, writes nothing, and leaves an entry's link on the conversation", async () => {
+    const { post } = openAt(`#/p/tab/sessions/${SESSION}`);
+    expect(await screen.findByRole("heading", { name: "From the orchestrator" })).toBeTruthy();
+    const tabs = within(screen.getByRole("navigation", { name: "Session views" })).getAllByRole("link");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Status", "Conversation", "Summary", "Plan"]);
+    expect(tabs[0]?.getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("list", { name: "Conversation" })).toBeNull();
+
+    // This session only: its agents, and no choice of whom to ask.
+    const agents = within(screen.getByRole("list", { name: "Agents" }));
+    expect(agents.getByRole("listitem", { name: "Alice" })).toBeTruthy();
+    expect(agents.queryByRole("listitem", { name: /Dave/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Session to ask in" })).toBeNull();
+
+    await userEvent.click(agents.getAllByRole("link", { name: "Name of the Sessions section" })[0] as HTMLElement);
+    expect(await screen.findByRole("list", { name: "Conversation" })).toBeTruthy();
+    expect(document.querySelector(".entry--highlighted")?.textContent).toContain("Name of the Sessions section");
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("reads and writes its links as before for the other tabs", () => {
+    const base = `#/p/tab/sessions/${SESSION}`;
+    const tabOf = (hash: string) => {
+      const route = parseRoute(hash);
+      return route.screen === "session" ? route.tab : null;
+    };
+    expect(tabOf(base)).toBe("status");
+    expect(tabOf(`${base}?entry=x`)).toBe("conversation");
+    for (const tab of ["status", "conversation", "summary", "plan"] as const) {
+      expect(tabOf(`${base}?tab=${tab}`)).toBe(tab);
+      for (const entry of [null, "x"]) {
+        const route = { screen: "session", project: "tab", id: SESSION, entry, tab } as const;
+        expect(parseRoute(hrefFor(route))).toEqual(route);
+      }
+    }
+  });
+
+  it("asks this session's orchestrator, once, and shows the answer", async () => {
+    const { client, post } = openAt(`#/p/tab/sessions/${RELAY}`);
+    await userEvent.dblClick(await askButton("Ask Dave for a status"));
+    await screen.findByRole("status", { name: "Unanswered question" });
+    expect((await askButton("Ask Dave for a status")).disabled).toBe(true);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith("tab", RELAY, statusRequest("jo", "Dave"));
+    const question = (await client.events("tab", RELAY, "human")).at(-1);
+    act(() => {
+      client.push("tab", RELAY, { author: "dave", subject: "Blocked on the key", to: ["Jo"], re: question?.id });
+    });
+    expect(await screen.findByRole("heading", { name: "Blocked on the key" })).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Unanswered question" })).toBeNull();
   });
 });

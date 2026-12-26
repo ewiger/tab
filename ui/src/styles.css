@@ -1709,8 +1709,12 @@ select:disabled {
 }
 
 .agent-row__label {
-  color: var(--ink-2);
   font-weight: 600;
+}
+
+.agent-row__entries summary {
+  color: var(--ink-2);
+  cursor: pointer;
 }
 
 .agent-row__entries--you {
@@ -1720,6 +1724,18 @@ select:disabled {
 }
 
 .agent-row__entries--you .agent-row__label {
+  color: var(--human);
+}
+
+.status-summary {
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  border-left: 3px solid var(--human-rule);
+  background: var(--human-bg);
+}
+
+.status-summary .panel-heading {
+  margin-top: 0;
   color: var(--human);
 }
 
@@ -1755,7 +1771,8 @@ select:disabled {
 
 .activity__filters {
   display: flex;
-  gap: 1.2rem;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
   margin-bottom: 1rem;
 }
 
