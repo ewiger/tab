@@ -111,7 +111,7 @@ describe("a session's conversation", () => {
 
   it("sends a message with no subject under its first line", async () => {
     const user = userEvent.setup();
-    const { client } = openAt(`#/p/tab/sessions/${SESSION}`);
+    const { client } = openAt(`#/p/tab/sessions/${SESSION}?tab=conversation`);
     await conversation();
     const send = screen.getByRole("button", { name: "Send" });
     expect(send instanceof HTMLButtonElement && send.disabled).toBe(true);
