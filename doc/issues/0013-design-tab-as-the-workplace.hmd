@@ -19,8 +19,12 @@ The tracks, which can run at the same time:
   the TypeScript server and `hmd-lsp`.
 - **The agents**: list what Claude Code offers in its extension, and check it
   against the Agent Client Protocol and Claude Code's own interface.
-- **Voice**: measure the engines on recordings of the owner, against Claude
-  Code's dictation.
+- **The orchestrator and stopping**: how one agent leads the others, and how one
+  or all of them are stopped, by hand and by voice.
+- **Voice**: measure the local models on recordings of the owner, against Claude
+  Code's dictation, and try the settings in `settings.toml`.
+- **The voice button and the tour**: a prototype on the data Tab has, with typed
+  commands and the browser's voices, before any agent is behind it.
 - **TabHub**: where a hosted project's agents run, and on which files.
 - **Security**: a server that runs commands, its token, and what it refuses.
 - **The shell**: how the editor, the chat, the board and the sessions share one

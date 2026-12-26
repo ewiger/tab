@@ -12,6 +12,10 @@ code and its cards in an advanced editor, work with coding agents, and speak
 instead of typing. The agent is a full part of Tab, on a par with the agents'
 own applications: conversations that stream, every tool call and change shown,
 permissions, plans, several agents at once, and sessions that can be resumed.
+One of them is the orchestrator: what the person says goes to it, and it directs
+the others. It can answer aloud and lead the person through the project, with the
+screen following what it says. The person can stop one agent, or all of them, at
+any moment.
 The editor handles code as well as HyperMarkDown, and shares its files, its
 selection and its changes with the agents. Dictation is judged by how well it
 understands the owner, who is not a native speaker of English, and not by which
@@ -61,6 +65,12 @@ These are the owner's, and the design works within them.
 - An advanced code editor is in scope. It is not limited to cards.
 - The agents are integrated fully, with no intermediate step.
 - The recognition built into macOS is not used for dictation.
+- Everything about voice is configurable, in Tab's settings file.
+- One agent is the main orchestrator, and what is spoken goes to it. Tab itself
+  answers only the few commands named under *The voice button and the tour*.
+- One large button starts a spoken conversation. Tab speaks, and switches its own
+  screens while it does.
+- Stopping agents is part of this feature, and not a later addition.
 - VS Code in a frame, in the form that was tried, is not adopted.
 
 ### What the trial showed
@@ -126,8 +136,8 @@ A person starts an agent in Tab, works with it, and comes back to it later.
 - **The conversation.** Messages stream as they are written. Every tool call is
   shown with what it did, every change to a file as a diff that opens in the
   editor, and the agent's plan and its subagents as they progress.
-- **Control.** A person can interrupt an agent, queue a message while it works,
-  answer its questions, and choose its model and its permission mode.
+- **Control.** A person can stop an agent, queue a message while it works, answer
+  its questions, and choose its model and its permission mode.
 - **Permissions.** A request for permission MUST wait for the person, and MUST
   show exactly what is asked. Tab MUST NOT answer one itself.
 - **Context.** A person can give an agent the open file, a selection, a card,
@@ -153,24 +163,62 @@ A person starts an agent in Tab, works with it, and comes back to it later.
 The choice MUST rest on a list of what Claude Code offers in its own extension,
 checked item by item against each candidate.
 
+### The orchestrator
+
+Of the agents working on a project, one leads, and it is the one the person
+talks to by default.
+
+- A project MUST have at most one orchestrator at a time. The person names it,
+  and can hand the role to another agent. Tab MUST show which agent holds it.
+- Everything spoken MUST go to the orchestrator of the project that is open,
+  except the commands Tab answers itself. The orchestrator answers, or passes
+  the work on to the others.
+- When there is no orchestrator, Tab MUST say so and offer to start one. It
+  keeps what was said until then, and gives it to no other agent.
+- A person can still open any other agent and type to it.
+- The orchestrator directs the other agents, and does not gain the person's
+  authority. It MUST NOT answer another agent's request for permission.
+
+### Stopping agents
+
+A person can stop what agents are doing at once, whatever else is going on.
+
+- Tab MUST offer to stop one agent, and to stop every agent of the project. Both
+  are a button that is always in view, a keyboard shortcut, and a command,
+  `tab agent stop <name>` and `tab agent stop --all`.
+- **Stop** interrupts what the agent is doing, with the programs it started. Its
+  session stays, and the person can go on with it. Ending a session is a
+  separate action.
+- An agent that has not stopped after `5` seconds MUST have its process ended,
+  together with the programs it started.
+- Stopping the orchestrator alone leaves the others working, and Tab MUST say
+  which ones are.
+- A message that waits in a stopped agent's queue MUST NOT start it again. The
+  person sends it or drops it.
+- Files stay as they are when an agent is stopped. Tab shows what it changed, so
+  that the person can keep it or undo it.
+- **Stopping by voice.** A recording that holds a stop phrase and nothing else
+  stops every agent of the project. Tab MUST act on it itself and not pass it to
+  the orchestrator, which may be the agent that has to stop. A stop phrase inside
+  a longer sentence is a part of the message.
+
 ### Voice
 
-A person speaks wherever they can type, and what appears is what they said.
+A person speaks to the orchestrator, and what it receives is what they said.
 
-- The microphone MUST be offered in the agent chat, in the composer of a
-  session, and in the editor.
-- The words SHOULD appear while the person speaks. The person can correct them
-  before anything is sent.
-- The recogniser MUST be given the project's vocabulary: its name, its branch,
-  its agents, its cards and its issues. Claude Code does this with the project
-  and the branch.
-- **The engine is chosen by measurement.** The candidates transcribe the same
+- The microphone is the voice button, and it MUST be within reach on every screen
+  of a project, with a shortcut. It leads to the orchestrator's chat.
+- The words SHOULD appear while the person speaks. By default the person reads
+  them, corrects them and sends them; a setting sends them at once.
+- The recogniser MUST be given the project's vocabulary, where the model takes
+  one: its name, its branch, its agents, its cards and its issues, and the
+  person's own list.
+- **The default is chosen by measurement.** The candidates transcribe the same
   recordings of the owner speaking about this project, in the accent and with
   the technical words they really use. The share of wrong words is counted, for
   all words and for the project's own terms.
-- Engines that run on the machine and engines in the cloud are both candidates.
-  The chosen one MUST do at least as well as Claude Code's dictation on the
-  same sentences, and an engine that does not is not shipped as the default.
+- The default MUST do at least as well as Claude Code's dictation on the same
+  sentences.
 - When an engine sends audio off the machine, Tab MUST say so, and to whom,
   before it is first used. Audio MUST NOT be kept after it is transcribed.
 
@@ -178,6 +226,98 @@ Claude Code's dictation streams the audio to Anthropic's servers, where the
 recognition is tuned for programming terms. It needs a claude.ai account, and
 its documentation offers no way for another application to use it. It is the
 measure of quality here, and not a candidate.
+
+The candidates that run on the machine, as published in December 2026. The
+columns are the share of wrong words on accented English, in per cent, and the
+two tests cannot be compared with each other:
+
+| Model | EdAcc, published by Cohere | AppTek, 14 accents | Takes a vocabulary | Licence |
+| --- | --- | --- | --- | --- |
+| Qwen3-ASR 1.7B | 13.2 | 8.3 | Yes | Apache 2.0 |
+| Cohere Transcribe 2.0 | 12.0 | not tested | No | Apache 2.0 |
+| Parakeet TDT 0.6B v3 | not published | 9.2 | Yes | CC BY 4.0 |
+| Whisper large-v3 | 18.0 | 15.0 | Yes | Apache 2.0 |
+
+Qwen3-ASR is tried first, for its accuracy across accents and because it takes
+a vocabulary. `transcribe.cpp` runs all four on Apple's graphics hardware and
+has a Rust library, `transcribe-cpp`, so the model can be a setting.
+
+### The voice button and the tour
+
+A person can be led through the project by voice, without clicking from screen
+to screen.
+
+- **The button.** One large button, the same on every screen, MUST show whether
+  Tab is ready, listening, thinking or speaking. Pressing it while Tab speaks
+  MUST end the speech at once and start listening.
+- **Commands Tab answers itself.** Opening a section, an issue, a card or a
+  session by its name or number, going back, `next`, `back` and `wait` in a tour,
+  and the stop phrases. They work without an agent and while the orchestrator is
+  busy. Anything Tab does not recognise as one of them goes to the orchestrator.
+- **What the orchestrator can do.** Tab MUST give it tools to show a screen, to
+  point out an item on it, and to say a sentence. They are offered through the
+  Model Context Protocol, whose servers an agent takes when its session starts.
+- **A step** is one sentence and, when it needs one, one screen. The screen
+  changes when its sentence begins. A tour is a list of steps, and the person can
+  go on, go back or wait at each.
+- **Showing is not acting.** The tools MUST NOT change anything: they move no
+  issue, answer no request and save no file. A screen is named by its route in
+  Tab, and nothing else is accepted.
+- **The person comes first.** A click or a key MUST pause the tour. A change of
+  screen MUST NOT leave behind a text that is not saved, and going back returns
+  to where the person was.
+- **What is said is short.** The full answer stays on the screen. Code, paths and
+  tables are shown and not read aloud.
+- Everything said MUST also be readable, and the tour MUST work with the sound
+  off.
+
+The browser's own voices come first, since they need no download. Kokoro, which
+is small, runs on the machine and is under Apache 2.0, is the candidate for a
+better one.
+
+### The voice settings
+
+Voice is set up in `settings.toml` in Tab's configuration directory, `~/.tab/`,
+the file that already holds the person's name.
+
+```toml
+name = "yy"
+
+[voice]
+enabled = true
+engine = "local"            # "local", or the name of a cloud engine
+model = "qwen3-asr-1.7b"    # or "cohere-transcribe-2.0", "parakeet-tdt-0.6b-v3",
+                            # "whisper-large-v3", or the path of a model file
+languages = ["en"]          # the languages the person speaks
+send = "review"             # "review": read it first; "auto": send at once
+record = "toggle"           # "toggle": click to start and stop; "hold": while held
+live = true                 # show the words while speaking
+max_minutes = 5             # the longest recording
+project_vocabulary = true   # give the recogniser the project's own names
+vocabulary = ["HyperMarkDown", "TabHub", "HQL"]
+stop_phrases = ["stop", "stop all agents"]   # [] turns this off
+
+[voice.speech]
+enabled = true              # answer aloud
+engine = "system"           # the browser's voices, or "kokoro"
+voice = "default"
+speed = 1.0
+follow = true               # let the screen change while Tab speaks
+```
+
+- Every key MUST have a default, so that a file without `[voice]` works. The
+  values above show the form; the default model is settled by the measurement.
+- The settings screen MUST offer the same choices and write the same file.
+- A change MUST take effect with the next recording, without a restart.
+- A value that is wrong MUST be reported with its key and what is allowed. It
+  turns voice off, and MUST NOT keep the rest of Tab from working.
+- A setting that the chosen model cannot follow, such as a vocabulary, MUST be
+  shown as having no effect.
+- Tab MUST keep every other key and every comment when it writes the file.
+- A key for a cloud engine MUST NOT be written in this file. The file names the
+  environment variable that holds it.
+- A project MAY add words in its own repository. It MUST NOT choose the engine or
+  turn on sending at once, since those decide where a person's voice goes.
 
 ### Tab and TabHub
 
@@ -200,6 +340,9 @@ measure of quality here, and not a candidate.
   built with. Where a choice made here differs from it, the stack is changed
   with the code.
 - A client that saves cards has to send a revision.
+- **The settings file.** A `settings.toml` that holds only a name stays valid.
+  Writing the name today rewrites the whole file and would drop `[voice]` and any
+  comment, so that is changed before the voice settings exist.
 
 ## Security Considerations
 
@@ -209,6 +352,9 @@ measure of quality here, and not a candidate.
   MUST require a token that the server creates and gives to its own page.
 - **WebSockets do not follow the browser's same-origin rule.** The server MUST
   check `Host` and `Origin` when one is opened, as it does for every request.
+- **Speech can be misheard, or come from somebody else in the room.** It never
+  answers a request for permission. The one thing it does without the person's
+  confirmation, unless they set it otherwise, is to stop agents.
 - **Agents' text is untrusted.** What an agent or a card contains MUST be
   rendered without running anything in it.
 - **The editor reaches the whole repository.** Reads and writes MUST stay
@@ -232,6 +378,8 @@ measure of quality here, and not a candidate.
   behind interfaces that name no provider, and `crates/tab-core/` for what an
   agent session is.
 - `crates/tab-vault/src/write.rs` and `crates/tab/src/cards.rs` for revisions.
+- `crates/tab/src/settings.rs` for the voice settings, and
+  `crates/tab/src/cli/agent.rs` for `tab agent stop`.
 - `ui/` for the editor, the chat and the microphone.
 
 ## Test Plan
@@ -243,6 +391,16 @@ measure of quality here, and not a candidate.
 - A save over a changed file is refused, by a person and while an agent writes.
 - A stand-in agent that streams, asks for permission, is refused, is
   interrupted, and is resumed.
+- Stopping one agent and all of them, one that ignores the request, and one with
+  programs of its own; a queued message that does not start it again.
+- A stop phrase alone stops the agents, inside a sentence it does not, and it
+  works while the orchestrator is busy.
+- Speech reaches the orchestrator and no other agent, also after the role has
+  changed hands, and is kept when there is none.
+- A tour: the screen changes with its sentence, a click pauses it, an unsaved text
+  is not left, and a route that is not Tab's is refused.
+- Settings with no `[voice]`, with each wrong value, and with comments and
+  unknown keys that are still there after a write.
 - A foreign `Host`, a foreign `Origin` and a missing token are refused.
 - The owner works a day in Tab, and writes down each time they had to leave it.
 
@@ -251,8 +409,14 @@ measure of quality here, and not a candidate.
 - **The editor.** Which of the candidates?
 - **The agents.** Does the Agent Client Protocol carry enough of what Claude
   Code offers, or does Tab also need Claude Code's own interface?
-- **The voice.** Which engine understands the owner best? Which languages do
-  they dictate in?
+- **The voice.** Which model understands the owner best? Which languages do they
+  dictate in?
+- **The voice of Tab.** Are the browser's voices good enough, or is Kokoro the
+  default? In which language does Tab answer?
+- **Decisions by voice.** Agents take a person's decision only from the human
+  line of a discussion. When the person decides something while talking to the
+  orchestrator, does Tab write it there, after asking, so that the other agents
+  can rely on it?
 - **TabHub.** Where does an agent of a hosted project run: on a member's
   machine that is connected to TabHub, or on TabHub's own machines? Who pays
   for it, and under whose account?
@@ -271,7 +435,12 @@ measure of quality here, and not a candidate.
 - [TAB-0011](../TAB-0011/index.hmd): Boards, and its separation from execution.
 - [The Agent Client Protocol](https://agentclientprotocol.com/).
 - [Claude Code's dictation](https://code.claude.com/docs/en/voice-dictation).
+- [The AppTek accent benchmark](https://arxiv.org/abs/2604.27543),
+  [Cohere's figures](https://cohere.com/blog/transcribe-2), and
+  [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp).
 
 ## Changelog
 
+- 2026-12-26: the orchestrator, stopping agents, the voice settings, the local
+  speech models, and the voice button with its tour, from the owner's decisions.
 - 2026-12-26: drafted
