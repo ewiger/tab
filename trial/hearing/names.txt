@@ -1,0 +1,14 @@
+# Names that are of use only as they are typed: branches, files, commands,
+# packages and cards. The bench counts them letter for letter.
+hmd lint
+hql render
+npm test
+TAB-0012
+settings.rs
+tab-vault
+serde
+axum
+sqlx
+clippy
+feature/voice-settings
+trial/hearing

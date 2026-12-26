@@ -19,6 +19,9 @@ equal: "work tree" and "worktree".
 A term of the project is right only if it is written as one unit, in place, so
 "hyper mark down" is a mistake there. Its capitals are not checked. An invented
 term is one the engine wrote where nothing like it was said.
+
+A name that must be typed exactly is counted on its own, in the text as it was
+written: "feature slash voice settings" is wrong there, and so is "Settings.rs".
 """
 import re
 import unicodedata
@@ -150,3 +153,17 @@ def term_counts(ref, hyp, terms):
         wrong += None in at or at != list(range(at[0], at[0] + len(term)))
     invented = sum(1 for i, term in find(hyp, terms) if not same & set(range(i, i + len(term))))
     return wrong, len(said), invented
+
+
+def name_counts(ref, hyp, names):
+    """The names written letter for letter, those right but for their capitals,
+    and those said."""
+    def count(text, name):
+        return len(re.findall(rf"(?<![\w/.-]){re.escape(name)}(?![\w/-]|\.\w)", text))
+    exact = near = said = 0
+    for name in names:
+        n = count(ref.lower(), name.lower())
+        said += n
+        exact += min(n, count(hyp, name))
+        near += min(n, count(hyp.lower(), name.lower()))
+    return exact, near, said

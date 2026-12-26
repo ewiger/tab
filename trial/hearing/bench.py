@@ -18,6 +18,7 @@ It needs ffmpeg, the models, and transcribe.cpp 0.6.0. To make them again, here:
 """
 import argparse
 import array
+import itertools
 import json
 import random
 import re
@@ -27,7 +28,7 @@ import time
 import wave
 from pathlib import Path
 
-from normalise import compare, normalise, term_counts
+from normalise import compare, name_counts, normalise, term_counts
 
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "vendor/transcribe.cpp/build/bin/transcribe-cli"
@@ -58,6 +59,11 @@ def cut(wav, folder, longest):
     return out
 
 
+# With no timestamps Whisper steps on by a whole window of 30 s and loses the words
+# at its end. With them it goes on from the last whole segment.
+TIMESTAMPS = {"whisper-large-v3": "segment"}
+
+
 def transcribe(model, wavs, language, vocabulary, longest=None):
     """The texts of the files in order, with the speed and the memory."""
     if longest:
@@ -75,7 +81,7 @@ def transcribe(model, wavs, language, vocabulary, longest=None):
         # is reported as such.
         listing = Path(tmp) / "files"
         listing.write_text("".join(f"{w}\n" for w in [wavs[0], *wavs]))
-        cmd = ["/usr/bin/time", "-l", CLI, "-m", file, "-l", language, "--timestamps", "none",
+        cmd = ["/usr/bin/time", "-l", CLI, "-m", file, "-l", language, "--timestamps", TIMESTAMPS.get(model, "none"),
                "--batch", listing, "--batch-jsonl"]
         if vocabulary:
             cmd += ["--vocabulary-file", vocabulary]
@@ -116,6 +122,18 @@ def interval(counts, base=None):
     return draws[50], draws[1949]
 
 
+def chance(counts, base):
+    """How often a gap at least this large comes up when the two engines are
+    swapped within each recording, in every possible way."""
+    gaps = [a[0] - b[0] for a, b in zip(counts, base)]
+    if len(gaps) > 16:
+        r = random.Random(0)
+        signs = [[r.choice((1, -1)) for _ in gaps] for _ in range(20000)]
+    else:
+        signs = list(itertools.product((1, -1), repeat=len(gaps)))
+    return 100 * sum(abs(sum(s * g for s, g in zip(row, gaps))) >= abs(sum(gaps)) for row in signs) / len(signs)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("folder", type=Path, nargs="?", default=HERE.parents[2] / "voice-recordings")
@@ -124,12 +142,16 @@ def main():
     p.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
     p.add_argument("--vocabulary", type=Path, default=HERE / "vocabulary.txt")
     p.add_argument("--terms", type=Path, default=HERE / "terms.txt")
+    p.add_argument("--names", type=Path, default=HERE / "names.txt")
+    p.add_argument("--draft", nargs="*", default=["t1", "t2", "t3"], metavar="NAME",
+                   help="recordings whose reference nobody has confirmed, counted in a table of their own")
     p.add_argument("--pieces", type=int, metavar="SECONDS",
                    help="cut each recording at a pause into pieces no longer than this")
     p.add_argument("--note", help="what these recordings are, printed over the result")
     a = p.parse_args()
 
     terms = [t.strip() for t in a.terms.read_text().splitlines() if t.strip() and t[0] != "#"]
+    names = [t.strip() for t in a.names.read_text().splitlines() if t.strip() and t[0] != "#"]
     clips, skipped = [], []
     for wav in sorted(a.folder.resolve().glob("*.wav")):
         ref = wav.with_suffix(".reference.txt")
@@ -159,8 +181,9 @@ def main():
         runs["claude-code"] = {"texts": [f.read_text().strip() if f.exists() else None for f in heard]}
 
     # A clip of one to three words is a command: it is listed, not averaged.
-    long = [i for i, (_, ref) in enumerate(clips) if len(normalise(ref)) > 3]
-    short = [i for i in range(len(clips)) if i not in long]
+    draft = [i for i, (w, _) in enumerate(clips) if w.stem in a.draft]
+    long = [i for i, (_, ref) in enumerate(clips) if len(normalise(ref)) > 3 and i not in draft]
+    short = [i for i in range(len(clips)) if i not in long + draft]
     # Every engine is counted on the same clips, those Claude Code has too.
     cc = runs.get("claude-code", {}).get("texts")
     both = [i for i in long if cc and cc[i]]
@@ -178,30 +201,33 @@ def main():
         words = sum(len(normalise(clips[i][1])) for i in picks)
         out.extend([f"## {title}", "",
                     f"{len(picks)} recordings, {sum(seconds[i] for i in picks):.0f} s, {words} words.", "",
-                    "| Engine | Wrong words, % | 95 % interval | Own terms wrong, % | Terms invented |"
-                    + (" Against Claude Code, points |" if picks is both else " Against the best, points |"),
-                    "| --- | --- | --- | --- | --- | --- |"])
+                    "| Engine | Wrong words, % | 95 % interval | In each recording | Own terms wrong | Terms invented | Names exact, and but for capitals |"
+                    + (f" Against {'Claude Code' if picks is both else 'the best'}, points | Chance of such a gap with no difference, % |"),
+                    "|" + " --- |" * 9])
         scores = {}
         for name, run in runs.items():
-            if any(not run["texts"][i] and name == "claude-code" for i in picks):
+            if name == "claude-code" and not all(run["texts"][i] for i in picks):
                 continue
             scores[name] = [compare(clips[i][1], run["texts"][i]) for i in picks]
         for name, counts in scores.items():
             t = [term_counts(clips[i][1], runs[name]["texts"][i], terms) for i in picks]
             wrong, total, invented = (sum(x[k] for x in t) for k in range(3))
             lo, hi = interval(counts)
-            row = f"| {name} | {rate(counts):.1f} | {lo:.1f} to {hi:.1f} | {100 * wrong / max(1, total):.1f} ({wrong} of {total}) | {invented} |"
+            exact, near, said = (sum(x) for x in zip(*(name_counts(clips[i][1], runs[name]["texts"][i], names) for i in picks)))
+            row = (f"| {name} | {rate(counts):.1f} | {lo:.1f} to {hi:.1f} | {' '.join(str(c[0]) for c in counts)} | "
+                   f"{wrong} of {total} | {invented} | {exact} and {near} of {said} |")
             base = "claude-code" if picks is both else min(scores, key=lambda n: rate(scores[n]))
             if name == base:
-                row += " |"
+                row += " | |"
             else:
                 dlo, dhi = interval(counts, scores[base])
-                row += f" {rate(counts) - rate(scores[base]):+.1f} ({dlo:+.1f} to {dhi:+.1f}) |"
+                row += f" {rate(counts) - rate(scores[base]):+.1f} ({dlo:+.1f} to {dhi:+.1f}) | {chance(counts, scores[base]):.0f} |"
             out.append(row)
         out.append("")
 
     if both != long:
         table("All recordings", long)
+    table("DRAFT references, not confirmed: no evidence for the choice", draft)
     table("Compared with Claude Code" if both else "", both)
     out += ["## Speed and memory", "",
             "| Engine | Seconds of speech per second | Slowest recording | Loading | Memory |",

@@ -1,6 +1,6 @@
 import unittest
 
-from normalise import compare, normalise, term_counts
+from normalise import compare, name_counts, normalise, term_counts
 
 
 class Tests(unittest.TestCase):
@@ -32,6 +32,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(term_counts("row level security", "row-level security", terms), (0, 1, 0))
         self.assertEqual(term_counts("Claude Code", "cloud code", terms), (1, 1, 0))
         self.assertEqual(term_counts("a tap", "a Tab", terms), (0, 0, 1))
+
+    def test_names(self):
+        names = ["settings.rs", "trial/hearing", "hmd lint", "clippy"]
+        said = "Open settings.rs on trial/hearing, run hmd lint and clippy."
+        self.assertEqual(name_counts(said, said, names), (4, 4, 4))
+        self.assertEqual(name_counts(said, "Open Settings.rs on trial slash hearing, run hmdlint and Clippy", names), (0, 2, 4))
+        self.assertEqual(name_counts(said, "my-settings.rs trial/hearing/x hmd lint clippy.", names), (2, 2, 4))
 
 
 if __name__ == "__main__":
