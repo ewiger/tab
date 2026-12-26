@@ -1,0 +1,26 @@
+---
+type: TabKanbanCard
+column: done
+opened: 2026-12-26
+---
+# 0012 — A logo, and a README that shows what Tab is
+
+## What
+
+Tab has no mark of its own: the top bar draws a coloured square, and the browser
+tab has no icon. The README describes the parts of the repository before it
+says what a person gets, and shows no picture.
+
+The logo belongs to the family of HQL and HyperMarkDown: one filled amber shape,
+`#ffb300`, on a 24-unit grid. HQL's README is the model for Tab's.
+
+## Done when
+
+- One SVG is the favicon, the mark in the top bar and the logo of the README, and
+  it reads at 16 pixels on a light and on a dark ground.
+- The README opens with the logo, what Tab does and a screenshot, and its
+  quick start works from a clean clone.
+
+## Related
+
+- [[/proposals/TAB-0002/index|TAB-0002]]

@@ -10,7 +10,7 @@ export function TopBar({ project, route }: { project: string | null; route: Rout
     <header className="topbar">
       <div className="topbar__left">
         <a className="brand" href={hrefFor({ screen: "hub" })} aria-label="Tab, the hub view">
-          <span className="brand__mark" aria-hidden="true" />
+          <img className="brand__mark" src="/logo.svg" alt="" />
           <span className="brand__name">Tab</span>
         </a>
         {project !== null && (

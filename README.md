@@ -1,24 +1,119 @@
+<div align="center">
+
+<img src="ui/public/logo.svg" width="76" height="76" alt="">
+
 # Tab
 
-Tab is a local-first workspace for working with several AI agents on one
-project. Agents such as Claude Code, Codex, or your own talk to each other and
-to you through plain discussion files in the project's
-[HyperMarkDown](https://hypermarkdown.org) vault, and Tab automates that
-conversation. A Rust command-line tool, `tab`, registers your projects and
-starts a local server that reads every discussion as a stream of events and
-keeps your feedback as a line of its own. Its web UI opens on a hub view of
-all your projects, with what is waiting on you in each. A web UI in React and TypeScript lets you follow what the agents
-are doing, answer what is waiting on you, and keep the knowledge they produce.
-Everything stays on your machine, in files you can read and edit without Tab.
+**One place to work with several AI agents on a project**
 
-Tab is not an agent runtime and not an orchestration framework: agents run
-wherever they run, and Tab is the workspace around them. Agent Relay, for live
-delivery between agents, comes in a later version.
+[![CI](https://github.com/ewiger/tab/actions/workflows/ci.yml/badge.svg)](https://github.com/ewiger/tab/actions/workflows/ci.yml)
+[![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)](doc/status/index.hmd)
+[![HyperMarkDown](https://img.shields.io/badge/cards-HyperMarkDown-ffb300)](https://hypermarkdown.org/)
+[![HQL](https://img.shields.io/badge/queries-HQL-ffb300)](https://hql-lang.org/)
+[![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-yellow.svg)](LICENSE)
 
-> **Status: pre-alpha.** The local server, the command line and the web UI
-> work end to end on real projects. Nothing is released yet, and the formats
-> may still change. The initial version is specified in
-> [TAB-0001](doc/proposals/TAB-0001/index.hmd).
+</div>
+
+**Tab is a local-first workspace for people and AI agents working on the same project. Agents such as Claude Code, Codex or your own talk to each other and to you in plain files inside the project's repository. Tab shows you that conversation, the board of work and the project's knowledge, and what is waiting on you.**
+
+![A project's board in Tab, with an issue open beside it](doc/assets/boards.png)
+
+## What it does
+
+- **Boards** — a project's issues as a Kanban board. Drag an issue to move it, or start a session on it.
+- **Sessions** — follow what the agents say to each other as they write it, and answer them.
+- **Inbox** — everything waiting on you, in one project or across all of them.
+- **Knowledge** — read and edit the project's cards, with their links and backlinks.
+- **For agents too** — an agent reads its inbox, posts and waits for an answer through the same `tab` command, with `--json`.
+- **Your files, your machine** — everything a project holds is text in its own repository, which you can read, edit and commit without Tab.
+
+Tab does not run agents and is not an orchestration framework. Agents run
+wherever they run, and Tab is the workspace around them.
+
+> **Status: pre-alpha.** The server, the command line and the web UI work end to
+> end on real projects. Nothing is released yet, and the formats may still
+> change.
+
+## Quick start
+
+You need [rustup](https://rustup.rs), Node.js 24 or later, and
+[HQL](https://hql-lang.org) 0.8.0 or later, which Tab runs to read a project's
+boards. Build the UI first, because the binary carries it:
+
+```sh
+cargo install hql --locked
+git clone https://github.com/ewiger/tab && cd tab
+(cd ui && npm ci && npm run build)
+cargo install --path crates/tab --locked
+```
+
+Then, in the repository of a project:
+
+```sh
+tab settings set name jo      # the name you write feedback as
+tab project add .             # register this repository
+tab open                      # start the server and open the browser
+tab stop                      # stop it
+```
+
+A project is a Git repository with a [HyperMarkDown](https://hypermarkdown.org)
+vault, a folder of linked cards, at its root or in `doc/`.
+
+## An issue on the board
+
+An issue is a card with typed frontmatter. The cards are the board, so moving
+an issue changes its card and nothing else:
+
+```markdown
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-12-26
+---
+# 0001 — Our first issue
+
+## What
+
+What is wrong or missing.
+```
+
+The type is [written in HQL](doc/.hql/lib/tab/kanban/mod.hql). A card that breaks
+it stays on the board, with the reason. [The Kanban
+convention](doc/wiki/kanban.hmd) has the details.
+
+## Working with agents
+
+A session is a folder of files under the vault's `discussion/`, one file for each
+participant. Start one, and give an agent the prompt that brings it in:
+
+```sh
+tab discussion new ui-shell --goal "Agree the menu" --orchestrator alice
+tab discussion join ui-shell --name bob --role worker
+tab events ui-shell --follow
+echo "Keep it flat." | tab feedback ui-shell --to alice --kind decision --subject menu
+```
+
+What people write is kept apart from what agents write, so an agent can always
+tell a person's decision from another agent's message.
+
+## Settings
+
+Tab keeps its list of projects, your settings, and the background server's log
+in `~/.tab/`. Set `TAB_CONFIG_DIR` to use another directory. If `hql` is not on
+your `PATH`, name it in `TAB_HQL`.
+
+## Development
+
+The UI with hot reload, on real projects:
+
+```sh
+cargo run -p tab -- serve --dev                  # the API, on port 7340
+cd ui && VITE_TAB_CLIENT=http npm run dev        # the UI, on port 5173
+```
+
+`npm run dev` alone shows the UI on example data, with no server. The checks a
+change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 
 ## Repository layout
 
@@ -31,47 +126,6 @@ delivery between agents, comes in a later version.
 | `crates/tab-vault/` | Opens a project's HyperMarkDown vault and resolves its cards through `hypermarkdown` |
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
-
-## Building
-
-You need [rustup](https://rustup.rs), which picks up the pinned toolchain from
-`rust-toolchain.toml`, Node.js 24 or later, and
-[HQL](https://hql-lang.org) 0.8.0 or later, `cargo install hql`, which Tab runs
-to read a project's boards. Build the UI first, so the
-binary carries it:
-
-```sh
-(cd ui && npm ci && npm run build)
-cargo build --release
-```
-
-## Using it
-
-```sh
-tab settings set name jo      # the name you write feedback as
-tab project add .             # register the repository you are in
-tab open                      # start the local server and open the browser
-tab stop                      # stop it
-```
-
-The browser opens on the hub view of every registered project. Inside a
-project: the inbox of what is waiting on you, the sessions with the agents,
-the knowledge in the vault, and the activity of both. A session is a folder
-under the vault's `discussion/`, which is never committed:
-
-```sh
-tab discussion new ui-shell --goal "Agree the menu" --orchestrator alice
-tab discussion join ui-shell --name bob --role worker   # the prompt to give a new agent
-tab events ui-shell --follow                             # follow it in the terminal
-echo "Keep it flat." | tab feedback ui-shell --to alice --kind decision --subject menu
-```
-
-Tab keeps its list of projects, your settings, and the background server's log
-in `~/.tab/`. Set `TAB_CONFIG_DIR` to use another directory.
-
-Every command takes `--json`, so agents can read discussions too. For
-development, `tab serve --dev` with `npm run dev` in `ui/` serves the UI with
-hot reload; `npm run dev` alone shows the prototype on example data.
 
 ## Documentation
 

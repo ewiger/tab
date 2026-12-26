@@ -78,6 +78,9 @@ waits on the server's hive endpoints to run over HTTP.
 
 ## Done
 
+- **The logo** — a tabbed card that is also a speech bubble, one amber shape
+  beside HQL's funnel and HyperMarkDown's bolt. `ui/public/logo.svg` is the one
+  copy: the favicon, the mark in the top bar, and the README use it.
 - **Moving an issue** — dragging a card to a column or between two cards, with
   a line where it lands, and the same from the issue's panel without dragging;
   a refused move says why; `moveIssue` in both clients.
@@ -154,6 +157,7 @@ npm test
 
 ## Changelog
 
+- 2026-12-26: Tab has a logo (issue 0012).
 - 2026-12-26: Boards reads typed issue cards, and shows a broken card and a
   card with no column (issue 0011).
 - 2026-12-26: Boards comes first, and moves issues and starts sessions (issue
