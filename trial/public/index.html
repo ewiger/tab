@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Agents, a trial</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+<header>
+  <strong>Agents</strong><span class="quiet">a trial in a throwaway repository</span>
+  <button id="stop-all" class="stop" title="Ctrl+Shift+.">Stop every agent</button>
+</header>
+<aside>
+  <form id="new">
+    <select id="kind" aria-label="Agent"></select>
+    <select id="new-mode" aria-label="Permission mode"><option value="default">Ask first</option><option value="acceptEdits">Accept edits</option><option value="plan">Plan first</option></select>
+    <button>Start</button>
+  </form>
+  <ul id="list"></ul>
+  <form id="hear"><label for="heard">What was heard (typed here, no microphone)</label><input id="heard" autocomplete="off"><button>Say it</button></form>
+  <div id="role" class="quiet"></div><div id="answer" role="status"></div><div id="kept"></div><div id="proposals"></div><div id="screen" class="quiet"></div>
+  <details><summary>Sessions the agent keeps</summary><ul id="past"></ul></details>
+</aside>
+<main>
+  <div id="bar" hidden>
+    <span id="what"></span>
+    <select id="mode" aria-label="Permission mode"></select>
+    <button id="stop" class="stop" title="Esc">Stop</button><button id="end">End session</button><button id="resume">Resume</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <div id="queue"></div>
+  <form id="say" hidden><textarea id="text" rows="2" placeholder="Message. Enter sends; while the agent works, it waits in the queue."></textarea><button>Send</button></form>
+</main>
+<script type="module" src="app.js"></script>
+</html>
