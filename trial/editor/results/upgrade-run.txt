@@ -1,0 +1,643 @@
+2026-12-26 21:19
+== 31.0.0 third
+first file shown, from navigation: 444 ms; 42: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 962 ms
+heap with one card: 26.0 MB, 1543 nodes
+-- hmd-lsp
+hover: 324 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 263 ms; TAB-0001/index.hmd
+list after [[: 54 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 263 ms; 1: 
+mark gone once an agent wrote the card: 53 ms; yes
+-- TypeScript
+hover: 325 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 253 ms; api/derive.ts
+completion on request: 123 ms; 7: last_entry_at (property) Project.last_entry_at: string | null | name | path | recent_sessions
+diagnostics: 3 ms; 2: | 
+list for a name not imported: 1 ms; 1: shortSession ./lib/format
+lines with shortSession: import { shortSession } from "./lib/format"; / const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 52 ms; yes
+caret kept its place: true
+edited file: warned: 54 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+heap at the end: 38.7 MB, 2434 nodes
+== 31.0.0 workbench
+first file shown 871 ms
+heap with one card: 44.5 MB, 1531 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: left alone
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 299 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 332 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 63 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 272 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 261 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 401 ms; /ui/src/api/derive.ts
+list for a name not imported: 4 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 2 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 6 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 332 ms; 7: check-workbench.mjs~/trial/editor 3 | …action.findInFiles", { query: "EventIndex", triggerSearch: true })); await until("search in files", () => texts(".search-view .filematch, .search-view .linematch"), 20000); await page.screenshot({ p
+-- review
+Accept and Reject above the changes: 315 ms; 4: Accept | Reject | Accept | Reject
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 61.5 MB, 3860 nodes
+== 35.0.0 third
+first file shown, from navigation: 279 ms; 42: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 707 ms
+heap with one card: 26.6 MB, 1545 nodes
+-- hmd-lsp
+hover: 336 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 403 ms; TAB-0001/index.hmd
+list after [[: 60 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 294 ms; 1: 
+mark gone once an agent wrote the card: 73 ms; yes
+-- TypeScript
+hover: 349 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 266 ms; api/derive.ts
+completion on request: 193 ms; 7: last_entry_at (property) Project.last_entry_at: string | null | name | path | recent_sessions
+diagnostics: 63 ms; 2: | 
+list for a name not imported: 4 ms; 1: shortSession ./lib/format
+lines with shortSession: import { shortSession } from "./lib/format"; / const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 59 ms; yes
+caret kept its place: true
+edited file: warned: 186 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+heap at the end: 39.0 MB, 2437 nodes
+== 35.0.0 workbench
+first file shown 2812 ms
+heap with one card: 45.4 MB, 1535 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: left alone
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 268 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 307 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 67 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 267 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 585 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 310 ms; /ui/src/api/derive.ts
+list for a name not imported: 2 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 6 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 30 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 212 ms; 7: check-workbench.mjs~/trial/editor 3 | …action.findInFiles", { query: "EventIndex", triggerSearch: true })); await until("search in files", () => texts(".search-view .filematch, .search-view .linematch"), 20000); await page.screenshot({ p
+-- review
+Accept and Reject above the changes: 341 ms; 4: Accept | Reject | Accept | Reject
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 61.6 MB, 3864 nodes
+== 38.0.0 third
+first file shown, from navigation: 374 ms; 42: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 1088 ms
+heap with one card: 26.8 MB, 1547 nodes
+-- hmd-lsp
+hover: 334 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 273 ms; TAB-0001/index.hmd
+list after [[: 57 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 276 ms; 1: 
+mark gone once an agent wrote the card: 57 ms; yes
+-- TypeScript
+hover: 328 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 257 ms; api/derive.ts
+completion on request: 113 ms; 7: last_entry_at (property) Project.last_entry_at: string | null | name | path | recent_sessions
+diagnostics: 8 ms; 1: 
+list for a name not imported: 10 ms; 1: shortSession ./lib/format
+lines with shortSession: import { shortSession } from "./lib/format"; / const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 45 ms; yes
+caret kept its place: true
+edited file: warned: 65 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+heap at the end: 39.3 MB, 1951 nodes
+== 38.0.0 workbench
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForSelector: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.view-line span span') to be visible[22m
+
+    at /Users/yy/code/ai/tab/trial-editor/trial/editor/check-workbench.mjs:24:133 {
+  log: [ "  - waiting for locator('.view-line span span') to be visible" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.0
+== 40.0.0 third
+first file shown, from navigation: 407 ms; 42: # TAB-0012: Tab as the workplace — a code editor, agents, and voice | | **Status**: drafted | **Created**: 2026-12-26
+  total 1246 ms
+heap with one card: 27.1 MB, 1547 nodes
+-- hmd-lsp
+hover: 325 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 274 ms; TAB-0001/index.hmd
+list after [[: 55 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 266 ms; 1: 
+mark gone once an agent wrote the card: 106 ms; yes
+-- TypeScript
+hover: 322 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 256 ms; api/derive.ts
+completion on request: 110 ms; 7: last_entry_at (property) Project.last_entry_at: string | null | name | path | recent_sessions
+diagnostics: 3 ms; 2: | 
+list for a name not imported: 2 ms; 1: shortSession ./lib/format
+lines with shortSession: import { shortSession } from "./lib/format"; / const s = shortSession
+-- review
+accept buttons 2 reject buttons 2
+first taken: true second refused: true otherwise unchanged: true
+-- disk
+clean file reloaded: 52 ms; yes
+caret kept its place: true
+edited file: warned: 54 ms; 1: The file changed on disk: compare
+my text still there: true
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+save refused: not saved: the file changed on disk | disk untouched: true
+heap at the end: 39.7 MB, 1951 nodes
+== 40.0.0 workbench
+first file shown 1182 ms
+heap with one card: 49.2 MB, 1541 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 260 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 306 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 60 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 261 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 256 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 303 ms; /ui/src/api/derive.ts
+list for a name not imported: 3 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 0 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 223 ms; 26: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
+-- review
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+Accept and Reject above the changes: 698 ms; 4: Accept | Reject | Accept | Reject
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 65.6 MB, 4116 nodes
+== 31.0.0 parts
+first file shown 1188 ms
+heap with one card: 38.4 MB, 1408 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 262 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 307 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 59 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 262 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 255 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 303 ms; /ui/src/api/derive.ts
+list for a name not imported: 2 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 1 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 228 ms; 29: check-workbench.mjs~/trial/editor 3 | …action.findInFiles", { query: "EventIndex", triggerSearch: true })); await until("search in files", () => texts(".search-view .filematch, .search-view .linematch"), 20000); await page.screenshot({ 
+-- review
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+Accept and Reject above the changes: 304 ms; 4: Accept | Reject | Accept | Reject
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 55.2 MB, 3947 nodes
+== 35.0.0 parts
+first file shown 2511 ms
+heap with one card: 39.3 MB, 1421 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 257 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 304 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 56 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 259 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 254 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 310 ms; /ui/src/api/derive.ts
+list for a name not imported: 31 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 1 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 38 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 222 ms; 7: check-workbench.mjs~/trial/editor 3 | …action.findInFiles", { query: "EventIndex", triggerSearch: true })); await until("search in files", () => texts(".search-view .filematch, .search-view .linematch"), 20000); await page.screenshot({ p
+-- review
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+Accept and Reject above the changes: 335 ms; 4: Accept | Reject | Accept | Reject
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 55.6 MB, 3959 nodes
+== 38.0.0 parts
+first file shown 1196 ms
+heap with one card: 39.2 MB, 1433 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 257 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 309 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 60 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 272 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 258 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 326 ms; /ui/src/api/derive.ts
+list for a name not imported: 3 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 0 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 233 ms; 35: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
+-- review
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: CodeExpectedError: cannot open file:///Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/review.md. Detail: Unable to read file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/review.md' (Error: Unable to resolve nonexistent file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/review.md')
+    at g6n.$tryOpenDocument (http://127.0.0.1:7410/old-38.0.0-parts/assets/index-CeeaUVHv.js:1629:11446)
+    at go (/Users/yy/code/ai/tab/trial-editor/trial/editor/check-workbench.mjs:16:37)
+    at /Users/yy/code/ai/tab/trial-editor/trial/editor/check-workbench.mjs:58:161 {
+  log: []
+}
+
+Node.js v24.14.0
+== 38.1.3 parts
+first file shown 955 ms
+heap with one card: 39.3 MB, 1431 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 255 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 304 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 55 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 260 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 254 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 304 ms; /ui/src/api/derive.ts
+list for a name not imported: 1 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 0 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 175 ms; 35: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
+-- review
+Accept and Reject above the changes: 707 ms; 4: Accept | Reject | Accept | Reject
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 56.0 MB, 3813 nodes
+== 40.0.0 parts
+first file shown 2673 ms
+heap with one card: 39.9 MB, 1442 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 288 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 310 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 59 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 265 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 255 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 304 ms; /ui/src/api/derive.ts
+list for a name not imported: 4 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 2 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 2 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 217 ms; 35: check-workbench.mjs~/trial/editor 3 | …action.findInFiles", { query: "EventIndex", triggerSearch: true })); await until("search in files", () => texts(".search-view .filematch, .search-view .linematch"), 20000); await page.screenshot({ 
+-- review
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+Accept and Reject above the changes: 279 ms; 4: Accept | Reject | Accept | Reject
+left: 2: Accept | Reject
+result: "# Sample\n\none, better\ntwo\nthree\n" | disk still: "# Sample\n\none\ntwo\nthree\n"
+-- disk
+clean file reloaded: true
+caret kept its place: true
+told before saving: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  console: Failed to load resource: the server responded with a status of 409 (Conflict)
+  console: Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+save refused with `Unavailable`: disk untouched: true | still edited: true | 2: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it. | Retry
+Save As...
+Revert
+Failed to save 'disk.md': Unable to write file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/disk.md' (Unavailable (FileSystemError): the file changed on disk)
+compare shows both: true
+told again: 1: Source: tab
+Compare
+Keep mine
+Take theirs
+trial/editor/scratch/disk.md changed on disk while you were editing it.
+  console: Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after Keep mine and save: "zero\none\ntwo\nthree, and more\n" | 1: Compare
+Overwrite
+Failed to save 'disk.md': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes.
+after VS Code's own Overwrite: "zero\none\ntXwo\nthree\n"
+heap at the end: 56.6 MB, 3862 nodes

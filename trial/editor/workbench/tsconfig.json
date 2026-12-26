@@ -1,0 +1,6 @@
+{
+  "extends": "../../../ui/tsconfig.json",
+  "compilerOptions": { "types": [], "noEmit": true },
+  "include": ["*.ts", "third/*.ts*", "parts/*.ts*", "../src/monaco-lsp.d.ts"],
+  "exclude": ["third/vite.config.ts", "parts/vite.config.ts"]
+}

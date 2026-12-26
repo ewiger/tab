@@ -1,7 +1,7 @@
 // Drives a candidate in Chrome as a person would, and prints what came of it.
-//   node check.mjs monaco|cm [hmd,ts,review,disk,rust]
+//   node check.mjs monaco|cm|third [hmd,ts,review,disk,rust]
 import { chromium } from "playwright-core";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 const which = process.argv[2], parts = (process.argv[3] ?? "load,hmd,ts,review,disk,rust").split(",");
@@ -10,8 +10,8 @@ const exe = join(homedir(), "Library/Caches/ms-playwright/chromium-1234/chrome-m
 const browser = await chromium.launch({ executablePath: exe, headless: true });
 const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
 page.on("pageerror", (e) => console.log("  page error:", String(e).slice(0, 200)));
-page.on("console", (m) => { if (["error", "warning"].includes(m.type())) console.log("  console:", m.text().slice(0, 200)); });
-const S = which === "monaco"
+page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/find message for key|404/.test(m.text())) console.log("  console:", m.text().slice(0, 200)); });
+const S = which !== "cm"
   ? { lines: "#root .view-line", lint: ".squiggly-error, .squiggly-warning", list: ".suggest-widget.visible .monaco-list-row", hover: ".monaco-hover:not(.hidden) .hover-row, .monaco-resizable-hover .hover-row" }
   : { lines: ".cm-line", lint: ".cm-lintRange-error, .cm-lintRange-warning", list: ".cm-tooltip-autocomplete li", hover: ".cm-tooltip-hover" };
 const t = () => performance.now();
@@ -86,7 +86,7 @@ if (parts.includes("review")) {
 }
 if (parts.includes("disk")) {
   console.log("-- disk");
-  const file = "trial/editor/sample.md", full = join(root, file); writeFileSync(full, "# Sample\n\none\ntwo\nthree\n");
+  const file = "trial/editor/scratch/sample.md", full = join(root, file); mkdirSync(join(root, "trial/editor/scratch"), { recursive: true }); writeFileSync(full, "# Sample\n\none\ntwo\nthree\n");
   await page.waitForTimeout(500); await go(file, 3, 1); await page.waitForTimeout(400);
   writeFileSync(full, "# Sample\n\nzero\none\ntwo\nthree\n"); await until("clean file reloaded", async () => ((await text(file)).includes("zero") ? "yes" : null), 8000);
   await page.keyboard.type("X"); console.log("caret kept its place:", (await text(file)).includes("tXwo"));
@@ -106,4 +106,4 @@ if (parts.includes("rust")) {
   await page.screenshot({ path: `.tools/${which}-rust.png` });
 }
 await page.waitForTimeout(500); await memory("at the end");
-await browser.close();
+await browser.close(); rmSync(join(root, "trial/editor/scratch"), { recursive: true, force: true });

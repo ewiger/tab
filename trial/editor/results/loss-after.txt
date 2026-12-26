@@ -1,0 +1,14 @@
+After mending server.mjs and src/Shell.tsx, 2026-12-26 21:31
+server: an agent writes while a save arrives: 409, disk holds "the agent's\n" -> kept
+stress, 15 s: saves taken 13129, refused 3071; as the agent saw it {"writes":5978,"saves":4987,"lost":689}
+cm: typed while a save was under way: DURING kept; person told of the agent's change: true
+cm: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+monaco: typed while a save was under way: DURING kept; person told of the agent's change: true
+monaco: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+third: typed while a save was under way: DURING kept; person told of the agent's change: true
+third: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+workbench: typed while a save was under way: DURING kept; person told of the agent's change: true
+workbench: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk
+The page of parts, 2026-12-26 21:34
+parts: typed while a save was under way: DURING kept; person told of the agent's change: true
+parts: the same, and the agent wrote meanwhile: DURING kept; person told of the agent's change: true; the agent's TWO kept on disk

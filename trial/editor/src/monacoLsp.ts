@@ -3,6 +3,7 @@ import { MonacoLspClient, WebSocketTransport } from "#monaco-lsp";
 import { serverFor, type ServerName } from "./api";
 
 interface Message { id?: number | string; method?: string; params?: Record<string, unknown>; result?: unknown; error?: unknown }
+interface Diagnostic { message: string; range: { start: { line: number; character: number } }; code?: unknown; source?: string; data?: unknown }
 interface Files { path(uri: monaco.Uri): string | null; load(path: string): Promise<void>; closed(): void }
 
 /**
@@ -15,6 +16,7 @@ interface Files { path(uri: monaco.Uri): string | null; load(path: string): Prom
 export function connectMonaco(server: ServerName, root: string, files: Files): void {
   const ws = new WebSocket(`ws://${location.host}/lsp/${server}`);
   const waiting = new Map<number | string, Message>();
+  const given = new Map<string, Diagnostic[]>();
   let wholeTexts = false;
   const real = (uri: string) => monaco.editor.getModels().find((m) => m.uri.toString(true).toLowerCase() === uri.toLowerCase())?.uri ?? null;
   const ours = (uri: string) => { const u = real(uri), path = u && files.path(u); return u && path && serverFor(path) === server ? u : null; };
@@ -38,6 +40,8 @@ export function connectMonaco(server: ServerName, root: string, files: Files): v
         doc.uri = uri.toString();
         if (wholeTexts && m.method === "textDocument/didChange" && m.params) m.params["contentChanges"] = [{ text: monaco.editor.getModel(uri)?.getValue() ?? "" }];
       }
+      // Without its code a server does not know which diagnostic a fix is wanted for.
+      if (m.method === "textDocument/codeAction") for (const d of (m.params as { context: { diagnostics: Diagnostic[] } }).context.diagnostics) Object.assign(d, given.get(doc?.uri ?? "")?.find((g) => g.message === d.message && g.range.start.line === d.range.start.line && g.range.start.character === d.range.start.character));
       if (m.id !== undefined && m.method) waiting.set(m.id, m);
       ws.send(JSON.stringify(m));
     },
@@ -61,6 +65,12 @@ export function connectMonaco(server: ServerName, root: string, files: Files): v
       }
       m.result = kept;
     }
+    const about = (question?.params?.["textDocument"] as { uri: string } | undefined)?.uri;
+    if (asked === "textDocument/diagnostic" && about && m.result) given.set(about, structuredClone((m.result as { items?: Diagnostic[] }).items ?? []));
+    if (m.method === "textDocument/publishDiagnostics") { const p = m.params as unknown as { uri: string; diagnostics: Diagnostic[] }; given.set(p.uri, structuredClone(p.diagnostics)); }
+    // The client gives up a whole rename when one of its files is not open, and says nothing.
+    const edits = [asked === "codeAction/resolve" || asked === "textDocument/rename" ? m.result : null, asked === "codeAction/resolve" ? (m.result as { edit?: unknown } | null)?.edit : null, m.method === "workspace/applyEdit" ? m.params?.["edit"] : null] as ({ changes?: Record<string, unknown>; documentChanges?: { textDocument?: { uri: string } }[] } | null | undefined)[];
+    for (const e of edits) for (const uri of [...Object.keys(e?.changes ?? {}), ...(e?.documentChanges ?? []).flatMap((c) => c.textDocument?.uri ?? [])]) { const path = files.path(monaco.Uri.parse(uri)); if (path) await files.load(path); }
     if (asked === "textDocument/completion" && m.result) complete(m.result, question?.params);
     decode(m);
     socket.onmessage?.({ data: JSON.stringify(m) });

@@ -4,7 +4,7 @@
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, watch, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WebSocketServer } from "ws";
@@ -40,7 +40,7 @@ const servers = {
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".woff": "font/woff" };
 const watchers = new Set(), bridges = new Set();
 watch(root, { recursive: true }, (_event, name) => {
-  if (!name || /(^|\/)(\.git|target|node_modules|dist|\.tools)(\/|$)/.test(name)) return;
+  if (!name || /(^|\/)(\.git|target|node_modules|dist|\.tools)(\/|$)|\.tab-tmp$/.test(name)) return;
   const full = join(root, name), stat = statSync(full, { throwIfNoEntry: false });
   // Neither editor tells a server about a file it has not open, so the bridge does.
   const type = !stat ? 3 : Date.now() - stat.birthtimeMs < 1000 ? 1 : 2;
@@ -75,13 +75,18 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/api/file") {
       const file = inside(q.get("path") ?? "");
       if (!file) return send(404, { error: "no such file in the project" });
-      const bytes = readFileSync(file), now = revision(bytes);
-      if (req.method === "GET") return send(200, { text: bytes.toString("utf8"), revision: now });
+      if (req.method === "GET") { const bytes = readFileSync(file); return send(200, { text: bytes.toString("utf8"), revision: revision(bytes) }); }
       if (req.method === "PUT") {
         const chunks = []; for await (const c of req) chunks.push(c);
         const { text, base } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-        if (base !== now) return send(409, { text: bytes.toString("utf8"), revision: now });
-        writeFileSync(`${file}.tab-tmp`, text); renameSync(`${file}.tab-tmp`, file);
+        // The whole save is here, and the new text on disk beside the file, before the file is looked at. From the
+        // look to the rename nothing else of this server runs, so two saves through it cannot cross. A program that
+        // writes the file itself can still fall between the two lines. Exchanging the two files (renameat2,
+        // renamex_np) and looking at what came out should catch most of that; it was not tried.
+        writeFileSync(`${file}.tab-tmp`, text);
+        const bytes = readFileSync(file), now = revision(bytes);
+        if (base !== now) { rmSync(`${file}.tab-tmp`); return send(409, { text: bytes.toString("utf8"), revision: now }); }
+        renameSync(`${file}.tab-tmp`, file);
         return send(200, { revision: revision(Buffer.from(text)) });
       }
       return send(405, {});

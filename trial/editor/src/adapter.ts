@@ -17,6 +17,8 @@ export interface EditorHost {
   roots: Roots;
   cards: () => string[];
   changed(path: string): void;
+  /** An edit reached a file that has no tab, as a rename does. The editor holds its text from now on. */
+  touched(path: string): void;
   save(path: string): void;
   /** Go to definition left the file. */
   goto(path: string, at: Position): Promise<void>;

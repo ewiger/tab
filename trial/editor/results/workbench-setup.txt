@@ -1,0 +1,44 @@
+2026-12-26 21:46
+first file shown 563 ms
+heap with one card: 41.1 MB, 1559 nodes
+-- keys, from a field in Tab's header and from the editor
+header Meta+P: left alone
+header F1: left alone
+header Meta+B: left alone
+header Meta+F: left alone
+header Meta+Shift+F: left alone
+header Meta+W: left alone
+editor Meta+P: taken by the workbench
+editor F1: taken by the workbench
+editor Meta+B: taken by the workbench
+editor Meta+F: taken by the workbench
+editor Meta+Shift+F: taken by the workbench
+editor Meta+W: taken by the workbench
+-- hmd-lsp
+hover: 260 ms; 1: proposals/TAB-0001/index.hmd Found by the path in the reference.
+definition: 310 ms; /doc/proposals/TAB-0001/index.hmd
+list after [[: 57 ms; 12: /genome/index | /genome/tab | /genome/tabhub | /index
+inserted: [[/proposals/TAB-0009/index]]
+unresolved reference marked: 263 ms; [[no-such-card]] does not resolve to a page
+-- TypeScript
+hover: 257 ms; 1: (alias) function projectProblem(status: ProjectStatus): string | null Why a registered project cannot be opened, for a person; null when it can.
+definition: 305 ms; /ui/src/api/derive.ts
+list for a name not imported: 3 ms; 1: shortSession ./lib/format
+lines: import { shortSession } from "./lib/format"; / const s: number = shortSession
+diagnostics: 1 ms; Type '(id: string) => string' is not assignable to type 'number'. | 's' is declared but its value is never read.
+-- search
+go to file: 4 ms; 3: server.rs~/crates/tab/src file results | server.rs~/crates/tab/tests | server.rs~/crates/tabhub/src
+search in files: 209 ms; 32: discussions.rs~/crates/tab/src 4 | use crate::index::EventIndex; | index: Option<&EventIndex>, | index: Option<&EventIndex>,
+-- review
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: CodeExpectedError: cannot open file:///Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/review.md. Detail: Unable to read file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/review.md' (Error: Unable to resolve nonexistent file '/Users/yy/code/ai/tab/trial-editor/trial/editor/scratch/review.md')
+    at r7n.$tryOpenDocument (http://127.0.0.1:7410/workbench/assets/index-DKt4R0Bd.js:1724:11364)
+    at go (/Users/yy/code/ai/tab/trial-editor/trial/editor/check-workbench.mjs:16:37)
+    at /Users/yy/code/ai/tab/trial-editor/trial/editor/check-workbench.mjs:58:161 {
+  log: []
+}
+
+Node.js v24.14.0

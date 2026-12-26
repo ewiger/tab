@@ -19,20 +19,32 @@ export function Shell({ create, name }: { create: CreateEditor; name: string }) 
   latest.current = { files, tabs, active };
   const patch = useCallback((path: string, change: Partial<Tab>) => setTabs((all) => all.map((t) => (t.path === path ? { ...t, ...change } : t))), []);
 
+  // What the disk held when a tab last agreed with it. A tab is edited when its text is not this one, whatever has
+  // happened since a save was sent. Kept outside the state, so that an answer never judges by an older screen.
+  const disk = useRef(new Map<string, { text: string; revision: string }>());
+  const queue = useRef(new Map<string, Promise<void>>());
+  const settle = useCallback((path: string) => patch(path, { dirty: editor.current?.text(path) !== disk.current.get(path)?.text }), [patch]);
+  /** Saves and changes on disk of one file are taken one after the other. */
+  const inTurn = useCallback((path: string, work: () => Promise<void>) => {
+    const next = (queue.current.get(path) ?? Promise.resolve()).then(work).catch((e: unknown) => setNote(String(e)));
+    queue.current.set(path, next); return next;
+  }, []);
+
   const open = useCallback(async (path: string, at?: Position) => {
     const held = editor.current?.text(path);
     const file = held == null ? await api.read(path) : null;
+    if (file) disk.current.set(path, file);
     editor.current?.open(path, held ?? file?.text ?? "", at);
     if (file) setTabs((all) => [...all.filter((t) => t.path !== path), { path, revision: file.revision, dirty: false, theirs: null }]);
     setActive(path);
   }, []);
-  const save = useCallback(async (path: string) => {
-    const tab = latest.current.tabs.find((t) => t.path === path), text = editor.current?.text(path);
-    if (!tab || text == null) return;
-    const r = await api.save(path, text, tab.revision);
-    if (r.ok) { patch(path, { revision: r.revision, dirty: false, theirs: null }); setNote(`saved ${path}`); }
+  const save = useCallback((path: string) => inTurn(path, async () => {
+    const text = editor.current?.text(path), base = disk.current.get(path);
+    if (!base || text == null || text === base.text) return;
+    const r = await api.save(path, text, base.revision);
+    if (r.ok) { disk.current.set(path, { text, revision: r.revision }); patch(path, { revision: r.revision, theirs: null }); settle(path); setNote(`saved ${path}`); }
     else { patch(path, { theirs: r.theirs }); setNote("not saved: the file changed on disk"); }
-  }, [patch]);
+  }), [inTurn, patch, settle]);
 
   useEffect(() => {
     let gone = false;
@@ -41,24 +53,28 @@ export function Shell({ create, name }: { create: CreateEditor; name: string }) 
       setFiles(tree);
       editor.current = create(element.current, {
         roots, cards: () => latest.current.files.filter((f) => f.startsWith("doc/") && f.endsWith(".hmd")),
-        changed: (path) => { if (!latest.current.tabs.find((t) => t.path === path)?.dirty) patch(path, { dirty: true }); },
+        changed: settle,
+        touched: (path) => void inTurn(path, async () => {
+          if (disk.current.has(path)) return;
+          const file = await api.read(path); disk.current.set(path, file);
+          setTabs((all) => [...all, { path, revision: file.revision, dirty: false, theirs: null }]); settle(path);
+        }),
         save: (path) => void save(path), goto: open,
       });
       Object.assign(window, { trial: { open, editor: editor.current } });
       const first = new URLSearchParams(location.search).get("file");
       if (first) void open(first);
     });
-    const off = api.onDisk((path) => void (async () => {
-      const tab = latest.current.tabs.find((t) => t.path === path);
-      if (!tab) return;
-      const file = await api.read(path).catch(() => null);
-      if (!file || file.revision === latest.current.tabs.find((t) => t.path === path)?.revision) return;
-      if (latest.current.tabs.find((t) => t.path === path)?.dirty) { patch(path, { theirs: file }); setNote("changed on disk while you were editing"); return; }
-      editor.current?.reload(path, file.text);
-      patch(path, { revision: file.revision, dirty: false }); setNote(`${path} changed on disk, and was reloaded`);
-    })());
+    const off = api.onDisk((path) => void inTurn(path, async () => {
+      if (!disk.current.has(path)) return;
+      const file = await api.read(path).catch(() => null), base = disk.current.get(path);
+      if (!file || !base || file.revision === base.revision) return;
+      if (editor.current?.text(path) !== base.text) { patch(path, { theirs: file }); setNote("changed on disk while you were editing"); return; }
+      disk.current.set(path, file); editor.current?.reload(path, file.text);
+      patch(path, { revision: file.revision, dirty: false, theirs: null }); setNote(`${path} changed on disk, and was reloaded`);
+    }));
     return () => { gone = true; off(); editor.current?.dispose(); };
-  }, [create, open, patch, save]);
+  }, [create, open, patch, save, inTurn, settle]);
 
   const tab = tabs.find((t) => t.path === active);
   const startReview = (base: string, proposed: string, undecided: "keep" | "drop", after: (text: string) => void) => {
@@ -69,15 +85,15 @@ export function Shell({ create, name }: { create: CreateEditor; name: string }) 
   const conflict = () => {
     if (!tab?.theirs || !active) return;
     const theirs = tab.theirs;
-    startReview(theirs.text, editor.current?.text(active) ?? "", "keep", (text) => { editor.current?.reload(active, text); patch(active, { revision: theirs.revision, theirs: null, dirty: true }); });
+    startReview(theirs.text, editor.current?.text(active) ?? "", "keep", (text) => { editor.current?.reload(active, text); disk.current.set(active, theirs); patch(active, { revision: theirs.revision, theirs: null }); settle(active); });
   };
-  const git = async () => { if (active) startReview((await api.head(active)).text, editor.current?.text(active) ?? "", "keep", (text) => { editor.current?.reload(active, text); patch(active, { dirty: true }); }); };
+  const git = async () => { if (active) startReview((await api.head(active)).text, editor.current?.text(active) ?? "", "keep", (text) => { editor.current?.reload(active, text); settle(active); }); };
   const propose = async () => {
     // Stands in for an agent: two changes to the open file that are not on disk.
     if (!active) return;
     const text = editor.current?.text(active) ?? "", lines = text.split("\n");
     lines.splice(1, 0, active.endsWith(".hmd") ? "<!-- proposed one -->" : "// proposed one"); lines.push(active.endsWith(".hmd") ? "<!-- proposed two -->" : "// proposed two");
-    startReview(text, lines.join("\n"), "drop", (result) => { editor.current?.reload(active, result); patch(active, { dirty: true }); });
+    startReview(text, lines.join("\n"), "drop", (result) => { editor.current?.reload(active, result); settle(active); });
   };
   const shown = useMemo(() => files.filter((f) => f.toLowerCase().includes(filter.toLowerCase())).slice(0, 400), [files, filter]);
 

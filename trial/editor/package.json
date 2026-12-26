@@ -30,7 +30,7 @@
     "@types/react-dom": "^19.3.0"
   },
   "scripts": {
-    "build": "CANDIDATE=cm vite build && CANDIDATE=monaco vite build && cd workbench && vite build",
+    "build": "CANDIDATE=shell vite build && CANDIDATE=cm vite build && CANDIDATE=monaco vite build && cd workbench && vite build",
     "start": "node server.mjs 7410"
   }
 }
