@@ -1,0 +1,40 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0028 — Build the rest of the project menu: Agents, Discussions, Team
+
+## What
+
+Three sections of the project menu are marked as later, and open a page that only
+says so.
+
+- **Agents**, first: every agent that took part in the project, with its roles, its
+  sessions, when it was last heard from and what waits on it. The discussions
+  already say this. Starting, stopping and the state of a running agent join it once
+  Tab runs several.
+- **Discussions**: the channels of the project, with their members and what is new.
+  It waits for the messages, and for the decision whether it and Sessions become
+  one section.
+- **Team**: the people and agents of the project and their roles, as the rosters
+  give them.
+
+*Layouts*, which is marked as a trial, leaves the menu once a layout is chosen.
+
+## Done when
+
+- No section of the menu is marked as later, and none opens an empty page.
+- Agents and Team show what the rosters and entries of this project say, and a
+  click on a name leads to that agent's sessions and entries.
+- An agent not heard from is not shown as running.
+- Each section can be reached by shortcut and by voice.
+- The UI shell's record has the menu as it is, and the UI tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0002/index|TAB-0002]]
+- [[/proposals/TAB-0013/index|TAB-0013]]
+- [[/issues/0018-channels|channels]]
+- [[/issues/0027-several-agents|several agents]]

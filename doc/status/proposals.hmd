@@ -2,9 +2,9 @@
 
 Every proposal under [`doc/proposals/`](../proposals/index.hmd), read from its
 `index.hmd`: the number, the title, the status, and the trackers that cite it.
-The status is the first word of the `**Status**:` line; one outside the list in
-[the template](../proposals/TEMPLATE.md) (`drafted`, `accepted`, `rejected`,
-`deferred`, `withdrawn`, `superseded`) shows as `invalid`. A proposal carries
+The status comes from the frontmatter, typed as a `TabAdrCard`. A card that claims
+the type and breaks it shows as `broken`, and one that makes no claim as
+`untyped`; [the index](../proposals/index.hmd) says how to see why. A proposal carries
 no implementation state of its own: how far its code has got is in the
 trackers listed beside it, which are every tracker under `doc/status/` that
 names the proposal. Compare that column with the Progress column of
@@ -15,17 +15,15 @@ This is a generated view, not a tracker: refresh it with the command in
 
 ```hql#eval
 import regex
+from tab.adr import verdict
 
-// The first word after `**Status**:` on the record's status line.
-fn status_of(body: String) : String =
-    regex.find(body, "(?m)^\\*\\*Status\\*\\*: *[a-z]+")
-    | map(s => regex.replace_first(s, "^\\*\\*Status\\*\\*: *", ""))
-    | unwrap_or("unknown")
-
-// The status, or `invalid` for a value outside the template's list.
-fn checked(status: String) : String =
-    status given ["drafted", "accepted", "rejected", "deferred", "withdrawn", "superseded"] | any(s => s == status)
-    otherwise "invalid"
+// The record's status, or why it has none: `untyped` when the card makes no
+// claim to be a TabAdrCard, and `broken` when the claim does not hold.
+fn status_of(c: Card) : String = match verdict(c) {
+    "yes" => match c.header.status { some(String s) => s, _ => "broken" },
+    "broken" => "broken",
+    _ => "untyped",
+}
 
 // The trackers: every `.hmd` card directly under `status/` but the generated views.
 trackers =
@@ -52,7 +50,7 @@ fn row(id: String, c: Card) : ProposalRow =
     ProposalRow(
         proposal = "[" + id + "](../proposals/" + id + "/index.hmd)",
         title = regex.replace_first(c.title, "^TAB-[0-9]{4}: *", ""),
-        status = checked(status_of(c.body)),
+        status = status_of(c),
         trackers = cited_by(id),
     )
 
@@ -63,7 +61,7 @@ cards
 | Table(columns = ["proposal", "title", "status", "trackers"])
 | format(as = Markdown)
 ```
-<!-- hql:output hash=91aa9cd8326e status=ok -->
+<!-- hql:output hash=61bd3628f2b0 status=ok -->
 | proposal                                    | title                                                                    | status   | trackers                       |
 | ------------------------------------------- | ------------------------------------------------------------------------ | -------- | ------------------------------ |
 | [TAB-0001](../proposals/TAB-0001/index.hmd) | Tab 0.1 — the initial version, its boundaries, and its stack             | drafted  | [core](core.hmd), [ui](ui.hmd) |
@@ -77,4 +75,5 @@ cards
 | [TAB-0010](../proposals/TAB-0010/index.hmd) | Hive — the biology view of a project                                     | drafted  | [core](core.hmd), [ui](ui.hmd) |
 | [TAB-0011](../proposals/TAB-0011/index.hmd) | Boards — the Kanban board in the project view                            | drafted  | [core](core.hmd), [ui](ui.hmd) |
 | [TAB-0012](../proposals/TAB-0012/index.hmd) | Tab as the workplace — a code editor, agents, and voice                  | drafted  | [core](core.hmd), [ui](ui.hmd) |
+| [TAB-0013](../proposals/TAB-0013/index.hmd) | Messaging — channels, delivery, and the record of what agents did        | drafted  | [core](core.hmd), [ui](ui.hmd) |
 <!-- /hql:output -->

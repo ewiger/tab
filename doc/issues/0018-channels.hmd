@@ -27,6 +27,9 @@ nothing defines it further. The work is to design it, and then to build it:
   or only its announcements. A muted room stays readable and says that it is muted.
   An agent stopped on the person is never muted with it.
 
+TAB-0013 proposes an answer to each question below, and the owner has yet to accept
+it.
+
 ## To decide
 
 - Whether a room and a list are one thing or two.
@@ -53,6 +56,8 @@ nothing defines it further. The work is to design it, and then to build it:
 - [[/proposals/TAB-0001/index|TAB-0001]], where channels are named
 - [[/proposals/TAB-0003/index|TAB-0003]]
 - [[/proposals/TAB-0006/index|TAB-0006]]
+- [[/proposals/TAB-0013/index|TAB-0013]]
+- [[/issues/0026-messages-that-arrive|messages that arrive]], which comes first
 - [[/issues/0019-an-agent-stopped-on-the-person|an agent stopped on the person]]
 - [[/issues/0017-a-message-to-all-agents-waits-on-the-person|the bug in the Inbox]],
   which comes first and does not wait for this

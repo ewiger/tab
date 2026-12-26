@@ -1,0 +1,39 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0025 — The code editor in Tab
+
+## What
+
+Tab has no code editor. The trial compared several, and the choice is VS Code's own
+parts, placed in Tab's layout: its file tree, search, source control, editor with
+tabs, and problems, with none of its outer bars.
+
+They are built into `ui/` from the trial, with the files and the language servers
+served by `tab`:
+
+- `rust-analyzer`, the TypeScript server and `hmd-lsp`;
+- changes as diffs, each accepted or refused by itself;
+- a terminal, which waits for the token;
+- a click on a file or a change in the chat opens it here.
+
+## Done when
+
+- A person can find, read, edit and save any file of the project, with completion,
+  definitions and problems in Rust, TypeScript and HyperMarkDown.
+- An agent's change is reviewed here, and accepted or refused in parts.
+- A change on disk is told at once, and no save loses it.
+- The other screens do not load the editor, and open as fast as before.
+- Its shortcuts work inside it, and Tab's work outside it.
+- Reads and writes stay inside the project, and people's feedback files are closed
+  to it.
+- The stack card names what it is built with, and the trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/issues/0024-refuse-a-save-over-a-changed-card|saving safely]], which comes first
+- [[/issues/0032-a-token-for-tabs-server|the token]], which the terminal waits for

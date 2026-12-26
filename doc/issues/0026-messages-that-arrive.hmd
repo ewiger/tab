@@ -1,0 +1,34 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0026 — Messages that arrive: the log, and delivery
+
+## What
+
+Discussions are files, and nothing says whether a message in one was ever read. The
+chat with the orchestrator is a second conversation, with a queue in memory that a
+restart loses.
+
+TAB-0013 puts both on one log that Tab keeps, with channels, a position for each
+member, and a state for each message. This issue builds its base: the log, delivery,
+and `tab post`, `tab wait` and the chat on top of it. It starts once the owner has
+accepted the record.
+
+## Done when
+
+- A message stored before Tab is killed is delivered after it runs again, and is
+  shown once.
+- An agent that was away gets what it missed, in order.
+- The sender sees whether a message is stored, delivered or answered, and why one
+  is waiting.
+- The orchestrator's chat, its queue included, is still there after a restart.
+- An agent's token is refused on the person's line.
+- The records it changes are amended, and the core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0013/index|TAB-0013]]
+- [[/issues/0018-channels|channels]], [[/issues/0019-an-agent-stopped-on-the-person|an agent stopped on the person]] and [[/issues/0021-talk-to-the-orchestrator-directly|reaching the orchestrator]], which build on it

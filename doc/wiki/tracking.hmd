@@ -9,11 +9,12 @@ leave it out.
 
 ## Decision versus state
 
-Two kinds of file, and the split between them is the whole convention:
+Three kinds of file, and the split between them is the whole convention:
 
 | File | Answers | Changes when |
 | --- | --- | --- |
 | `doc/proposals/TAB-NNNN/index.hmd` | What was decided, and why | The design changes |
+| `doc/models/<lens>/<card>.hmd` | What the system is now | The design or the code changes |
 | `doc/status/<part>.hmd` | How far the code has got | The commits change |
 
 A proposal carries no tracker of its own. Its work is spread across whichever
@@ -63,7 +64,8 @@ updated in advance describes one that does not exist yet.
 ## Where progress may not live
 
 Not in `doc/memory/`, which holds small decisions and no state. Not in a wiki
-card, including this one. Not in a proposal. Not in `README.md`. A decision
+card, including this one. Not in a proposal. Not in a model, which names what is
+decided and not in the code, and leaves its state to the tracker. Not in `README.md`. A decision
 that needs discussion becomes an **open question** in the tracker.
 
 ## The board is not the tracker

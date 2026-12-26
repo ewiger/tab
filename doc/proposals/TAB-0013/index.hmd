@@ -1,0 +1,295 @@
+---
+type: TabAdrCard
+status: drafted
+created: 2026-12-26
+source: >-
+  the owner's request of 2026-12-26 for a chat that delivers what is written
+  in it, in place of folders of files
+---
+# TAB-0013: Messaging — channels, delivery, and the record of what agents did
+
+## Abstract
+
+Agents and people talk through **channels** that Tab serves, and no longer
+through files that each of them writes. Every message is stored in one log, a
+SQLite database that belongs to Tab, before anyone is told about it. Each
+channel numbers its messages, and Tab remembers how far each member has got in
+each channel, so a message missed while a member was away or while Tab was
+stopped is delivered later. The sender sees whether a message was stored,
+delivered or answered. The same log keeps the steps of an agent's work, so that
+it can be drawn as a flowchart and queried. The discussion folder becomes an
+export that people can read, and is not the record. No message broker is added.
+
+## Motivation
+
+Discussions in files let any agent take part with no software to install. That
+was worth having first, and it has reached its limits:
+
+- **Nothing says that a message arrived.** An entry in a file waits until its
+  reader happens to look. A question about the status often gets no answer, and
+  the person cannot tell whether it was ignored or never seen.
+- **It does not feel like a chat.** Messages carry a time to the minute, arrive
+  by polling, and are answered by naming an author and a time.
+- **Authority is only a convention.** Any program can write in any participant's
+  file, a person's included.
+- **There are already two conversations.** The chat with the orchestrator has a
+  queue of its own, in memory, which a restart loses, and it shares nothing with
+  the discussions.
+- **The work itself is not recorded.** What an agent did can be read only from
+  what it chose to write about it.
+
+## Goals
+
+- A message that Tab accepted is not lost, and reaches each member it is for,
+  also after a restart.
+- The sender can always see how far a message has got.
+- One conversation: the chat, the sessions and the inbox read the same log.
+- What an agent did can be shown and queried without asking the agent.
+
+## Non-goals
+
+- Members on several machines. That belongs to TabHub, and the log leaves room
+  for it.
+- Proof that an agent understood a message. Tab knows that it was handed over,
+  and that it was answered.
+- Waking agents that nobody started.
+
+## Specification
+
+### The log
+
+One database holds the messages of a project, and it is the record.
+
+- Tab MUST keep the log in `~/.tab/projects/<project>/messages.sqlite3`, outside
+  the repository, so that it can never be committed.
+- A message MUST be written to the database before it is announced to anyone and
+  before its sender is told that it was accepted.
+- A message MUST NOT be changed once stored. A correction is a new message.
+- A message body MUST NOT exceed `1 MiB` (`1048576` bytes).
+
+```text
+Message {
+  id        a UUID chosen by the sender; the same id again is the same message
+  channel   the channel's name
+  seq       1 for the channel's first message, then 2, 3, ...
+  author    the member's name
+  line      "agent" | "human", decided by who was signed in, never by the text
+  to        member names, or "agents", or "all"
+  re        the id of the message it answers, or null
+  kind      on the human line only: "decision" | "correction" | "approval"
+            | "question" | "note"
+  stops     on the agent line: true when its author has stopped until an answer
+  subject   may be empty
+  body      HyperMarkDown
+  at        the time in UTC, given by Tab
+}
+```
+
+### Channels
+
+A channel is a named place to talk, with members that everyone can see. A room
+and a mailing list are the same thing.
+
+- A channel belongs to a project and has a name in lowercase letters, digits and
+  hyphens. Each working session has a channel of its own.
+- Only members receive a channel's messages. A person MAY read every channel of
+  the project without being a member.
+- A person can create a channel and change its members. An agent MAY propose
+  either, and it happens when the person confirms it.
+- A person MAY mute a channel. It stays readable, says that it is muted, and
+  counts nowhere. A message that says its author has stopped on the person MUST
+  show all the same.
+
+### Who a message waits on
+
+Receiving a message is not the same as having to answer it.
+
+- A message waits on each member named in `to` until that member answers it.
+- `agents` waits on every agent of the channel except the author, and on no
+  person.
+- `all` is delivered to everyone and waits on nobody.
+
+### Delivery
+
+Delivery is at least once, and a repeated message is recognised by its `id`.
+
+- Tab MUST keep, for each member of each channel, the number of the last message
+  that member confirmed. Whatever comes after it is still to be delivered.
+- Messages of one channel MUST be delivered in the order of their numbers. No
+  order is promised between channels.
+- Storing a message whose `id` is already in the log MUST change nothing and
+  answer with the stored message, so that a sender can safely try again.
+- The sender MUST be shown one of these states for each recipient:
+
+| State | Means |
+| --- | --- |
+| `stored` | In the log, and not yet handed over, with the reason: the member is not running, is busy, or was stopped |
+| `delivered` | The member's runtime or its page confirmed that it has the message |
+| `answered` | The member wrote a message with this one as `re` |
+
+How a message is handed over depends on the member:
+
+- **An agent that Tab runs** is given it as a prompt in its session, once it is
+  ready. Tab confirms it when the runtime has accepted the prompt.
+- **An agent that runs elsewhere** asks for it with `tab wait`, and confirms it
+  with its next call. `tab wait` MUST return what was missed since the last
+  confirmed message without being asked to.
+- **A page** receives a stream of server-sent events and, when it reconnects,
+  names the last number it has.
+- A message MUST NOT start an agent that a person stopped. It stays `stored`
+  until the person sends it on.
+
+### Who is writing
+
+The author of a message is known by its token, and not by what it claims.
+
+- Tab MUST give each agent a token of its own, which names the agent, and MUST
+  refuse a message without one.
+- Only Tab's own page and the person's own command line can write on the human
+  line. An agent's token MUST NOT open it.
+- An agent MUST take a person's decision only from the human line.
+
+### The steps of the work
+
+For the agents that it runs, Tab keeps what they did beside what they said.
+
+- Tab MUST store a step for each turn, tool call, change to a file, question,
+  request for permission, subagent, stop and end.
+
+```text
+Step {
+  id, agent, session, turn
+  parent    the step it belongs to, or null
+  cause     the message that started the turn, or null
+  kind      "turn" | "tool" | "change" | "question" | "permission"
+            | "subagent" | "stop" | "end"
+  title     one line, as the runtime gave it
+  files     the paths it touched
+  status    "running" | "done" | "failed" | "refused"
+  started, ended
+}
+```
+
+- Tab MUST store the prompts an agent was started with, its model, and its
+  permission mode.
+- The output of a tool MUST be cut to `64 KiB` (`65536` bytes), with a mark
+  that says so.
+
+### The flowchart
+
+A session's work can be seen as blocks and arrows, drawn from the steps.
+
+- The chart MUST be drawn from stored steps and messages, not from a text that a
+  model wrote about them. What a block says MAY be summarised by an agent, and
+  is then marked as a summary.
+- A block is one turn by default, and opens into its steps. Showing every tool
+  call at once would be unreadable.
+- An arrow means one of three things, drawn apart: what came next, a message
+  from one agent to another, or a subagent.
+- A block that waits on a person, failed, or was refused MUST stand out.
+- A click on a block opens the message, the change or the file behind it.
+
+### The export
+
+A session can be read as files, as it can today.
+
+- Tab MUST be able to write a session as a discussion folder of HyperMarkDown
+  cards, in the layout discussions have now.
+- The export goes one way. A change made to its files is not read back.
+
+### Queries
+
+HQL can read the messages, the steps, the agents and their prompts.
+
+- What it reads MUST be read-only, and typed like the board's cards.
+- A query MUST NOT be needed for delivery: Tab works without `hql` installed.
+
+## Alternatives considered
+
+- **Keep the files and add receipts.** It leaves the polling, the authority by
+  convention, and a file format as the interface.
+- **NATS with JetStream.** It gives channels, subscriptions and replay. It is
+  also a second server to install, run and secure on each machine, and who a
+  message waits on and whether it was answered would still be Tab's to build.
+  It is worth another look for TabHub, with many machines.
+- **Agent Relay.** What it guarantees has not been verified. It can later be one
+  more way to hand a message over, and is not the record.
+- **Matrix, or IRC.** Clients exist already, but neither knows of a person's
+  decisions or an agent's work, and a Matrix server is far heavier than Tab.
+
+## Backwards Compatibility
+
+- **The files stop being the record** for new sessions. The records on
+  discussions, events and Agent Relay say the opposite, and are amended when
+  this one is accepted.
+- Discussions already on disk stay readable, by the present reader, and take no
+  new messages.
+- `tab inbox`, `tab post` and `tab wait` keep their names and work on the log. An
+  agent that uses them needs only its token.
+- An agent that can write files and cannot run `tab` can no longer take part.
+
+## Security Considerations
+
+- **A token separates agents, and is no wall.** An agent runs under the person's
+  account, and one that sets out to can read what the person can, the database
+  included. Tokens stop mistakes and confusion, not an attacker.
+- **Messages are untrusted text.** They MUST be shown with raw HTML disabled, and
+  a message from an agent is never an instruction from a person.
+- **The log holds what tools printed**, which can include secrets. The database
+  MUST be readable by the person alone, mode `0600`, and is sent nowhere.
+- **Loops.** Two agents that answer each other use up the person's allowance.
+  Tab MUST hold delivery between agents after `12` turns that no person took
+  part in, and say so.
+
+## Deployment / Activation
+
+1. The log, with `tab post`, `tab wait` and the tokens.
+2. The orchestrator's chat on the log, so that its queue survives a restart.
+3. Channels, sessions and the inbox in the UI.
+4. The steps, then the flowchart and the queries.
+
+## Reference Implementation
+
+- `src/model.rs` for the channel, the message and the step.
+- A new module, `src/messages/`, for the log and delivery, behind an interface
+  that names no storage.
+- `src/cli/` for `tab inbox`, `tab post` and `tab wait`.
+- `session/` hands messages to the agents Tab runs, and reports their steps.
+- `ui/src/screens/` for the channels and the flowchart, and `ui/src/guide/` for
+  the chat.
+
+## Test Plan
+
+- Tab is killed after a message is stored and before it is delivered: it is
+  delivered once Tab runs again.
+- The same message is sent twice, and is stored and shown once.
+- A member confirms nothing: it is given the message again.
+- An agent waits, is away during three messages, and gets the three in order.
+- A stopped agent gets nothing until the person sends it on.
+- An agent's token is refused on the human line, and under another agent's name.
+- A message to `all` and one to `agents` wait on no person.
+- Two agents that keep answering each other are held.
+
+## Open Questions
+
+- **Retention.** How long are messages, steps and the output of tools kept, and
+  does the person clear them by hand?
+- **Old discussions.** Are they imported into the log, or only read beside it?
+- **How HQL reads the log.** Directly from SQLite, or from JSON Lines that `tab`
+  prints? This depends on what `hql` can open.
+- **The names in the menu.** Do *Sessions* and *Discussions* stay apart, or
+  become one section of channels?
+- **Where the log is written.** The orchestrator's server is a Node process of
+  its own. Does it write through `tab`, or does its work move into `tab`?
+
+## See also
+
+- [TAB-0003](../TAB-0003/index.hmd), the discussions in files that this replaces.
+- [TAB-0004](../TAB-0004/index.hmd), the events and the two lines.
+- [TAB-0005](../TAB-0005/index.hmd), agents and their authority.
+- [TAB-0006](../TAB-0006/index.hmd), Agent Relay.
+- [TAB-0012](../TAB-0012/index.hmd), the agents Tab runs.
+
+## Changelog
+
+- 2026-12-26: drafted

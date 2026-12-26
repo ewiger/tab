@@ -1,10 +1,13 @@
+---
+type: TabAdrCard
+status: drafted
+created: 2026-11-30
+source: >-
+  the decision that Tab is a local-first tool with a command-line utility
+  named `tab`, written in Rust, that starts the local server and registers
+  projects
+---
 # TAB-0007: The `tab` command line — the server, the projects, and the discussions
-
-**Status**: drafted
-**Created**: 2026-11-30
-**Source**: the decision that Tab is a local-first tool with a command-line
-utility named `tab`, written in Rust, that starts the local server and
-registers projects
 
 ## Abstract
 

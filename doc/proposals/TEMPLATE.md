@@ -1,8 +1,11 @@
+---
+type: TabAdrCard
+status: drafted   # or accepted, rejected, deferred, withdrawn, superseded
+created: YYYY-MM-DD
+source: >-
+  what this record was derived from, in plain text
+---
 # TAB-NNNN: <Title>
-
-**Status**: drafted | accepted | rejected | deferred | withdrawn | superseded
-**Created**: YYYY-MM-DD
-**Source**: [document this record was derived from](<path>)
 
 <!--
 ADR-style proposal skeleton. Copy to doc/proposals/TAB-NNNN/index.hmd and

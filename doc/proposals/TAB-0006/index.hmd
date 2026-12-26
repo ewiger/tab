@@ -1,9 +1,12 @@
+---
+type: TabAdrCard
+status: deferred
+created: 2026-11-30
+source: >-
+  the first architecture notes, on the two domains and the open question of
+  what Agent Relay guarantees
+---
 # TAB-0006: Agent Relay — the later provider of the communication interface
-
-**Status**: deferred
-**Created**: 2026-11-30
-**Source**: the first architecture notes, on the two domains and the open
-question of what Agent Relay guarantees
 
 ## Abstract
 

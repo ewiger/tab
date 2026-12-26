@@ -10,7 +10,9 @@ theirs.
 
 - [TAB-0001](proposals/TAB-0001/index.hmd) states what Tab is, where its
   boundaries lie, what the initial version does, and the stack it is built on.
-- [The architecture](wiki/architecture.hmd) shows how the records fit, on one page.
+- [The features](models/requirements/features.hmd) lists what Tab has to be good at, in order.
+- [The architecture](models/domain/architecture.hmd) shows how the parts and the records fit,
+  on one page.
 - [The glossary](wiki/glossary.hmd) names the domain's entities.
 - [The stack](stack.hmd) is the contract for writing code here.
 - [Status](status/index.hmd) says where everything stands.
@@ -19,6 +21,7 @@ theirs.
 
 | Folder | Holds | Committed |
 | --- | --- | --- |
+| [`models/`](models/index.hmd) | What the system is now: its requirements, domain, data and behavior | yes |
 | [`wiki/`](wiki/index.hmd) | Concept cards, and the conventions of this knowledge base | yes |
 | [`proposals/`](proposals/index.hmd) | Numbered ADR-style records of decisions, `TAB-NNNN` | yes |
 | [`issues/`](issues/index.hmd) | The Kanban board of work in flight, one card per issue | yes |
@@ -29,6 +32,6 @@ theirs.
 | `notes/` | Raw notes before they are worked into cards | no, local |
 
 The split between the committed folders is the one HyperMarkDown and HQL use: a
-proposal records a *decision*, an issue is *work in flight*, and a tracker
-records *how far the code has got*. [[tracking]] and [[wiki/kanban|kanban]] give the
+proposal records a *decision*, a model says *what the system is*, an issue is
+*work in flight*, and a tracker records *how far the code has got*. [[tracking]] and [[wiki/kanban|kanban]] give the
 conventions in full, and [[memory]] says what may go into the local memory.

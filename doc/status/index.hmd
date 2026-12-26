@@ -18,7 +18,7 @@ the cell:
 | View | Reads | Shows |
 | --- | --- | --- |
 | [`kanban.hmd`](kanban.hmd) | Each issue's frontmatter, typed as a `TabKanbanCard` | The lanes, the board, and the archive |
-| [`proposals.hmd`](proposals.hmd) | Each proposal's title and `**Status**:` line | Every proposal, its status, and the trackers that cite it |
+| [`proposals.hmd`](proposals.hmd) | Each proposal's title and frontmatter, typed as a `TabAdrCard` | Every proposal, its status, and the trackers that cite it |
 
 They are derived reads, not trackers: the trackers stay the only place work is
 recorded, and the views only gather it. Never edit an output by hand.

@@ -1,0 +1,33 @@
+---
+type: TabKanbanCard
+column: backlog
+priority: 2
+opened: 2026-12-26
+---
+# 0029 — An agent's work as a flowchart
+
+## What
+
+What an agent did is a long list of messages and tool calls. To see that it read
+this, changed that, and handed the rest to another agent, a person has to read all
+of it.
+
+A session's work is drawn as blocks with arrows between them, from what Tab recorded
+and not from what the agent says about itself. A block is one turn, and opens into
+its steps.
+
+## Done when
+
+- A session with two agents and a subagent can be followed on one chart, from the
+  request to the result.
+- A block opens into its steps, and leads to the message, the change or the file
+  behind it.
+- What failed, was refused, or waits on the person stands out.
+- The chart grows while the agents work, and a long session stays readable.
+- A text that an agent summarised is marked as one.
+- The UI tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0013/index|TAB-0013]]
+- [[/issues/0026-messages-that-arrive|messages that arrive]] and [[/issues/0027-several-agents|several agents]], which come first

@@ -1,0 +1,33 @@
+---
+type: TabKanbanCard
+column: backlog
+priority: 1
+opened: 2026-12-26
+---
+# 0027 — Several agents at once, started from Tab
+
+## What
+
+Tab runs one agent, the orchestrator. It cannot give work to another agent that Tab
+runs, so a person who wants several starts them elsewhere.
+
+A person starts more agents, from an issue, from a session or from the Agents
+section, each with a name and, when wanted, a worktree of its own. The orchestrator
+can ask for one, and the person confirms it.
+
+## Done when
+
+- Three agents work at once, each with its own conversation, and Tab shows which of
+  them run, wait for the person, or have stopped.
+- The orchestrator gives work to another agent and receives its answer.
+- One agent, or all of them, can be stopped, with the programs they started.
+- An agent in a worktree of its own changes nothing in the main checkout, and what
+  it changed can be reviewed and taken over.
+- A session can be resumed after Tab was restarted.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/proposals/TAB-0005/index|TAB-0005]]
+- [[/issues/0026-messages-that-arrive|messages that arrive]], which comes first

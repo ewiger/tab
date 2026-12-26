@@ -1,9 +1,12 @@
+---
+type: TabAdrCard
+status: drafted
+created: 2026-12-26
+source: >-
+  the owner's request and decisions of 2026-12-26, and a trial the same day
+  of VS Code embedded in a page
+---
 # TAB-0012: Tab as the workplace — a code editor, agents, and voice
-
-**Status**: drafted
-**Created**: 2026-12-26
-**Source**: the owner's request and decisions of 2026-12-26, and a trial the
-same day of VS Code embedded in a page
 
 ## Abstract
 
@@ -76,6 +79,8 @@ These are the owner's, and the design works within them.
   screens while it does.
 - Stopping agents is part of this feature, and not a later addition.
 - VS Code in a frame, in the form that was tried, is not adopted.
+- The editor is made of VS Code's own parts, used as a library and placed in
+  Tab's layout.
 
 ### What the trial showed
 
@@ -121,6 +126,26 @@ The editor is where a person reads and changes any file of the project.
 | CodeMirror 6, with language servers | Light and easy to shape | More to build than with Monaco |
 | VS Code's workbench as a library in Tab's own page | Most of an editor, with no frame between it and Tab | How stable it is, and which extensions run in it, is to be found out |
 | An open build of VS Code behind Tab, other than the one tried | A complete editor, with extensions | The frame, the weight, and the licences the trial ran into |
+
+**VS Code's parts in Tab's layout** are the choice, a form of the workbench as a
+library: its file tree, search, source control, tabs, problems and terminal panel,
+without its title, status and icon bars. All five variants ran on this repository,
+with the same language servers:
+
+| Variant | First text, cold | Download, gzipped | Page process |
+| --- | --- | --- | --- |
+| CodeMirror 6 | 126 ms | 0.34 MB | 191 MB |
+| Monaco | 269 ms | 1.28 MB | 256 MB |
+| Monaco with VS Code's language client | 453 ms | 2.64 MB | 330 MB |
+| VS Code's parts in Tab's layout | 593 ms | 3.66 MB | 408 MB |
+| VS Code's whole workbench | 599 ms | 3.64 MB | 397 MB |
+
+- The parts cost the most memory, and spare Tab from building a tree, tabs, search
+  and source control. On the person's own machine the download hardly counts.
+- CodeMirror offered no formatting and no quick fix, and a rename reached two of
+  the four files that needed it.
+- The parts take the editor's shortcuts only while the editor has the focus.
+- They built without type errors on every release tried, from 31.0.0 to 40.0.0.
 
 ### Saving without losing an edit
 
@@ -415,7 +440,6 @@ follow = true               # let the screen change while Tab speaks
 
 ## Open Questions
 
-- **The editor.** Which of the candidates?
 - **The agents.** Does the Agent Client Protocol carry enough of what Claude
   Code offers, or does Tab also need Claude Code's own interface?
 - **The voice.** Which model understands the owner best?
@@ -435,6 +459,7 @@ follow = true               # let the screen change while Tab speaks
 - [TAB-0002](../TAB-0002/index.hmd): the shell this extends.
 - [TAB-0005](../TAB-0005/index.hmd): agents, their roles and their authority.
 - [TAB-0006](../TAB-0006/index.hmd): Agent Relay.
+- [TAB-0013](../TAB-0013/index.hmd): messages, and the record of agents' work.
 - [TAB-0011](../TAB-0011/index.hmd): Boards, and its separation from execution.
 - [The Agent Client Protocol](https://agentclientprotocol.com/).
 - [Claude Code's dictation](https://code.claude.com/docs/en/voice-dictation).
@@ -444,6 +469,8 @@ follow = true               # let the screen change while Tab speaks
 
 ## Changelog
 
+- 2026-12-26: the editor is VS Code's parts in Tab's layout, with what the trial
+  measured.
 - 2026-12-26: English, "emergency shutdown" as the stop phrase, and decisions by
   voice confirmed in writing, from the owner's answers.
 - 2026-12-26: the orchestrator, stopping agents, the voice settings, the local

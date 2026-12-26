@@ -42,6 +42,7 @@ Inbox.
 
 ## Related
 
+- [[/proposals/TAB-0013/index|TAB-0013]]
 - [[/proposals/TAB-0003/index|TAB-0003]], which defines the `To` line
 - [[/proposals/TAB-0004/index|TAB-0004]], which defines the Inbox
 - [[/issues/0018-channels|channels]], which builds on this address

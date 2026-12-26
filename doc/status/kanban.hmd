@@ -44,8 +44,8 @@ then the archive.
 <!-- hql:output hash=7c9660ef8378 status=ok -->
 | lane    | issues |
 | ------- | ------ |
-| backlog | 4      |
-| todo    | 7      |
+| backlog | 8      |
+| todo    | 14     |
 | doing   | 2      |
 | done    | 3      |
 | archive | 4      |
@@ -76,15 +76,22 @@ range(0, depth)
 | format(as = Markdown)
 ```
 <!-- hql:output hash=413449cfbcbb status=ok -->
-| backlog                                            | todo                                                           | doing                                                            | done                                                |
-| -------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
-| 0004 — Find out what Agent Relay actually provides | 0006 — Prototype the UI shell on fixture data                  | 0013 — Design the code editor, the agents, and voice in Tab      | 0020 — TabHub becomes a project of its own          |
-| 0002 — The Agent Relay and UI notes are empty      | 0021 — Tab's server talks to the orchestrator directly         | 0016 — Status: where we stand, who is working, and what happened | 0009 — Boards: the Kanban board in the project view |
-| 0005 — Specify the Tab domain model                | 0017 — Bug: a message meant for the agents waits on the person |                                                                  | 0001 — Publish the repository and its first commit  |
-| 0003 — CI: build, test, and lint the vault         | 0019 — Show at once when an agent is stopped, waiting for me   |                                                                  |                                                     |
-|                                                    | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells    |                                                                  |                                                     |
-|                                                    | 0015 — Listen to a card in Knowledge                           |                                                                  |                                                     |
-|                                                    | 0018 — Channels: rooms and lists to write to                   |                                                                  |                                                     |
+| backlog                                                     | todo                                                                 | doing                                                            | done                                                |
+| ----------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| 0027 — Several agents at once, started from Tab             | 0006 — Prototype the UI shell on fixture data                        | 0013 — Design the code editor, the agents, and voice in Tab      | 0020 — TabHub becomes a project of its own          |
+| 0004 — Find out what Agent Relay actually provides          | 0021 — Tab's server talks to the orchestrator directly               | 0016 — Status: where we stand, who is working, and what happened | 0009 — Boards: the Kanban board in the project view |
+| 0029 — An agent's work as a flowchart                       | 0022 — Fold the menu on the left and the chat on the right           |                                                                  | 0001 — Publish the repository and its first commit  |
+| 0002 — Bring the Agent Relay and UI notes into the records  | 0023 — The chat knows what is open on the screen                     |                                                                  |                                                     |
+| 0030 — Ask HQL about agents, prompts and messages           | 0024 — Refuse a save over a card that has changed                    |                                                                  |                                                     |
+| 0031 — Start Tab, its agents and its voice with one command | 0017 — Bug: a message meant for the agents waits on the person       |                                                                  |                                                     |
+| 0005 — Specify the Tab domain model                         | 0019 — Show at once when an agent is stopped, waiting for me         |                                                                  |                                                     |
+| 0003 — CI: build, test, and lint the vault                  | 0025 — The code editor in Tab                                        |                                                                  |                                                     |
+|                                                             | 0026 — Messages that arrive: the log, and delivery                   |                                                                  |                                                     |
+|                                                             | 0028 — Build the rest of the project menu: Agents, Discussions, Team |                                                                  |                                                     |
+|                                                             | 0032 — A token for Tab's server                                      |                                                                  |                                                     |
+|                                                             | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells          |                                                                  |                                                     |
+|                                                             | 0015 — Listen to a card in Knowledge, or to its summary              |                                                                  |                                                     |
+|                                                             | 0018 — Channels: rooms and lists to write to                         |                                                                  |                                                     |
 <!-- /hql:output -->
 
 ## Archive

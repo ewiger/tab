@@ -33,6 +33,7 @@ status therefore often gets no answer.
 
 ## Related
 
+- [[/proposals/TAB-0013/index|TAB-0013]]
 - [[/proposals/TAB-0012/index|TAB-0012]], which has Tab run agents and name an
   orchestrator
 - [[/issues/0016-status-where-we-stand|Status]], which asks the orchestrator

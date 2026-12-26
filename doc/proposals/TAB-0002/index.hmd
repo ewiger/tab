@@ -1,11 +1,14 @@
+---
+type: TabAdrCard
+status: drafted
+created: 2026-11-30
+source: >-
+  the navigation sketched in the first architecture notes (projects,
+  sessions, boards, discussions, teams, agents, knowledge), the initial
+  version's scope, and the decision that Tab opens on a hub view of every
+  project
+---
 # TAB-0002: The UI shell — the hub view, the project view, and the menus
-
-**Status**: drafted
-**Created**: 2026-11-30
-**Source**: the navigation sketched in the first architecture notes (projects,
-sessions, boards, discussions, teams, agents, knowledge), the initial
-version's scope, and the decision that Tab opens on a hub view of every
-project
 
 ## Companion notes
 

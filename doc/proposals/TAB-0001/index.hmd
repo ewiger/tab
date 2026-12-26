@@ -1,9 +1,12 @@
+---
+type: TabAdrCard
+status: drafted
+created: 2026-11-29
+source: >-
+  the project's first architecture notes, which are kept locally and not
+  committed; this record replaces them
+---
 # TAB-0001: Tab 0.1 — the initial version, its boundaries, and its stack
-
-**Status**: drafted
-**Created**: 2026-11-29
-**Source**: the project's first architecture notes, which are kept locally and
-not committed; this record replaces them
 
 ## Abstract
 
@@ -489,7 +492,7 @@ These MUST be answered before this record moves from drafted to accepted.
   communication interface.
 - [TAB-0007](../TAB-0007/index.hmd), the `tab` command line: the server, the
   projects, and the discussions.
-- [[wiki/architecture|architecture]], the one-page overview.
+- [[models/domain/architecture|architecture]], the one-page overview.
 - [[glossary]], the domain vocabulary as a card.
 - [[stack]], the conventions for writing code.
 - [HyperMarkDown](https://hypermarkdown.org) and [HQL](https://hql-lang.org).

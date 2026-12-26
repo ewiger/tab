@@ -20,6 +20,7 @@ Reserve a number in this index before creating its folder. The ID is
 | [TAB-0010](TAB-0010/index.hmd) | drafted | Hive: the biology view of a project | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0011](TAB-0011/index.hmd) | drafted | Boards: the Kanban board in the project view | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0012](TAB-0012/index.hmd) | drafted | Tab as the workplace: a code editor, agents, and voice | [core](../status/core.hmd), [ui](../status/ui.hmd) |
+| [TAB-0013](TAB-0013/index.hmd) | drafted | Messaging: channels, delivery, and the record of what agents did | [core](../status/core.hmd), [ui](../status/ui.hmd) |
 | [TAB-0006](TAB-0006/index.hmd) | deferred | Agent Relay: the later provider of the communication interface | — |
 
 TAB-0009, on TabHub, moved to TabHub's own repository, and its number is not
@@ -40,6 +41,30 @@ A proposal is a *record*, and it carries no tracker of its own. The record
 changes when the design changes, and the tracker changes with the commits. A
 proposal's work is spread across whichever trackers own the code, and the
 Progress column above says which. See [[tracking]] for the convention in full.
+
+## A proposal is a typed card
+
+A proposal is a card whose frontmatter is a `TabAdrCard`:
+
+```yaml
+---
+type: TabAdrCard
+status: drafted
+created: 2026-12-26
+source: >-
+  what this record was derived from
+---
+```
+
+A `superseded` proposal also names the one that replaced it, as
+`superseded_by: TAB-NNNN`. The type is written in HQL, in
+`doc/.hql/lib/tab/adr/mod.hql`, and that file is the authority on it. To see
+which proposals are one, and what is wrong with the others, from the repository
+root:
+
+```sh
+hql run doc/.hql/lib/tab/adr/types.hql
+```
 
 ## Statuses
 

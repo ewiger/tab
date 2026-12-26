@@ -16,7 +16,8 @@ contributors need belongs in a committed card, not in memory. See
 
 ## The code
 
-There is one crate, `tab`. A new part is a module, not a crate of its own.
+There is one crate, `tab-ai`, whose library and command are both `tab`. A new
+part is a module, not a crate of its own.
 
 - `src/` is `tab`, the local application. `src/main.rs` is kept thin.
 - `src/model.rs` holds the domain model and has no dependency on an agent
@@ -38,14 +39,18 @@ Treat `doc/` as a modular knowledge base. It is a HyperMarkDown vault
 
 - `doc/stack.hmd` declares the implementation languages, tooling, and code
   conventions.
+- `doc/models/` says what the system is now, through four lenses: requirements,
+  domain, data and behavior. A change to the design updates its model in the
+  same commit. See `doc/models/index.hmd`.
 - `doc/wiki/` holds concept cards and the conventions of this knowledge base.
 - `doc/issues/` is the Kanban board of work in flight: each issue is one
   `NNNN-slug.hmd` card, typed as a `TabKanbanCard` in its frontmatter, and
   the cards are the board. See `doc/wiki/kanban.hmd`.
 - `doc/.hql/lib/tab/` holds Tab's own HQL: the types and the queries. The `tab`
-  binary carries it.
+  binary carries the part that reads the board.
 - `doc/proposals/` holds numbered ADR/RFC-style records, `TAB-NNNN/index.hmd`,
-  from `doc/proposals/TEMPLATE.md`.
+  each typed as a `TabAdrCard` in its frontmatter, from
+  `doc/proposals/TEMPLATE.md`.
 - `doc/status/` says where everything stands: one tracker per thing that
   ships, plus the generated views of the issues and the proposals. See
   `doc/wiki/tracking.hmd`.
@@ -65,7 +70,7 @@ extension. A directory's page is its folder note, `index.hmd`, not a
 `hmd lint` from `doc/` after any edit there.
 
 Track work only in `doc/status/`, in the commit that changes the code. Never
-record progress in `doc/memory/`, in a wiki card, or in a proposal. A proposal
+record progress in `doc/memory/`, in a wiki card, in a model, or in a proposal. A proposal
 is a record, and its work goes to the tracker that owns the code.
 
 Do not type into a table that an HQL cell wrote, which is any table between

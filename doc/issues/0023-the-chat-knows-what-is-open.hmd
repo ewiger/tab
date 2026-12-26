@@ -1,0 +1,36 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-12-26
+---
+# 0023 — The chat knows what is open on the screen
+
+## What
+
+The orchestrator is given only the words that were typed or spoken. "Summarise
+this card" means nothing to it, because it is not told which card is open.
+
+Each message carries what the person was looking at: the screen, and the card,
+issue, session or file open on it, with the selected text if there is any. It is
+shown above the field where one writes, and can be removed or added to before
+sending.
+
+What is sent is a reference, such as the path of the card, and the selected text.
+The agent reads the rest by itself.
+
+## Done when
+
+- With an issue open, "what is left to do here?" is answered about that issue.
+- The person sees what goes with a message before sending it, and can remove any
+  part or add another card or file.
+- It is what was open when the message was written, also when the message waited in
+  the queue.
+- Text taken from a card is marked as quoted, and not given as the person's words.
+- The conversation shows what went with each message.
+- The UI tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/issues/0025-the-code-editor|the code editor]], whose file and selection join it later

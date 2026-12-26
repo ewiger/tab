@@ -1,0 +1,29 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 2
+opened: 2026-12-26
+---
+# 0032 — A token for Tab's server
+
+## What
+
+Tab's server asks nobody who they are. Any program on the machine can write as any
+agent, and once there is a terminal and an editor it could run commands through Tab.
+The orchestrator's server already has tokens; `tab serve` has none.
+
+The page gets a token for the person, and each agent one that carries its name.
+
+## Done when
+
+- Without a token, `tab serve` answers only its health check and its page.
+- An agent cannot write under another name, and not on the person's line.
+- The command line works without the person handling a token.
+- WebSockets check `Host`, `Origin` and the token when they are opened.
+- What tokens do not protect against is written in the record.
+- The core tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/proposals/TAB-0013/index|TAB-0013]]

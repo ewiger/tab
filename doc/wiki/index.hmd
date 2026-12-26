@@ -4,8 +4,9 @@ Concept cards, and the conventions this knowledge base is kept by.
 
 ## Concepts
 
-- [[architecture]] — Tab on one page, and which record decides what.
 - [[glossary]] — the entities of Tab's domain, one line each.
+
+What Tab is, from its features to its behavior, is in [[models/index|the models]].
 
 ## Conventions
 

@@ -1,0 +1,28 @@
+---
+type: TabKanbanCard
+column: backlog
+priority: 3
+opened: 2026-12-26
+---
+# 0031 — Start Tab, its agents and its voice with one command
+
+## What
+
+`tab serve` starts neither the orchestrator nor the voice. They are Node processes
+that `dev.sh --voice` starts for development, so in the Tab that a person installs
+the chat and the voice button do not work.
+
+## Done when
+
+- `tab serve` starts what the chat and the voice need, on demand, and ends it with
+  itself.
+- The page that `tab` serves has a working chat and voice button.
+- A part that is missing or has crashed is named in the page, with what to do, and
+  the rest of Tab goes on.
+- What has to be installed beside `tab`, and on which systems it works, is in the
+  README.
+- The core tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]

@@ -1,11 +1,14 @@
+---
+type: TabAdrCard
+status: drafted
+created: 2026-12-06
+source: >-
+  the owner's request of 2026-12-06 to adopt the board design of NL Harmony
+  (`github.com/norman8823/nl-harmony`) as a visual reference for TabHub,
+  keeping the files as the only state; and the UI shell record's open
+  question on whether Boards comes into the first version
+---
 # TAB-0011: Boards — the Kanban board in the project view
-
-**Status**: drafted
-**Created**: 2026-12-06
-**Source**: the owner's request of 2026-12-06 to adopt the board design of
-NL Harmony (`github.com/norman8823/nl-harmony`) as a visual reference for
-TabHub, keeping the files as the only state; and the UI shell record's open
-question on whether Boards comes into the first version
 
 ## Abstract
 

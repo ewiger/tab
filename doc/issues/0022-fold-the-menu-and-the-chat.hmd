@@ -1,0 +1,34 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-12-26
+---
+# 0022 — Fold the menu on the left and the chat on the right
+
+## What
+
+The project menu always takes its width. The chat can be closed, but the menu
+cannot, so there is no way to give the whole screen to a card, a board or, later,
+the editor.
+
+Both sides fold, each with a button and a shortcut of its own, and one more
+shortcut folds both. The folded menu is a narrow strip of icons, with the Inbox's
+count still on it. The folded chat leaves the voice button, and shows when the
+orchestrator waits for an answer.
+
+## Done when
+
+- Each side folds and opens again by button and by shortcut, and the main area
+  takes the width.
+- What is folded is remembered across screens and after a reload.
+- With both folded, the Inbox's count, a waiting question and the voice button are
+  still in view.
+- The shortcuts are in the list of shortcuts, and a screen reader is told whether
+  a side is open.
+- The UI tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0002/index|TAB-0002]]
+- [[/proposals/TAB-0012/index|TAB-0012]]

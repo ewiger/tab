@@ -1,0 +1,29 @@
+---
+type: TabKanbanCard
+column: backlog
+priority: 3
+opened: 2026-12-26
+---
+# 0030 — Ask HQL about agents, prompts and messages
+
+## What
+
+HQL can query the cards of a project, and nothing about the agents: which of them
+changed a file, which prompt led to a change, or what is still unanswered.
+
+Tab's own HQL gets types for messages, steps, agents and prompts, beside the type of
+an issue, so that a cell in a card can ask about them.
+
+## Done when
+
+- A card lists, by query, the unanswered questions of a session, the files each
+  agent changed, and the prompts that led to a chosen change.
+- A result that names a message or a step links to it.
+- Queries cannot change anything, and Tab works without `hql`.
+- How `hql` reads the log is settled in the record.
+- The core tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0013/index|TAB-0013]]
+- [[/issues/0014-hypermarkdown-and-hql-in-knowledge|HQL cells in Knowledge]] and [[/issues/0026-messages-that-arrive|messages that arrive]], which come first

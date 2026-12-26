@@ -10,6 +10,7 @@ import:
   - from /proposals/TAB-0010 import index as tab-0010
   - from /proposals/TAB-0011 import index as tab-0011
   - from /proposals/TAB-0012 import index as tab-0012
+  - from /proposals/TAB-0013 import index as tab-0013
 ---
 
 # STATUS — the core
@@ -66,8 +67,14 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
-| todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
+| todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Issue 0024. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
 | todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
+| todo | **Messages that arrive.** One log in SQLite, a position for each member of a channel, and a state for each message | Issue 0026. Waits on the owner accepting the record | [[tab-0013#the-log]], [[tab-0013#delivery]] |
+| todo | **A token for the server.** One for the person's page, and one for each agent that carries its name | Issue 0032. The terminal and the messages need it | [[tab-0013#who-is-writing]], [[tab-0012#security-considerations]] |
+| todo | **Files and language servers for the editor.** Reads and writes of any project file by revision, and a bridge to each language server | Issue 0025 | [[tab-0012#the-editor]] |
+| backlog | **Several agents**, each with a name and, when wanted, a worktree of its own | Issue 0027. Waits on the messages | [[tab-0012#the-agents]] |
+| backlog | **The steps of an agent's work, and HQL over them** | Issues 0029 and 0030. Waits on the messages | [[tab-0013#the-steps-of-the-work]], [[tab-0013#queries]] |
+| backlog | **One command that starts everything** | Issue 0031 | [[tab-0012#the-agents]], [[tab-0012#voice]] |
 | doing | **Agents, language servers and voice behind the server** | An agent, speech and hearing run beside `tab` as Node processes, `session/`, `voice/` and `hearing/`, through `workplace.sh`. `tab serve` neither starts them nor passes requests to them, so its own page on port 7340 has no working voice button | [[tab-0012#the-agents]], [[tab-0012#the-editor]], [[tab-0012#voice]] |
 
 ## Broken
@@ -232,6 +239,11 @@ cargo test
 
 ## Changelog
 
+- 2026-12-26: the package is named `tab-ai`, since `tab` is taken on crates.io.
+  The library and the command stay `tab`. The package carries the built web
+  UI, and its first version is 0.1.0.
+- 2026-12-26: messages, tokens, the editor's files, several agents, the steps of
+  their work and one command to start are open rows, from TAB-0012 and TAB-0013.
 - 2026-12-26: the orchestrator's server, the voice and the hearing come from
   their trials.
 - 2026-12-26: Tab is one crate, `tab`, at the repository root. The crates

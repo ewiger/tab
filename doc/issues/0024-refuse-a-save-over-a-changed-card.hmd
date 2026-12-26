@@ -1,0 +1,29 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 1
+opened: 2026-12-26
+---
+# 0024 — Refuse a save over a card that has changed
+
+## What
+
+The last save of a card wins, without a word. When an agent changes a card while a
+person has it open, the person's save silently removes the agent's change.
+
+A card is served with a revision, computed from its bytes, and a save names the
+revision it started from. The editor needs the same for every file, so this comes
+before it.
+
+## Done when
+
+- A save over a card that has changed answers `409` and writes nothing.
+- The person sees both versions and chooses, and loses neither text.
+- An agent that writes at the same moment as a save does not lose its change, in a
+  test that repeats it under load.
+- Moving an issue and saving a card use the same check.
+- The core and UI trackers record it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
