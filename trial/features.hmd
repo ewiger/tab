@@ -64,7 +64,7 @@ adapter's, *schema* is the
 | Keep only some changes of a proposed edit, or rewrite it | **Missing** | Tried | probe-own. In the protocol the answer is one of the options offered, and the adapter runs the input as it was |
 | Refuse with a reason | **Missing** | Tried | The adapter's agent heard only "User refused permission to run tool" |
 | "Do not ask again", and where it is kept | Tried; the option did not say where | Tried; the exact rule and its file | chat, probe-rules |
-| The agent's questions, with choices | Tried, as a form. The descriptions of the choices did not come through as I read the form | Tried | chat |
+| The agent's questions, with choices | Tried, as a form | Tried | chat |
 | Review a plan before work starts | Tried | Tried | probe-acp, probe-own. Comments go back only as a refusal's reason, so only through the own interface |
 | Model, effort | Tried | Tried | probe-acp, probe-own |
 | Thinking on or off | Missing | Documented | types, `setMaxThinkingTokens` |
@@ -105,7 +105,7 @@ adapter's, *schema* is the
 
 | Feature | Protocol | Own | Source and remarks |
 | --- | --- | --- | --- |
-| Slash commands and skills | Tried, 36 listed | Tried, 47 listed | probe-own, chat |
+| Slash commands and skills | Tried, 38 listed | Tried, 48 listed | probe-own, chat |
 | MCP servers: state, reconnect, turn off | Documented, `/mcp` as text | Tried the state; the rest documented | README, types |
 | MCP servers: add, sign in | Documented in part | Documented in part | README names a sign-in; adding is a settings file |
 | Plugins | Documented, `/plugin` as text | Documented in part, `reloadPlugins` | README, types |
