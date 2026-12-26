@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the prototype of the voice button and the tour, in the foreground:
-# the page on http://127.0.0.1:7450, over a `tab` of its own on 7451.
-# Ctrl-C ends both. It reads the project and writes nothing to it.
+# the page on http://127.0.0.1:7450, over a `tab` of its own on 7451, and
+# Tab's voice on 7452. Ctrl-C ends all of them. It reads the project and writes nothing to it.
 #
 #   guide.sh [PATH OF THE PROJECT]     the default is tab-main, beside this worktree
 set -eu
@@ -22,13 +22,18 @@ if [ -x ../../tab-main/target/debug/tab ]; then
   tab="$config/tab"
 fi
 
+[ -d ../voice/node_modules ] || (cd ../voice && npm ci)
+../voice/fetch-model.sh
+
 [ -d dist ] || VITE_TAB_CLIENT=http npm run build
 
 TAB_CONFIG_DIR="$config" "$tab" serve --addr 127.0.0.1:7451 &
 api=$!
+node ../voice/server.mjs 7452 &
+voice=$!
 ./node_modules/.bin/vite preview --config vite.guide.config.ts &
 page=$!
-trap 'kill $api $page 2>/dev/null || true' EXIT
+trap 'kill $api $voice $page 2>/dev/null || true' EXIT
 trap 'exit 0' INT TERM
 echo "Open http://127.0.0.1:7450/#/p/$(basename "$project")/boards"
 wait $page

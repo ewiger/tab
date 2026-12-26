@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useApp } from "../lib/app";
 import { GuideController, type GuideState, type Page, type Phase } from "./controller";
-import { bestVoices, createSpeaker } from "./speech";
+import { bestVoices, createSpeaker, DEFAULT_VOICE, kokoroVoices, type KokoroVoice } from "./speech";
 import { targetKey } from "./targets";
 import { stepHash } from "./tour";
 import { fieldName, watchUnsaved, type Unsaved } from "./unsaved";
@@ -98,12 +98,18 @@ export function GuideProvider({ project, children }: { project: string; children
         document.getElementById("voice-button")?.click();
       }
     };
+    // The page that compares the voices, in another tab, has chosen one.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === `${STORE}settings`) guide.adoptSettings();
+    };
+    window.addEventListener("storage", onStorage);
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("hashchange", onHash);
     document.addEventListener("pointerdown", onPointer, true);
     document.addEventListener("keydown", onKey, true);
     return () => {
       watch.stop();
+      window.removeEventListener("storage", onStorage);
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("pointerdown", onPointer, true);
@@ -208,20 +214,36 @@ function useVoices(): SpeechSynthesisVoice[] {
 
 function SettingsSheet({ state, guide }: { state: GuideState; guide: GuideController }) {
   const voices = useVoices();
-  const { settings } = state;
+  const [kokoro, setKokoro] = useState<KokoroVoice[] | null>(null);
+  const { settings, delay } = state;
+  useEffect(() => {
+    let live = true;
+    void kokoroVoices().then((v) => live && setKokoro(v));
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <div className="guide-sheet__section">
       <h3 className="panel-heading">Tab's voice</h3>
       <div className="guide-settings">
         <label>
           Voice
-          <select value={settings.voice ?? voices[0]?.voiceURI ?? ""} disabled={voices.length === 0} onChange={(e) => guide.configure({ voice: e.target.value })}>
-            {voices.length === 0 && <option value="">none on this machine</option>}
-            {voices.map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name} ({v.lang})
-              </option>
-            ))}
+          <select value={settings.voice ?? DEFAULT_VOICE} onChange={(e) => guide.configure({ voice: e.target.value })}>
+            <optgroup label={kokoro?.length === 0 ? "Kokoro does not run" : "Kokoro"}>
+              {kokoro?.map((v) => (
+                <option key={v.id} value={`kokoro:${v.id}`}>
+                  {v.name}, {v.about}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="The system's own">
+              {voices.map((v) => (
+                <option key={v.voiceURI} value={`system:${v.voiceURI}`}>
+                  {v.name} ({v.lang})
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
         <label>
@@ -238,7 +260,13 @@ function SettingsSheet({ state, guide }: { state: GuideState; guide: GuideContro
           <input type="checkbox" checked={settings.auto} onChange={(e) => guide.configure({ auto: e.target.checked })} /> The tour goes on by itself
         </label>
       </div>
-      <p className="muted small">Only voices that run on this machine are listed. Chrome's own “Google” voices send the text to Google.</p>
+      <p className="small">
+        <a href="/voices.html" target="_blank" rel="noreferrer">
+          Compare the voices by ear
+        </a>
+        {delay !== null && <span className="muted"> · the last sentence began after {delay} ms</span>}
+      </p>
+      <p className="muted small">Every voice listed runs on this machine. Chrome's own “Google” voices send the text to Google, and are left out.</p>
     </div>
   );
 }

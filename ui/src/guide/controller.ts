@@ -54,6 +54,8 @@ export interface GuideState {
   /** What was said for the orchestrator while there is none. */
   kept: Kept[];
   settings: Settings;
+  /** How long the last sentence took to begin, in milliseconds. */
+  delay: number | null;
 }
 
 /** Where the person was: a screen, and how far down it they had read. */
@@ -80,6 +82,9 @@ const DEFAULTS: Settings = { sound: true, voice: null, rate: 1, auto: true };
 const BETWEEN_STEPS_MS = 900;
 const LOG_LENGTH = 60;
 
+const BACK = "Back to where you were.";
+const FOR_ORCHESTRATOR = "That is for the orchestrator. None runs in Tab for this project, so I kept it; shall I start one?";
+
 const PLACE_NAMES: Record<Place, string> = {
   boards: "The board",
   sessions: "The sessions",
@@ -102,7 +107,7 @@ function readSettings(v: unknown): Settings {
   if (!isObject(v)) return DEFAULTS;
   return {
     sound: typeof v.sound === "boolean" ? v.sound : DEFAULTS.sound,
-    voice: typeof v.voice === "string" ? v.voice : null,
+    voice: typeof v.voice === "string" && /^(kokoro|system):/.test(v.voice) ? v.voice : null,
     rate: typeof v.rate === "number" && v.rate >= 0.5 && v.rate <= 2 ? v.rate : DEFAULTS.rate,
     auto: typeof v.auto === "boolean" ? v.auto : DEFAULTS.auto,
   };
@@ -128,6 +133,8 @@ export class GuideController {
   private trail: Spot[] = [];
   private origin: Spot | null = null;
   private here: string;
+  /** The sentences Tab says often were made ready. */
+  private ready = false;
   /** The address Tab itself is going to, so that it is not taken for the person's move. */
   private going: string | null = null;
 
@@ -146,6 +153,7 @@ export class GuideController {
       offer: false,
       kept: readKept(page.load(this.keptKey())),
       settings: readSettings(page.load("settings")),
+      delay: null,
     };
     this.ids = Math.max(0, ...this.state.kept.map((k) => k.id));
     this.speaker = speakerFor(() => this.state.settings);
@@ -193,12 +201,18 @@ export class GuideController {
     this.setTour({ playing: false });
   }
 
+  /** The settings were changed elsewhere; they hold from the next sentence on. */
+  adoptSettings() {
+    this.set({ settings: readSettings(this.page.load("settings")) });
+  }
+
   configure(patch: Partial<Settings>) {
     const settings = { ...this.state.settings, ...patch };
     this.set({ settings });
     this.page.save("settings", settings);
     // The sentence under way is said again as now wanted, so sound off is silent at once.
-    if (this.state.phase === "speaking" && ("sound" in patch || "voice" in patch || "rate" in patch)) {
+    const speaking = this.state.phase === "speaking" || (this.state.phase === "thinking" && this.state.tour?.playing === true);
+    if (speaking && ("sound" in patch || "voice" in patch || "rate" in patch)) {
       if (this.state.tour?.playing === true) this.play(this.state.tour.at);
       else this.say(this.state.caption, { quietly: true });
     }
@@ -207,15 +221,20 @@ export class GuideController {
   /** Shows a sentence and says it. `then` runs when it has been said to its end. */
   private say(text: string, how: { begins?: () => void; then?: () => void; quietly?: boolean } = {}) {
     const turn = this.interrupt();
-    this.set({ phase: "speaking", note: null });
+    // The voice takes a moment to begin; until then nothing is said to be said.
+    this.set({ phase: "thinking", note: null });
     this.speaker.say(text, {
-      onStart: () => {
+      onStart: (delay) => {
         if (turn !== this.turn) return;
-        this.set({ caption: text });
+        this.set({ phase: "speaking", caption: text, delay });
         if (how.quietly !== true) this.write("tab", text);
         how.begins?.();
+        if (!this.ready) {
+          this.ready = true;
+          this.speaker.prepare?.([FOR_ORCHESTRATOR, BACK, `${PLACE_NAMES.boards}.`]);
+        }
       },
-      onSilent: (why) => turn === this.turn && this.set({ note: why }),
+      onTrouble: (why) => turn === this.turn && this.set({ note: why }),
       onEnd: () => {
         if (turn !== this.turn) return;
         this.set({ phase: "ready" });
@@ -268,7 +287,7 @@ export class GuideController {
     while (this.trail[this.trail.length - 1]?.hash === this.page.hash()) this.trail.pop();
     const spot = this.trail[this.trail.length - 1];
     if (spot === undefined) return this.say("There is nothing to go back to.");
-    this.returnTo(spot, "Back to where you were.", () => this.trail.pop());
+    this.returnTo(spot, BACK, () => this.trail.pop());
   }
 
   private returnTo(spot: Spot, sentence: string, done: () => void) {
@@ -417,7 +436,7 @@ export class GuideController {
 
   openTarget(target: Target) {
     this.set({ choices: [] });
-    this.open(target.route, target.kind === "card" || target.kind === "session" ? `${target.title}.` : `${target.label}, ${target.title}.`);
+    this.open(target.route, target.kind === "card" || target.kind === "session" ? `${target.title}.` : `${target.label}. ${target.title}.`);
   }
 
   choose(target: Target) {
@@ -437,7 +456,7 @@ export class GuideController {
     const kept = [...this.state.kept, { id: this.ids, text: words }];
     this.keep(kept);
     this.set({ offer: true });
-    this.say("That is for the orchestrator, and none runs in Tab for this project, so I kept it; shall I start one?");
+    this.say(FOR_ORCHESTRATOR);
   }
 
   private keep(kept: Kept[]) {
@@ -490,7 +509,10 @@ export class GuideController {
     this.set({ tour: { ...tour, at, playing: held === null, said: false } });
     if (held !== null) return this.say(`${held} Save or cancel it, then say “go on”.`);
     this.say(step.say, {
-      begins: () => hash !== null && this.goTo(hash, false),
+      begins: () => {
+        if (hash !== null) this.goTo(hash, false);
+        this.speaker.prepare?.(tour.steps.slice(at + 1, at + 3).map((s) => s.say));
+      },
       then: () => {
         const last = at === tour.steps.length - 1;
         const { auto } = this.state.settings;
@@ -536,7 +558,7 @@ export class GuideController {
       this.origin = null;
       this.set({ tour: null });
     };
-    if (home && origin !== null) return this.returnTo(origin, "Back to where you were.", close);
+    if (home && origin !== null) return this.returnTo(origin, BACK, close);
     if (origin !== null) this.trail.push(origin);
     close();
     this.say("The tour is over; “go back” returns you to where it began.");

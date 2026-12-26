@@ -2,7 +2,7 @@ import { mergeConfig } from "vite";
 import base from "./vite.config";
 
 // Serves the built prototype on 7450, over an instance of `tab` of its own on
-// 7451. Anything but a read is refused here, before it reaches that instance,
+// 7451 and Tab's voice on 7452. Anything but a read is refused here, before it reaches that instance,
 // so the prototype cannot change a project.
 
 interface Request {
@@ -38,5 +38,5 @@ export default mergeConfig(base, {
       },
     },
   ],
-  preview: { host: "127.0.0.1", port: 7450, strictPort: true, proxy: { "/api": api } },
+  preview: { host: "127.0.0.1", port: 7450, strictPort: true, proxy: { "/api": api, "/speech/": { target: "http://127.0.0.1:7452", changeOrigin: true } } },
 });

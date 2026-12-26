@@ -5,7 +5,7 @@ import { FixtureClient } from "../api/fixture";
 import { App } from "../App";
 import { parseCommand, readNumber } from "./commands";
 import { GuideController, type Page } from "./controller";
-import { spoken, type Saying, type Speaker } from "./speech";
+import { sentences, spoken, type Saying, type Speaker } from "./speech";
 import { find, readIndex, targetKey, targetsOf } from "./targets";
 
 describe("what Tab understands itself", () => {
@@ -42,6 +42,7 @@ describe("what Tab understands itself", () => {
 
   it("says names so that they can be understood", () => {
     expect(spoken("TAB-0012 and issue 0013 use HQL")).toBe("Tab 12 and issue 13 use H Q L");
+    expect(sentences("Issue 13. Is it done? It is at 20:12.")).toEqual(["Issue 13.", "Is it done?", "It is at 20:12."]);
   });
 });
 
@@ -59,7 +60,7 @@ function fakeVoice() {
   return {
     speaker,
     text: () => now?.text ?? null,
-    begin: () => now?.saying.onStart(),
+    begin: () => now?.saying.onStart(0),
     end: () => now?.saying.onEnd(),
   };
 }
@@ -198,7 +199,7 @@ describe("the voice button", () => {
     const { guide, voice, store } = setup();
     await guide.hear("ask Bob how the editor is going");
     voice.begin();
-    expect(guide.get().caption).toContain("none runs in Tab");
+    expect(guide.get().caption).toContain("None runs in Tab");
     expect(guide.get().offer).toBe(true);
     expect(store.get("kept.tab")).toMatchObject([{ text: "ask Bob how the editor is going" }]);
     await guide.hear("yes");
