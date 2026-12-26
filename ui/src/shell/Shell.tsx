@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useApp } from "../lib/app";
 import { HIVE_ENABLED } from "../lib/features";
+import { GuideProvider, VoiceBar } from "../guide/Guide";
 import { LiveProvider } from "../lib/live";
 import { navigate, projectOf, type Route } from "../lib/router";
 import { PanelProvider } from "./ContextPanel";
@@ -69,12 +70,15 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         {project === null ? (
           <div className="hub-frame">{children}</div>
         ) : (
-          <PanelProvider>
-            <div className="project-frame">
-              <ProjectMenu project={project} route={route} />
-              {children}
-            </div>
-          </PanelProvider>
+          <GuideProvider key={project} project={project}>
+            <PanelProvider>
+              <div className="project-frame">
+                <ProjectMenu project={project} route={route} />
+                {children}
+              </div>
+            </PanelProvider>
+            <VoiceBar />
+          </GuideProvider>
         )}
         <Dialogs />
       </div>
