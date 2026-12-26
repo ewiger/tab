@@ -393,11 +393,8 @@ select:disabled {
 }
 
 .brand__mark {
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  background: var(--accent);
-  box-shadow: inset -5px -5px 0 var(--human-rule);
+  width: 22px;
+  height: 22px;
 }
 
 .topbar__back {
