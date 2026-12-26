@@ -43,3 +43,27 @@ export function preview(body: string, max = 160): string {
 export function shortSession(id: string): string {
   return /^\d{4}-\d{2}-\d{2}-/.test(id) ? id.slice(11) : id;
 }
+
+/** The longest subject taken from a text. */
+const SUBJECT_MAX = 60;
+
+/**
+ * A subject for a text written without one: its first line that says
+ * something, without Markdown's leading marks, cut at a word. Empty when the
+ * text holds none.
+ */
+export function subjectFrom(body: string): string {
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw
+      .replace(/^[\s>#*+-]+/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!/[\p{L}\p{N}]/u.test(line)) continue;
+    const chars = [...line];
+    if (chars.length <= SUBJECT_MAX) return line;
+    const cut = chars.slice(0, SUBJECT_MAX - 1).join("");
+    const space = cut.lastIndexOf(" ");
+    return `${(space > SUBJECT_MAX / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+  }
+  return "";
+}

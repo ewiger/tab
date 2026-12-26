@@ -1,0 +1,47 @@
+---
+type: TabKanbanCard
+column: todo
+priority: 4
+opened: 2026-12-26
+---
+# 0015 — Listen to a card in Knowledge
+
+## What
+
+A card in Knowledge can be read and edited, but not listened to. Beside *Edit*
+there should be a *Listen* button that reads the card aloud, with a small player
+to control it.
+
+The voice is the one being built for the workplace, set under `[voice.speech]`
+in Tab's settings, and not a second one. The proposal's rule that a spoken
+answer is short is about what an agent says: here the person asks for the whole
+card.
+
+- **The player** has play and pause, back and forward by a paragraph, the speed,
+  and stop. It shows how far the reading has got.
+- **The text being read** is marked in the card, and the card scrolls with it.
+  A person can start from a chosen paragraph.
+- **What is read** is the card's prose and headings. Frontmatter is left out.
+  Code, tables, diagrams and HQL cells are not read out: the player says that
+  one is there and goes on.
+
+## Done when
+
+- *Listen* beside *Edit* reads the open card aloud in the configured voice and
+  at the configured speed, and each control of the player works, from the
+  keyboard too.
+- A long card starts to play without waiting for all of its sound to be made.
+- Nothing plays until the person asks, and only one thing speaks at a time: the
+  voice button and a tour stop the reading.
+- What happens to the reading when the person opens another card or starts to
+  edit has been decided, and works that way.
+- With speech turned off or its engine missing, the button says so.
+- The UI tracker records it.
+
+## Related
+
+- [[/proposals/TAB-0012/index|TAB-0012]]
+- [[/issues/0013-design-tab-as-the-workplace|the design of the workplace]], which
+  settles the voice engine. This waits for it.
+- [[/issues/0014-hypermarkdown-and-hql-in-knowledge|rendering HyperMarkDown fully]],
+  whose renderer the marking of the text depends on.
