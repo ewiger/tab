@@ -47,8 +47,9 @@ is so.
 | The UI's development server | `localhost:5173` | `dev.sh` |
 | `session/`, the orchestrator's server | `127.0.0.1:7342` | `workplace.sh`, or `dev.sh --voice` |
 | `voice/` and `hearing/` | sockets in `~/.tab/run/` that only the person can open | the same |
+| `code/`, the editor's files and language servers | `127.0.0.1:7343` | `dev.sh --code` |
 
-A build of `tab` carries the UI and serves it at `/`, without the three Node
+A build of `tab` carries the UI and serves it at `/`, without the four Node
 processes.
 
 ## The modules of `tab`
@@ -71,7 +72,7 @@ are modules under `src/`:
 
 - One log for messages in place of the discussion files, with delivery and
   tokens: [Messaging](../../proposals/TAB-0013/index.hmd).
-- A code editor, several agents, and their worktrees:
+- The editor's files and language servers in `tab` itself, several agents, and their worktrees:
   [Workplace](../../proposals/TAB-0012/index.hmd).
 - Agent Relay as another way to carry messages:
   [Agent Relay](../../proposals/TAB-0006/index.hmd), deferred.

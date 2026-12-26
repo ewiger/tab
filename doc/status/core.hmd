@@ -71,7 +71,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
 | todo | **Messages that arrive.** One log in SQLite, a position for each member of a channel, and a state for each message | Issue 0026. Waits on the owner accepting the record | [[tab-0013#the-log]], [[tab-0013#delivery]] |
 | todo | **A token for the server.** One for the person's page, and one for each agent that carries its name | Issue 0032. The terminal and the messages need it | [[tab-0013#who-is-writing]], [[tab-0012#security-considerations]] |
-| doing | **Files and language servers for the editor.** Reads and writes of any project file by revision, and a bridge to each language server | Issue 0025. In the experiment `code/server.mjs` does this, beside `tab`, for one folder. It moves into `tab` if the experiment is kept, after the token | [[tab-0012#the-editor]] |
+| doing | **Files and language servers for the editor.** Reads and writes of any project file by revision, and a bridge to each language server | Issue 0025. `code/server.mjs` does this today, beside `tab`, for one folder. It moves into `tab`, after the token | [[tab-0012#the-editor]] |
 | todo | **Draw D2 and Mermaid diagrams** with `d2` and `merman-cli`, within a time limit | Issue 0033 | [[tab-0012#the-editor]] |
 | backlog | **Several agents**, each with a name and, when wanted, a worktree of its own | Issue 0027. Waits on the messages | [[tab-0012#the-agents]] |
 | backlog | **The steps of an agent's work, and HQL over them** | Issues 0029 and 0030. Waits on the messages | [[tab-0013#the-steps-of-the-work]], [[tab-0013#queries]] |
@@ -240,8 +240,8 @@ cargo test
 
 ## Changelog
 
-- 2026-12-27: the editor's files and language servers come from `code/`, a Node process, as an
-  experiment (issue 0025).
+- 2026-12-27: the editor's files and language servers come from `code/`, a Node process, until
+  they move into `tab` (issue 0025).
 - 2026-12-27: the editor's files and language servers are started, and drawing diagrams
   is an open row (issues 0025 and 0033).
 - 2026-12-26: the package is named `tab-ai`, since `tab` is taken on crates.io.

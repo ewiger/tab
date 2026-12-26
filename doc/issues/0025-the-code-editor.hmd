@@ -8,10 +8,9 @@ opened: 2026-12-26
 
 ## What
 
-Tab has no editor. *Edit* on a card opens a plain text box, and code cannot be opened
-at all. The trial compared several editors, and VS Code's own editor is tried in Tab
-itself, as an experiment on the branch `feature/editor`: its editor part alone, in a
-Code section of Tab's menu.
+Tab gets an editor for code and for cards. The trial compared several, and VS Code's own
+was then built into Tab: its editor part alone, in a Code section of Tab's menu. The
+owner used it and adopted it on 2026-12-27. What is left is below.
 
 Code and cards are delivered together, and a card is as good to work on in Tab as in
 the HyperMarkDown extension for VS Code.
@@ -37,10 +36,9 @@ the HyperMarkDown extension for VS Code.
   VS Code's are the default. Sublime's are the list of Microsoft's extension, under the MIT
   licence, which worked in VS Code's parts when tried.
 
-## The experiment
+## What is built
 
-`./dev.sh --code` runs it, and with `--voice` the chat works too. What it answers is
-whether VS Code's editor fits in Tab; the owner decides after using it.
+`./dev.sh --code` runs it, and with `--voice` the chat works too.
 
 - *Code* opens the editor with its tabs. A file is found by its name with `Cmd+P`, and
   the address names the open file.
@@ -50,7 +48,7 @@ whether VS Code's editor fits in Tab; the owner decides after using it.
   over: the person compares, keeps theirs or takes the other.
 - The keys are VS Code's or Sublime Text's.
 - The files and the language servers come from `code/server.mjs`, a Node process beside
-  `tab`, for one folder. It runs no shell, and makes, moves and removes no file.
+  `tab`, for one folder, until they move into `tab`. It runs no shell, and makes, moves and removes no file.
 
 Known so far:
 

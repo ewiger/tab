@@ -135,7 +135,7 @@ The UI with hot reload, on real projects:
 
 ```sh
 ./dev.sh        # the API on port 7340, and the UI on port 5173
-./dev.sh --code # and the code editor, an experiment, which saves files as you type
+./dev.sh --code # and the code editor, which saves files as you type
 ```
 
 Ctrl-C ends both. `npm run dev` in `ui/` alone shows the UI on example data, with no server. The checks a
@@ -153,7 +153,7 @@ change has to pass are in [the stack](doc/stack.hmd), under *Gates*.
 | `ui/` | The web UI, in React and TypeScript, built with Vite |
 | `session/` | The orchestrator's server: starts an agent, passes on what is said, and stops it with all it started |
 | `voice/`, `hearing/` | Tab's speech, and its recognition of yours, both on this machine |
-| `code/` | The files and language servers behind the code editor, an experiment |
+| `code/` | The files and language servers behind the code editor |
 | `trial/` | The trials behind these parts and the code editor, with their results. Nothing in Tab uses them |
 | `doc/` | The project's knowledge base, itself a HyperMarkDown vault |
 

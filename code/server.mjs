@@ -1,5 +1,5 @@
-// The files and the language servers behind Tab's code editor. An experiment
-// (issue 0025): what stays of it moves into `tab`.
+// The files and the language servers behind Tab's code editor. It moves
+// into `tab` (issue 0025).
 //
 // Loopback only, for one page and one folder. It reads and writes files that are
 // there already, and starts a language server when a file needs one. It runs no

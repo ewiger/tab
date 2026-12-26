@@ -76,7 +76,7 @@ waits on the server's hive endpoints to run over HTTP.
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
 | todo | **Diagrams, and the graph of the vault** | Issue 0033. Waits on the renderer | [[tab-0012#the-editor]] |
-| doing | **The code editor**, for code and cards, and every *Edit* button | Issue 0025. An experiment, see *Done*. Missing: *Edit* on an issue, Vim's keys, own shortcuts and theme, problems in a list, and the files through `tab` itself | [[tab-0012#the-editor]] |
+| doing | **The code editor**, for code and cards, and every *Edit* button | Issue 0025. Adopted, see *Done*. Missing: *Edit* on an issue, Vim's keys, own shortcuts and theme, problems in a list, and the files through `tab` itself | [[tab-0012#the-editor]] |
 | doing | **Fold the menu and the chat**, each by a button and a shortcut | Issue 0022. Built, see *Done*. Missing: one shortcut for both, and a sign by the voice button when the orchestrator waits for an answer | [[tab-0002#the-project-view]] |
 | todo | **The chat knows what is open.** Each message carries the open card, issue or file, and the selection | Issue 0023. Today it carries only the words | [[tab-0012#the-agents]] |
 | todo | **The rest of the project menu.** Agents, Discussions and Team | Issue 0028. Agents and Team can be built from the rosters; Discussions waits on the messages | [[tab-0002#the-project-menu]], [[tab-0013#channels]] |
@@ -105,7 +105,7 @@ waits on the server's hive endpoints to run over HTTP.
 
 ## Done
 
-- **The Code section, an experiment** — VS Code's editor and nothing else of VS Code, `g c`
+- **The Code section** — VS Code's editor and nothing else of VS Code, `g c`
   and `#/p/{project}/code/{path}`: tabs, a file by its name with `Cmd+P`, saving by itself,
   a question when the file changed on disk, and the keys of VS Code or Sublime Text. *Edit*
   on a card opens it in the card's place, with *Preview* to go back. It is loaded when it
@@ -214,8 +214,8 @@ npm test
 
 ## Changelog
 
-- 2026-12-27: the Code section, *Edit* in the card's place and folding are built, as an
-  experiment on a branch (issues 0022 and 0025).
+- 2026-12-27: the Code section, *Edit* in the card's place and folding are built, and the
+  owner adopted them (issues 0022 and 0025).
 - 2026-12-27: the editor is started, for code and cards together; diagrams and the graph
   are an open row (issues 0025 and 0033).
 - 2026-12-26: the editor is chosen; folding the sides, the context of a message,

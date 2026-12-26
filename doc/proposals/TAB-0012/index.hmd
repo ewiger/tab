@@ -79,8 +79,8 @@ These are the owner's, and the design works within them.
   screens while it does.
 - Stopping agents is part of this feature, and not a later addition.
 - VS Code in a frame, in the form that was tried, is not adopted.
-- The editor is made of VS Code's own parts, used as a library and placed in
-  Tab's layout.
+- The editor is VS Code's own, used as a library, and it is the only part taken
+  from VS Code. It is a section of Tab's menu, and opens in a card's place.
 
 ### What the trial showed
 
@@ -107,15 +107,17 @@ extension 2.1.358 and HyperMarkDown's 0.9.1.
 
 The editor is where a person reads and changes any file of the project.
 
-- It MUST edit code and cards, with a file tree, tabs, search across the
-  project, and highlighting for the languages a project uses.
+- It MUST edit code and cards, with tabs, a file found by its name, and
+  highlighting for the languages a project uses.
 - It MUST use language servers for diagnostics, completion, going to a
   definition, and hovering. `rust-analyzer`, the TypeScript server and
   `hmd-lsp` come first.
 - It MUST show changes as diffs, those an agent proposes as well as those in
   Git, and let a person accept or reject them one by one.
-- It SHOULD have a terminal, so that a person can build and test where they
-  edit.
+- It MUST NOT have a terminal, or give a shell in any other way.
+- Git comes separately. A file tree and search across the project are not a part
+  of the editor, and may come later as Tab's own.
+- The menu and the chat SHOULD fold away while a person edits, and come back.
 - For a HyperMarkDown card it MUST show a live preview, mark references that
   name no card, and offer cards after `[[`. It runs an HQL cell only when the
   person asks.
@@ -128,8 +130,8 @@ The editor is where a person reads and changes any file of the project.
 | An open build of VS Code behind Tab, other than the one tried | A complete editor, with extensions | The frame, the weight, and the licences the trial ran into |
 
 **VS Code's parts in Tab's layout** are the choice, a form of the workbench as a
-library: its file tree, search, source control, tabs, problems and terminal panel,
-without its title, status and icon bars. All five variants ran on this repository,
+library, and of the parts only the editor with its tabs. The owner adopted it on
+2026-12-27, after using it in Tab. All five variants ran on this repository,
 with the same language servers:
 
 | Variant | First text, cold | Download, gzipped | Page process |
@@ -469,6 +471,8 @@ follow = true               # let the screen change while Tab speaks
 
 ## Changelog
 
+- 2026-12-27: of VS Code's parts only the editor is taken, without a file tree,
+  search, Git or a terminal, and it is adopted.
 - 2026-12-26: the editor is VS Code's parts in Tab's layout, with what the trial
   measured.
 - 2026-12-26: English, "emergency shutdown" as the stop phrase, and decisions by

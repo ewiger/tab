@@ -43,7 +43,8 @@ back from it.
 
 ## In the browser
 
-The theme, and what the voice button and the chat remember, are in the browser's
+The theme, the editor's keys, whether the menu is folded, and what the voice button
+and the chat remember, are in the browser's
 local storage. They are a convenience, and no other part of Tab reads them.
 
 ## Rules for writing

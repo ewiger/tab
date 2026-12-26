@@ -10,7 +10,7 @@ and the full inventory, feature by feature, is
 
 | | Feature | A person can | Decided in | Work |
 | --- | --- | --- | --- | --- |
-| 1 | **Code editor** | Read and change any file of the project, with a file tree, search, language servers and diffs, and review what agents changed. It is made of VS Code's own parts, and not the whole of it | [Workplace](../../proposals/TAB-0012/index.hmd) | [editor](../../issues/0025-the-code-editor.hmd), [safe saving](../../issues/0024-refuse-a-save-over-a-changed-card.hmd) |
+| 1 | **Code editor** | Read and change any file of the project, with language servers and diffs, and review what agents changed. It is VS Code's own editor, and nothing else of VS Code | [Workplace](../../proposals/TAB-0012/index.hmd) | [editor](../../issues/0025-the-code-editor.hmd), [safe saving](../../issues/0024-refuse-a-save-over-a-changed-card.hmd) |
 | 2 | **A chat that knows the context** | Say "this card" or "this function", and be understood, because the open card, file or selection goes with the message | [Workplace](../../proposals/TAB-0012/index.hmd) | [context](../../issues/0023-the-chat-knows-what-is-open.hmd) |
 | 3 | **Messages that arrive** | Write to an agent or a channel, and see that the message was delivered and answered | [Messaging](../../proposals/TAB-0013/index.hmd) | [delivery](../../issues/0026-messages-that-arrive.hmd), [channels](../../issues/0018-channels.hmd), [stopped agents](../../issues/0019-an-agent-stopped-on-the-person.hmd) |
 | 4 | **Several agents** | Start agents, give them work, see which of them wait, and stop one or all | [Workplace](../../proposals/TAB-0012/index.hmd) | [several agents](../../issues/0027-several-agents.hmd) |
