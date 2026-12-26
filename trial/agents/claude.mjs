@@ -1,6 +1,6 @@
 // Claude Code through its own interface: the Agent SDK, which starts the
 // `claude` binary and speaks streaming JSON with it.
-import { spawn } from "node:child_process";
+import { launch } from "./procs.mjs";
 import { query, listSessions, getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
 import { cleanEnv } from "./env.mjs";
 
@@ -77,7 +77,7 @@ export class ClaudeAgent {
 
   constructor(emit) { this.emit = emit; }
 
-  async start({ cwd, resume, mode = "default", model }) {
+  async start({ cwd, resume, mode = "default", model, mcp, id }) {
     const self = this;
     async function* input() {
       for (;;) {
@@ -95,14 +95,25 @@ export class ClaudeAgent {
         // The person's own settings hold allow rules, which answer requests
         // before Tab sees them. The trial leaves them out, unless asked.
         settingSources: process.env.TRIAL_SETTINGS === "all" ? undefined : [],
+        // Claude Code's sessions see and write to one another by themselves, the
+        // person's other ones on this machine too. In Tab, only Tab passes messages.
+        disallowedTools: ["ListAgents", "SendMessage"], settings: { crossSessionInbound: "refuse" },
+        strictMcpConfig: true,   // and not the person's connectors of claude.ai
         canUseTool: (name, given, o) => this.#ask(name, given, o),
         stderr: (s) => this.emit({ type: "log", text: s }),
-        // Start it ourselves, for its process id and a group of its own.
-        spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
-          const child = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "pipe"], detached: true });
+        ...(process.env.TRIAL_CLAUDE ? { pathToClaudeCodeExecutable: process.env.TRIAL_CLAUDE } : {}),
+        // Tab's tools. The token is in the environment and not in the
+        // arguments, which every account of the machine can read.
+        ...(mcp ? { mcpServers: { tab: { type: "http", url: mcp.url, headers: { Authorization: "Bearer ${TAB_AGENT_TOKEN}" } } },
+          // Tab decides at each call what this agent may do, so Claude Code need not ask.
+          allowedTools: ["mcp__tab"] } : {}),
+        // Start it ourselves, as a job of its own, for its id and its programs.
+        spawnClaudeCodeProcess: ({ command, args, cwd, env }) => {
+          const child = launch({ command, args, cwd, env: { ...env, ...(mcp ? { TAB_AGENT_TOKEN: mcp.token } : {}) }, id });
           child.stderr.on("data", (d) => this.emit({ type: "log", text: String(d) }));
-          this.pid = child.pid;
-          child.on("exit", (code, sig) => this.emit({ type: "exit", code, signal: sig }));
+          child.once("spawn", () => Object.assign(this, { pid: child.pid, start: child.start, group: child.group }));
+          child.on("exit", () => this.emit({ type: "exit" }));
+          this.child = child;
           return child;
         },
       },
@@ -148,14 +159,17 @@ export class ClaudeAgent {
     return true;
   }
 
-  send(said) {
-    this.#inbox.push({ type: "user", message: { role: "user", content: said }, parent_tool_use_id: null, origin: { kind: "human" } });
+  send(said, from = "person") {
+    this.#inbox.push({ type: "user", message: { role: "user", content: said }, parent_tool_use_id: null, origin: from === "person" ? { kind: "human" } : { kind: "peer", from, name: from } });
     this.#wake?.();
   }
   interrupt() { return this.query.interrupt(); }
+  /** What the agent sees of Tab's tools. Costs no message. */
+  tools() { return this.query.mcpServerStatus(); }
   stopTask(id) { return this.query.stopTask(id); }
   async setMode(mode) { const r = await this.query.setPermissionMode(mode); this.emit({ type: "about", mode: r?.mode ?? mode }); }
   async setModel(model) { await this.query.setModel(model); this.emit({ type: "about", model }); }
+  kill() { this.child?.kill("SIGKILL"); }
   end() { this.#closed = true; this.#wake?.(); this.query.close(); }
 
   static async history(native, cwd, emit) {

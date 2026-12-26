@@ -9,15 +9,17 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { ClaudeAgent } from "./agents/claude.mjs";
 import { Session } from "./agents/session.mjs";
+import { kinds as acp } from "./agents/acp.mjs";
+import { StandIn } from "./agents/standin.mjs";
+import { Project } from "./lead.mjs";
 
+const port = Number(process.env.PORT ?? 7430);
 const here = dirname(fileURLToPath(import.meta.url));
-const run = join(here, ".run"), store = join(run, "sessions.json");
+const run = join(here, ".run"), store = join(run, `sessions-${port}.json`);
 mkdirSync(run, { recursive: true, mode: 0o700 });
-const port = Number(process.env.PORT ?? 7420);
 const token = randomBytes(32).toString("base64url");
 
-const kinds = { claude: ClaudeAgent };
-if (existsSync(join(here, "agents/acp.mjs"))) Object.assign(kinds, (await import("./agents/acp.mjs")).kinds);
+const kinds = { claude: ClaudeAgent, "claude-acp": acp["claude-acp"], "stand-in": StandIn };
 
 // The only folder sessions run in: a repository made for the trial.
 const work = join(run, "playground");
@@ -36,7 +38,11 @@ const changed = () => {
   writeFileSync(store, JSON.stringify([...sessions.values()].filter((s) => s.native).map((s) => s.record()), null, 1), { mode: 0o600 });
   tellAll({ type: "sessions", sessions: [...sessions.values()].map((s) => s.view()) });
 };
-const add = (r) => { const s = new Session(kinds, r, changed); if (r.created) s.created = r.created; sessions.set(s.id, s); return s; };
+const add = (r) => { const s = new Session(kinds, r, changed); if (r.created) s.created = r.created; sessions.set(s.id, s); s.listeners.add((e) => project.heardFrom(s, e)); return s; };
+const names = ["Alice", "Bob", "Carol", "Dan", "Eve", "Frank", "Grace", "Heidi"];
+const free = (want) => { const used = new Set([...sessions.values()].map((s) => s.name.toLowerCase())); if (want && used.has(String(want).toLowerCase())) throw new Error(`there is already an agent named ${want}`); return want ? String(want).slice(0, 40) : names.find((n) => !used.has(n.toLowerCase())) ?? `Agent ${used.size + 1}`; };
+const launchOne = async (s, b = {}) => { await s.start({ ...frugal(s, b), mcp: project.grant(s.id, `http://127.0.0.1:${port}/mcp`) }); return s; };
+const project = new Project(sessions, (m) => tellAll(m), async ({ name }) => launchOne(add({ agent: process.env.TRIAL_WORKER ?? "stand-in", cwd, name: free(name) })));
 if (existsSync(store)) for (const r of JSON.parse(readFileSync(store, "utf8"))) if (kinds[r.agent]) add(r);
 
 const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -55,12 +61,29 @@ const server = createServer(async (req, res) => {
       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
     return res.end(readFileSync(join(here, "public", name)));
   }
+  if (url.pathname === "/mcp") return mcp(req, res, say);
   if (!okToken(req.headers.authorization?.replace(/^Bearer /, ""))) return say(401, { error: "no token" });
   let body = "";
   for await (const c of req) if ((body += c).length > 1e6) return say(413, { error: "too long" });
   try { say(200, (await act(url.pathname, body ? JSON.parse(body) : {}, req.method)) ?? { ok: true }); }
   catch (e) { say(400, { error: String(e.message ?? e) }); }
 });
+
+/** The agents' door. Their token opens this and nothing else, and the page's
+ *  token does not open it. A program sends no Origin. */
+const lines = new Map();
+async function mcp(req, res, say) {
+  const id = project.who(req.headers.authorization?.replace(/^Bearer /, ""));
+  if (!id) return say(401, { error: "no agent's token" });
+  if (req.headers.origin) return say(403, { error: "not for a page" });
+  const had = req.headers["mcp-session-id"];
+  let line = lines.get(had);
+  if (line && line.owner !== id) return say(403, { error: "another agent's connection" });
+  if (!line && had) return say(404, { error: "no such connection" });
+  line ??= await project.connect(id);
+  await line.handleRequest(req, res);
+  if (line.sessionId) lines.set(line.sessionId, line);
+}
 
 /** Sessions use the owner's allowance, so the trial asks for the small model. */
 const frugal = (s, b) => ({ ...b, model: b.model ?? (s.agent.startsWith("claude") ? process.env.TRIAL_MODEL ?? "haiku" : undefined) });
@@ -70,24 +93,32 @@ async function act(path, b, method) {
   const [, api, kind, id, verb] = path.split("/");
   if (api !== "api") throw new Error("no such path");
   if (method === "GET" && kind === "sessions" && !id) return [...sessions.values()].map((s) => s.view());
+  if (method === "GET" && kind === "project") return project.view();
   if (method === "GET" && kind === "kinds") return Object.entries(kinds).map(([id, k]) => ({ id, title: k.title, can: k.can }));
   if (method === "GET" && kind === "past") return kinds[id]?.list?.(cwd) ?? [];
   if (method === "GET" && kind === "sessions" && verb === "events") return sessions.get(id).since(0);
   if (method !== "POST") throw new Error("POST only");
-  if (kind === "start") { const s = add({ agent: b.agent ?? "claude", cwd, native: b.native, title: b.title }); changed(); await s.start(frugal(s, b)); return s.view(); }
-  if (kind === "stop-all") return Object.fromEntries(await Promise.all([...sessions.values()].filter((s) => s.driver).map(async (s) => [s.id, await s.stop()])));
+  if (kind === "start") { const s = add({ agent: b.agent ?? "claude", cwd, native: b.native, title: b.title, name: free(b.name) }); changed(); await launchOne(s, b); return s.view(); }
+  if (kind === "project") return project.view();
+  if (kind === "hear") return project.hear(String(b.text), b.phrases);
+  if (kind === "lead") return project.name(b.session ?? null);
+  if (kind === "kept") return project.kept_(b.id, b.send === true);
+  if (kind === "confirm") return project.confirm(b.id, b.words);
+  if (kind === "refuse") return project.refuse(b.id);
+  if (kind === "stop-all") return project.stopAll({ endProcess: b.end === true });
   const s = sessions.get(id);
   if (!s) throw new Error("no such session");
   switch (verb) {
-    case "say": return void s.say(String(b.text));
+    case "say": project.rounds = 0; return s.say(String(b.text));
     case "answer": return { answered: s.answer(b.ask, b) };
     case "stop": return s.stop();
     case "end": return void (await s.end());
-    case "resume": await s.start(frugal(s, b)); return s.view();
-    case "release": return void s.release();
+    case "resume": await launchOne(s, b); return s.view();
+    case "release": return void s.release(b.message);
     case "drop": return void s.drop(b.message);
     case "mode": if (!s.modes?.includes(b.mode)) throw new Error("mode not offered"); return void (await s.driver.setMode(b.mode));
     case "model": return void (await s.driver.setModel(b.model));
+    case "tools": return (await s.driver.tools?.()) ?? [];
     case "programs": return (await s.programs()).map(({ pid, pgid, command }) => ({ pid, pgid, command: command.slice(0, 200) }));
   }
   throw new Error("no such action");
@@ -106,6 +137,7 @@ server.on("upgrade", (req, socket, head) => {
     const leave = () => watched?.listeners.delete(listen);
     ws.on("close", () => { sockets.delete(ws); leave(); });
     ws.send(JSON.stringify({ type: "sessions", sessions: [...sessions.values()].map((s) => s.view()) }));
+    ws.send(JSON.stringify({ type: "project", project: project.view() }));
     // The socket only listens: it carries which session to follow, and actions go through HTTP.
     ws.on("message", (m) => {
       let q; try { q = JSON.parse(m); } catch { return; }

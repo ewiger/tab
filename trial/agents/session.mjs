@@ -3,24 +3,27 @@ import { randomUUID } from "node:crypto";
 import * as procs from "./procs.mjs";
 
 export const STOP_MS = 5000;
+const PERSON = "person";
+const within = (promise, ms, late) => { let t; return Promise.race([promise, new Promise((r) => (t = setTimeout(r, ms, late)))]).finally(() => clearTimeout(t)); };
 
 export class Session {
-  #events = []; #seq = 0; #watch; #seen = new Map(); #base = new Set(); #idle = []; #quietUntil = 0;
+  #events = []; #seq = 0; #base = new Set(); #idle = []; #asks = new Set(); #stopping; #starting; #last; #again = 0;
 
-  constructor(kinds, { agent, cwd, title, native, id = randomUUID() }, changed) {
+  constructor(kinds, { agent, name, cwd, title, native, id = randomUUID() }, changed) {
     if (!kinds[agent]) throw new Error(`no agent ${agent}`);
-    Object.assign(this, { kinds, id, agent, cwd, title, native, changed });
-    this.state = "ended"; this.queue = []; this.held = false; this.tasks = new Map(); this.listeners = new Set();
+    Object.assign(this, { kinds, id, agent, name: name ?? agent, cwd, title, native, changed });
+    this.state = "ended"; this.queue = []; this.stopped = false; this.tasks = new Map(); this.listeners = new Set();
     this.created = new Date().toISOString();
   }
 
   /** What Tab keeps on disk. The conversation stays with the agent. */
-  record() { return { id: this.id, agent: this.agent, cwd: this.cwd, title: this.title, native: this.native, created: this.created }; }
+  record() { return { id: this.id, agent: this.agent, name: this.name, cwd: this.cwd, title: this.title, native: this.native, created: this.created }; }
   view() {
-    return { ...this.record(), state: this.state, held: this.held, queue: this.queue, mode: this.mode, modes: this.modes ?? [], model: this.model, version: this.version,
-      pid: this.driver?.pid, tasks: [...this.tasks.values()], can: this.kinds[this.agent].can };
+    return { ...this.record(), state: this.state, stopped: this.stopped, held: this.queue.some((q) => q.held), queue: this.queue, mode: this.mode, modes: this.modes ?? [], model: this.model, version: this.version,
+      pid: this.driver?.pid, tasks: [...this.tasks.values()], asks: this.#asks.size, can: this.kinds[this.agent].can };
   }
   since(seq = 0) { return this.#events.filter((e) => e.seq > seq); }
+  lastText() { const own = this.#events.filter((e) => e.type === "text" && e.role === "agent" && !e.parent), id = own.at(-1)?.id; return own.filter((e) => e.id === id).map((e) => e.delta).join(""); }
 
   #put(e) {
     e = { seq: ++this.#seq, at: Date.now(), ...e };
@@ -28,6 +31,7 @@ export class Session {
     for (const l of this.listeners) l(e);
   }
   #set(state) { if (this.state !== state) { this.state = state; this.#put({ type: "state", state }); this.changed(); } }
+  notice(text, level = "info") { this.#put({ type: "notice", level, text }); }
 
   #on(e) {
     if (e.type === "raw" || e.type === "log") return;
@@ -36,130 +40,131 @@ export class Session {
       this.changed();
     }
     if (e.type === "task") e.status === "running" ? this.tasks.set(e.id, { ...this.tasks.get(e.id), ...e }) : this.tasks.delete(e.id);
+    if (e.type === "ask") this.#asks.add(e.id);
+    if (e.type === "asked") this.#asks.delete(e.id);
     this.#put(e);
     // An agent can go on by itself, such as when a background program ends.
-    if (this.state === "idle" && !e.past && (e.type === "text" || (e.type === "tool" && e.status === "running"))) {
-      this.byItself = true;
+    // Once stopped, it stays stopped until the person sends something.
+    if (this.state === "idle" && !e.past && (e.type === "text" || e.type === "ask" || (e.type === "tool" && e.status === "running"))) {
       this.#set("working");
-      // Stopped means stopped: a turn the stop itself caused is interrupted too.
-      if (Date.now() < this.#quietUntil) {
-        this.#put({ type: "notice", level: "info", text: "The agent went on by itself after the stop, and was interrupted again." });
-        Promise.resolve(this.driver?.interrupt()).catch(() => {});
+      if (this.stopped && !this.#stopping) {
+        this.notice("The agent went on by itself after it was stopped. Tab stopped it again.");
+        this.stop({ endProcess: ++this.#again >= 3 }).catch(() => {});
       }
     }
     if (e.type === "ask") this.#set("waiting");
-    if (e.type === "asked" && this.state === "waiting") this.#set("working");
+    if (e.type === "asked" && this.state === "waiting" && !this.#asks.size) this.#set("working");
     if (e.type === "turn") {
       this.#set("idle");
       for (const done of this.#idle.splice(0)) done(true);
       this.#next();
     }
     if (e.type === "exit") {
-      clearInterval(this.#watch);
       for (const done of this.#idle.splice(0)) done(true);
-      this.driver = undefined; this.tasks.clear();
-      if (this.queue.length) this.held = true;
+      this.driver = undefined; this.tasks.clear(); this.#asks.clear();
+      for (const q of this.queue) q.held = true;
       this.#set("ended");
     }
   }
 
-  async start({ mode, model } = {}) {
+  start(how = {}) {
     if (this.driver) throw new Error("already running");
+    return (this.#starting = this.#start(how)).finally(() => (this.#starting = undefined));
+  }
+  async #start({ mode, model, mcp }) {
     if (this.native && !this.#events.length) await this.kinds[this.agent].history?.(this.native, this.cwd, (e) => this.#put({ ...e, past: true }));
     this.#set("starting");
-    const d = (this.driver = new this.kinds[this.agent]((e) => { if (this.driver === d || e.type === "exit") this.#on(e); }));
-    try { await d.start({ cwd: this.cwd, resume: this.native, mode, model }); }
-    catch (e) { this.#put({ type: "notice", level: "error", text: String(e.message ?? e) }); d.end?.(); this.driver = undefined; this.#set("ended"); throw e; }
+    const d = (this.driver = new this.kinds[this.agent]((e) => { if (this.driver === d) this.#on(e); }));
+    try { await d.start({ cwd: this.cwd, resume: this.native, mode, model, mcp, id: this.id }); }
+    catch (e) { this.notice(String(e.message ?? e), "error"); d.end?.(); this.driver = undefined; this.#set("ended"); throw e; }
+    this.#last = { pid: d.pid, start: d.start, group: d.group };
     // What runs before the first message, such as MCP servers, belongs to the
     // agent. What comes later, it started for its work.
-    this.#base = new Set((await this.#below()).map((p) => p.pid));
-    this.#seen.clear();
-    this.#watch = setInterval(() => this.#below().catch(() => {}), 500);
+    this.#base = new Set(procs.under(await procs.table(), d).map((p) => p.pid + p.start));
     this.#set("idle");
     this.#next();
   }
 
-  /** The programs under the agent now; also remembers them, since one whose
-   *  parent has gone is no longer below the agent. */
-  async #below() {
-    const pid = this.driver?.pid;
-    if (!pid) return [];
-    const now = procs.descendants(await procs.table(), pid);
-    for (const p of now) this.#seen.set(p.pid, p);
-    return now;
-  }
-  async programs() {
-    await this.#below();
-    const all = await procs.table();
-    // One group is one program of the agent's: what left the tree but stayed
-    // in a group we saw is found by its group.
-    const groups = new Set([...this.#seen.values()].filter((p) => !this.#base.has(p.pid) && p.pgid !== this.driver?.pid && procs.same(all, p)).map((p) => p.pgid));
-    return [...all.values()].filter((p) => !this.#base.has(p.pid) && ((this.#seen.has(p.pid) && procs.same(all, this.#seen.get(p.pid))) || groups.has(p.pgid)));
-  }
+  /** The programs the agent started for its work. */
+  async programs() { return this.#last ? this.#own(await procs.table()) : []; }
+  #own = (all) => procs.under(all, this.#last).filter((p) => !this.#base.has(p.pid + p.start));
+  #all = (all) => [...(procs.same(all, this.#last) ? [all.get(this.#last.pid)] : []), ...procs.under(all, this.#last)];
 
   /** While the agent works, Tab keeps the message and not the agent, so that
-   *  stopping holds it back. */
-  say(text) {
-    this.title ??= text.slice(0, 60);
-    this.queue.push({ id: randomUUID(), text });
+   *  stopping holds it back. Only the person's own words, sent after the stop,
+   *  start a stopped agent again. */
+  say(text, { from = PERSON, spoken = false, toRole = false } = {}) {
+    if (from === PERSON) this.title ??= text.slice(0, 60);
+    const held = !!this.#stopping || (this.stopped && from !== PERSON) || !this.driver;
+    const q = { id: randomUUID(), text, from, spoken, toRole, held, at: Date.now() };
+    if (!held && this.stopped) { this.stopped = false; this.#again = 0; }
+    this.queue.push(q);
     this.#queued();
-    if (!this.held) this.#next();
+    this.#next();
+    return { held, waits: this.queue.includes(q), id: q.id };
   }
-  drop(id) { this.queue = this.queue.filter((q) => q.id !== id); if (!this.queue.length) this.held = false; this.#queued(); }
-  release() { this.held = false; this.#queued(); this.#next(); }
-  #queued() { this.#put({ type: "queue", queue: [...this.queue], held: this.held }); this.changed(); }
+  drop(id) { this.queue = this.queue.filter((q) => q.id !== id); this.#queued(); }
+  release(id) {
+    if (this.#stopping || !this.driver) return;
+    this.stopped = false; this.#again = 0;
+    for (const q of this.queue) if (!id || q.id === id) q.held = false;
+    this.#queued(); this.#next();
+  }
+  /** Takes away what was said to the orchestrator and not yet sent. */
+  takeRole() { const out = this.queue.filter((q) => q.toRole); this.queue = this.queue.filter((q) => !q.toRole); if (out.length) this.#queued(); return out; }
+  #queued() { this.#put({ type: "queue", queue: [...this.queue] }); this.changed(); }
   #next() {
-    if (this.held || this.state !== "idle" || !this.queue.length) return;
-    const { text } = this.queue.shift();
+    if (this.#stopping || this.stopped || this.state !== "idle") return;
+    const q = this.queue.find((q) => !q.held);
+    if (!q) return;
+    this.queue.splice(this.queue.indexOf(q), 1);
     this.#queued();
-    this.#put({ type: "user", text });
-    this.#quietUntil = 0; this.byItself = false;
+    this.#put({ type: "user", text: q.text, from: q.from, spoken: q.spoken });
+    this.turnFrom = q.from;
     this.#set("working");
-    this.driver.send(text);
+    this.driver.send(q.text, q.from);
   }
 
-  answer(id, a) { return this.driver?.answer(id, a) ?? false; }
+  /** Only the server's person route calls this. */
+  answer(id, a) { return !this.#stopping && !this.stopped && this.#asks.has(id) ? this.driver?.answer(id, a) ?? false : false; }
 
-  /** Interrupt; end the programs it started; after STOP_MS end the agent too.
-   *  The session stays, and what waits in its queue is held. */
-  async stop() {
-    const d = this.driver;
-    if (!d) return { how: "not running" };
-    const from = Date.now();
-    this.#quietUntil = from + 2 * STOP_MS;
-    this.held = this.queue.length > 0;
-    if (this.held) this.#queued();
-    const busy = this.state === "working" || this.state === "waiting";
-    const programs = await this.programs();
-    this.#put({ type: "stopping", programs: programs.map((p) => p.command.slice(0, 200)) });
-    let quiet = true;
-    if (busy) {
+  /** Interrupt first, then end the programs it started; after STOP_MS end the
+   *  agent too. The session stays, and what waits in its queue is held. A
+   *  second stop joins the first. `endProcess` ends the agent in any case. */
+  stop({ endProcess = false } = {}) {
+    if (this.#stopping) { this.#stopping.endProcess ||= endProcess; return this.#stopping.done; }
+    const now = (this.#stopping = { endProcess });
+    this.stopped = true;
+    for (const q of this.queue) q.held = true;
+    return (now.done = this.#stop(now).finally(() => { this.#stopping = undefined; this.changed(); }));
+  }
+  async #stop(now) {
+    const from = Date.now(), d = this.driver;
+    this.#put({ type: "stopping" });
+    if (this.queue.length) this.#queued();
+    if (!d && !this.#last) return { how: "not running", ms: 0, programs: [], left: [] };
+    let how = d ? "interrupted" : "not running", troubles = [];
+    if (this.#starting) { await within(this.#starting.catch(() => {}), STOP_MS); now.endProcess = true; }
+    for (let round = 0; this.driver === d && d && !now.endProcess && ["working", "waiting"].includes(this.state); round++) {
+      if (round === 3) { now.endProcess = true; break; }
       const idle = new Promise((r) => this.#idle.push(r));
-      Promise.resolve(d.interrupt()).catch(() => {});
-      quiet = await Promise.race([idle, new Promise((r) => setTimeout(r, STOP_MS, false))]);
+      Promise.resolve().then(() => d.interrupt()).catch((e) => troubles.push(String(e.message ?? e)));
+      if (!(await within(idle, Math.max(0, STOP_MS - (Date.now() - from)), false))) now.endProcess = true;
     }
-    for (const id of this.tasks.keys()) await Promise.race([Promise.resolve(d.stopTask?.(id)).catch(() => {}), new Promise((r) => setTimeout(r, 500))]);
-    const left = await this.programs();
-    let how = "interrupted";
-    if (!quiet && this.driver === d) {
-      how = "ended";
-      const all = await procs.table(), root = all.get(d.pid);
-      await procs.end([...(root ? [root] : []), ...procs.descendants(all, d.pid), ...left]);
-    } else await procs.end(left);
-    const result = { how, ms: Date.now() - from, before: programs.length, endedByTab: left.length };
-    this.#put({ type: "stopped", ...result });
-    return result;
+    // Through the agent first: ending its task from outside wakes some agents.
+    if (this.driver === d && !now.endProcess) await within(Promise.allSettled([...this.tasks.keys()].map((id) => d.stopTask?.(id))), 1000);
+    let result = { hit: [], left: [] };
+    try { if (this.#last) result = await procs.end(now.endProcess ? this.#all : this.#own); }
+    catch (e) { troubles.push("The programs could not be listed: " + (e.message ?? e)); if (now.endProcess) d?.kill?.(); }
+    if (now.endProcess && d) { how = "ended"; for (let i = 0; this.driver === d && i < 40; i++) await new Promise((r) => setTimeout(r, 50)); }
+    // Ending a program can have started a turn while this was running.
+    if (this.driver === d && d && ["working", "waiting"].includes(this.state) && !now.endProcess) { now.endProcess = true; return this.#stop(now); }
+    const short = (p) => p.command.slice(0, 160);
+    const report = { how, ms: Date.now() - from, programs: result.hit.filter((p) => p.pid !== this.#last?.pid).map(short), left: result.left.map(short), troubles };
+    this.#put({ type: "stopped", ...report });
+    return report;
   }
 
-  /** End the session's process. It can be resumed. */
-  async end() {
-    const d = this.driver;
-    if (!d) return;
-    const all = await procs.table(), root = all.get(d.pid);
-    const tree = [...(await this.programs()), ...procs.descendants(all, d.pid)];
-    d.end();
-    await new Promise((r) => setTimeout(r, 1000));
-    await procs.end([...(root ? [root] : []), ...tree]);
-    if (this.driver === d) this.#on({ type: "exit" });
-  }
+  /** End the session's process and all below it. It can be resumed. */
+  async end() { if (this.driver) await this.stop({ endProcess: true }); }
 }

@@ -12,7 +12,7 @@ async function api(path, body) {
   return j;
 }
 
-let sessions = [], open, seq = 0, ws, parts = new Map();
+let project = { kept: [], proposals: [] }, sessions = [], open, seq = 0, ws, parts = new Map();
 const note = (text, cls = "quiet") => { $("log").append(el("div", cls, text)); };
 const names = { starting: "starting", idle: "ready", working: "working", waiting: "waits for you", ended: "ended" };
 const act = (verb, body = {}) => api(`sessions/${open}/${verb}`, body);
@@ -23,6 +23,8 @@ function connect() {
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     if (m.type === "sessions") { sessions = m.sessions; draw(); }
+    if (m.type === "project") { project = m.project; draw(); }
+    if (m.type === "screen") $("screen").textContent = m.show ? `Screen: ${m.show}` : m.point ? `Pointing at: ${m.point}` : `Tab says: ${m.say}`;
     if (m.session !== open) return;
     if (m.type === "events") m.events.forEach(show);
     if (m.type === "event") show(m.event);
@@ -33,15 +35,18 @@ function connect() {
 function follow(id) { open = id; seq = 0; parts = new Map(); $("log").replaceChildren(); ws.send(JSON.stringify({ follow: id })); draw(); }
 
 function draw() {
-  $("list").replaceChildren(...sessions.map((s) => { const b = button(`${s.title ?? "New session"} — ${s.agent}, ${names[s.state]}`, () => follow(s.id)); b.setAttribute("aria-current", s.id === open); return el("li", "", null, b); }));
+  $("list").replaceChildren(...sessions.map((s) => { const b = button(`${s.name}: ${s.title ?? "new"} — ${s.stopped && s.state === "idle" ? "stopped" : names[s.state]}`, () => follow(s.id)); b.setAttribute("aria-current", s.id === open); return el("li", "", null, b, button(s.id === project.lead ? "leads" : "let lead", () => api("lead", { session: s.id === project.lead ? null : s.id }))); }));
+  $("role").textContent = project.lead ? `${sessions.find((s) => s.id === project.lead)?.name} leads. What you say goes there.` : "No agent leads. What you say is kept, and no agent gets it.";
+  $("kept").replaceChildren(...project.kept.map((k) => el("div", "", `Kept: ${k.text} `, button("Send", () => api("kept", { id: k.id, send: true })), button("Drop", () => api("kept", { id: k.id })))));
+  $("proposals").replaceChildren(...project.proposals.map((p) => el("div", "ask", `Proposed: ${p.words} `, button("Do it", () => api("confirm", { id: p.id, words: p.words })), button("No", () => api("refuse", { id: p.id })))));
   const s = sessions.find((s) => s.id === open);
   $("bar").hidden = $("say").hidden = !s;
   if (!s) return;
   $("what").textContent = [s.agent, names[s.state], s.model, s.version, s.tasks.length ? `${s.tasks.length} in the background` : ""].filter(Boolean).join(" · ");
   $("stop").disabled = $("end").disabled = s.state === "ended"; $("resume").disabled = s.state !== "ended";
   $("mode").replaceChildren(...s.modes.map((m) => { const o = el("option", "", { default: "Ask first", acceptEdits: "Accept edits", plan: "Plan first" }[m] ?? m.split("#").pop()); o.value = m; return o; })); $("mode").value = s.mode; $("mode").disabled = s.state === "ended";
-  $("queue").replaceChildren(...(s.queue.length ? [el("div", "quiet", s.held ? "Held, because you stopped the agent:" : "Sent when the agent is ready:"),
-    ...s.queue.map((q) => el("div", "", q.text + " ", button("Drop", () => act("drop", { message: q.id })))), ...(s.held && s.state !== "ended" ? [button("Send now", () => act("release"))] : [])] : []));
+  $("queue").replaceChildren(...(s.queue.length ? [el("div", "quiet", s.held ? "Held, until you send it or drop it:" : "Sent when the agent is ready:"),
+    ...s.queue.map((q) => el("div", "", `${q.from === "person" ? "" : q.from + ": "}${q.text} `, button("Drop", () => act("drop", { message: q.id })))), ...(s.held && s.state !== "ended" ? [button("Send now", () => act("release"))] : [])] : []));
 }
 
 const diff = (c) => el("pre", "diff", null, el("span", "quiet", c.path), ...c.hunks.flatMap((h) => h.lines.map((l) => el("span", l[0] === "+" ? "a" : l[0] === "-" ? "d" : "", l))));
@@ -58,7 +63,7 @@ function show(e) {
   const log = $("log"), stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
   const put = (id, node) => { if (id) parts.set(id, node); if (e.parent) node.classList.add("child"); log.append(node); return node; };
   if (e.type === "text") (parts.get(e.id) ?? put(e.id, el("div", "text " + e.role))).append(e.delta);
-  if (e.type === "user") put(null, el("div", "text user", e.text));
+  if (e.type === "user") put(null, el("div", e.from && e.from !== "person" ? "text other" : "text user", e.from && e.from !== "person" ? `From ${e.from}, not from you: ${e.text}` : e.text));
   if (e.type === "tool") {
     const t = parts.get(e.id) ?? put(e.id, el("div", "tool", null, el("strong"), el("span", "quiet")));
     if (e.name || e.title) t.firstChild.textContent = (e.title ?? e.name) + " ";
@@ -86,7 +91,7 @@ function show(e) {
   if (e.type === "task") (parts.get("task" + e.id) ?? put("task" + e.id, el("div", "quiet"))).textContent = `In the background, ${e.status}: ${e.text ?? ""}`;
   if (e.type === "notice") put(null, el("div", e.level === "error" ? "error" : "quiet", e.text));
   if (e.type === "turn") put(null, el("div", "quiet", `Turn: ${e.outcome}`));
-  if (e.type === "stopped") put(null, el("div", "quiet", `Stopped in ${e.ms} ms (${e.how}); ${e.before} programs were running, Tab ended ${e.endedByTab}.`));
+  if (e.type === "stopped") put(null, el("div", e.left.length || e.troubles.length ? "error" : "quiet", [`Stopped in ${e.ms} ms (${e.how}).`, e.programs.length ? `Tab ended: ${e.programs.join("; ")}.` : "", e.left.length ? `STILL RUNNING: ${e.left.join("; ")}.` : "", ...e.troubles, "What it handed to another service, such as Docker or launchd, is not covered."].filter(Boolean).join(" ")));
   if (e.type === "exit") put(null, el("div", "quiet", "The agent's process ended. The session can be resumed."));
   if (stick) log.scrollTop = log.scrollHeight;
 }
@@ -96,6 +101,11 @@ $("say").onsubmit = (e) => { e.preventDefault(); const t = $("text").value.trim(
 $("text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("say").requestSubmit(); } };
 $("stop").onclick = () => act("stop"); $("end").onclick = () => act("end"); $("resume").onclick = () => act("resume");
 $("mode").onchange = () => act("mode", { mode: $("mode").value });
+$("hear").onsubmit = async (e) => {
+  e.preventDefault(); const t = $("heard").value.trim(); if (!t) return; $("heard").value = "";
+  const r = await api("hear", { text: t });
+  $("answer").replaceChildren(r.kind === "stop-all" ? `Heard "${r.heard}". Stopped: ${Object.entries(r.stopped).map(([n, s]) => `${n} in ${s.ms} ms`).join(", ") || "no agent was running"}.` : r.kind === "unsure" ? `Heard "${r.heard}". Stop every agent? ` : r.kind === "tab" ? "Tab is quiet. The agents go on." : r.to ? (r.busy ? `${r.to} is busy and gets it next.` : `Sent to ${r.to}.`) : `Kept: ${r.why}.`, ...(r.kind === "unsure" ? [button("Stop every agent", () => api("stop-all", {}))] : []));
+};
 $("stop-all").onclick = () => api("stop-all", {});
 addEventListener("keydown", (e) => { if (e.ctrlKey && e.shiftKey && e.code === "Period") api("stop-all", {}); else if (e.key === "Escape" && open) act("stop"); });
 document.querySelector("details").ontoggle = async (e) => { if (e.target.open) $("past").replaceChildren(...(await api("past/" + $("kind").value)).map((p) => el("li", "", null, button(p.title ?? p.native, async () => follow((await api("start", { agent: $("kind").value, native: p.native, title: p.title })).id))))); };

@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { cleanEnv } from "./env.mjs";
+import { launch } from "./procs.mjs";
 import { translate as own } from "./claude.mjs";
 
 /** JSON-RPC, one message a line. `on` handles what the agent asks of us. */
@@ -71,12 +72,15 @@ export const agent = (title, command, args, meta) => class AcpAgent {
   #asks = new Map(); #turn = 0;
   constructor(emit) { this.emit = emit; }
 
-  async start({ cwd, resume, mode = "default", model }) {
-    this.child = spawn(command, args, { cwd, env: cleanEnv(), stdio: ["pipe", "pipe", "pipe"], detached: true });
-    this.pid = this.child.pid;
-    const failed = new Promise((_, reject) => this.child.on("error", reject));
+  async start({ cwd, resume, mode = "default", model, id }) {
+    // A job of its own, for its id and its programs. Tab's tools are not passed on here.
+    this.child = launch({ command, args, cwd, env: cleanEnv(), id });
+    const failed = new Promise((_, reject) => this.child.once("exit", () => reject(new Error("the agent's process ended"))));
+    failed.catch(() => {});
     this.child.stderr.on("data", (d) => this.emit({ type: "log", text: String(d) }));
     this.child.on("exit", (code, signal) => this.emit({ type: "exit", code, signal }));
+    await this.child.ready;
+    Object.assign(this, { pid: this.child.pid, start: this.child.start, group: this.child.group });
     this.wire = new Wire(this.child, (m, p, id) => this.#asked(m, p, id));
     await Promise.race([failed, (async () => {
       this.about = await this.wire.ask("initialize", client);
@@ -184,6 +188,7 @@ export const agent = (title, command, args, meta) => class AcpAgent {
     for (const [id, a] of this.#asks) { a.resolve(a.form ? { action: "cancel" } : { outcome: { outcome: "cancelled" } }); this.emit({ type: "asked", id, answer: "withdrawn" }); }
     this.#asks.clear();
   }
+  kill() { this.child.kill("SIGKILL"); }
   end() { this.child.stdin.end(); }
 
   /** Read a stored session by replaying it, in a process of its own. */
@@ -211,7 +216,8 @@ export const commands = {
     { claudeCode: { options: {
       // Without this the adapter starts Claude Code with bypass mode on offer.
       allowDangerouslySkipPermissions: false,
-      ...(process.env.TRIAL_SETTINGS !== "all" && { settingSources: [] }) },
+      ...(process.env.TRIAL_SETTINGS !== "all" && { settingSources: [] }),
+      disallowedTools: ["ListAgents", "SendMessage"], strictMcpConfig: true },
       emitRawSDKMessages: ["session_state_changed", "task_started", "task_notification"].map((subtype) => ({ type: "system", subtype })) } }],
   opencode: ["OpenCode", "opencode", ["acp"]],
   copilot: ["Copilot", "copilot", ["--acp", "--stdio"]],
