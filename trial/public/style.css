@@ -11,6 +11,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #log > * { max-width: 860px; margin: 0 auto 10px; }
 ul { list-style: none; padding: 0; } li button { width: 100%; text-align: left; margin-bottom: 4px; }
 button, select, textarea, input { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: inherit; }
+button:disabled, select:disabled { opacity: .45; }
 button:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #3574d6; }
 [aria-current=true] { border-color: #3574d6; }
 .stop { background: var(--stop); color: white; border-color: var(--stop); }

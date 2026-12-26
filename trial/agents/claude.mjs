@@ -109,6 +109,7 @@ export class ClaudeAgent {
     });
     this.#read();
     await this.query.initializationResult();
+    this.emit({ type: "about", mode, modes: ["default", "acceptEdits", "plan"] });
   }
 
   async #read() {

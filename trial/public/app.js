@@ -39,7 +39,7 @@ function draw() {
   if (!s) return;
   $("what").textContent = [s.agent, names[s.state], s.model, s.version, s.tasks.length ? `${s.tasks.length} in the background` : ""].filter(Boolean).join(" · ");
   $("stop").disabled = $("end").disabled = s.state === "ended"; $("resume").disabled = s.state !== "ended";
-  $("mode").value = s.mode ?? "default"; $("mode").disabled = s.state === "ended";
+  $("mode").replaceChildren(...s.modes.map((m) => { const o = el("option", "", { default: "Ask first", acceptEdits: "Accept edits", plan: "Plan first" }[m] ?? m.split("#").pop()); o.value = m; return o; })); $("mode").value = s.mode; $("mode").disabled = s.state === "ended";
   $("queue").replaceChildren(...(s.queue.length ? [el("div", "quiet", s.held ? "Held, because you stopped the agent:" : "Sent when the agent is ready:"),
     ...s.queue.map((q) => el("div", "", q.text + " ", button("Drop", () => act("drop", { message: q.id })))), ...(s.held && s.state !== "ended" ? [button("Send now", () => act("release"))] : [])] : []));
 }
@@ -78,7 +78,7 @@ function show(e) {
         else { answers[q.question] = o.label; for (const b of ev.target.parentNode.querySelectorAll("button")) if (q.options.some((x) => x.label === b.textContent)) b.setAttribute("aria-current", b === ev.target); }
       })));
       a.append(el("br"), button("Send answers", () => act("answer", { ask: e.id, answers })));
-    } else a.append(given(e.name, e.input));
+    } else a.append(e.change ? diff(e.change) : given(e.name, e.input));
     a.append(...e.options.map((o) => { const b = button(o.label, () => act("answer", { ask: e.id, option: o.id })); return b; }));
   }
   if (e.type === "asked") { const a = parts.get("ask" + e.id); a?.querySelectorAll("button").forEach((b) => (b.disabled = true)); a?.append(el("div", "quiet", "Answer: " + e.answer)); }

@@ -5,7 +5,7 @@ import * as procs from "./procs.mjs";
 export const STOP_MS = 5000;
 
 export class Session {
-  #events = []; #seq = 0; #watch; #seen = new Map(); #base = new Set(); #idle = [];
+  #events = []; #seq = 0; #watch; #seen = new Map(); #base = new Set(); #idle = []; #quietUntil = 0;
 
   constructor(kinds, { agent, cwd, title, native, id = randomUUID() }, changed) {
     if (!kinds[agent]) throw new Error(`no agent ${agent}`);
@@ -17,7 +17,7 @@ export class Session {
   /** What Tab keeps on disk. The conversation stays with the agent. */
   record() { return { id: this.id, agent: this.agent, cwd: this.cwd, title: this.title, native: this.native, created: this.created }; }
   view() {
-    return { ...this.record(), state: this.state, held: this.held, queue: this.queue, mode: this.mode, model: this.model, version: this.version,
+    return { ...this.record(), state: this.state, held: this.held, queue: this.queue, mode: this.mode, modes: this.modes ?? [], model: this.model, version: this.version,
       pid: this.driver?.pid, tasks: [...this.tasks.values()], can: this.kinds[this.agent].can };
   }
   since(seq = 0) { return this.#events.filter((e) => e.seq > seq); }
@@ -32,11 +32,21 @@ export class Session {
   #on(e) {
     if (e.type === "raw" || e.type === "log") return;
     if (e.type === "about") {
-      for (const k of ["native", "model", "mode", "version"]) if (e[k]) this[k] = e[k];
+      for (const k of ["native", "model", "mode", "modes", "version"]) if (e[k]) this[k] = e[k];
       this.changed();
     }
     if (e.type === "task") e.status === "running" ? this.tasks.set(e.id, { ...this.tasks.get(e.id), ...e }) : this.tasks.delete(e.id);
     this.#put(e);
+    // An agent can go on by itself, such as when a background program ends.
+    if (this.state === "idle" && !e.past && (e.type === "text" || (e.type === "tool" && e.status === "running"))) {
+      this.byItself = true;
+      this.#set("working");
+      // Stopped means stopped: a turn the stop itself caused is interrupted too.
+      if (Date.now() < this.#quietUntil) {
+        this.#put({ type: "notice", level: "info", text: "The agent went on by itself after the stop, and was interrupted again." });
+        Promise.resolve(this.driver?.interrupt()).catch(() => {});
+      }
+    }
     if (e.type === "ask") this.#set("waiting");
     if (e.type === "asked" && this.state === "waiting") this.#set("working");
     if (e.type === "turn") {
@@ -103,6 +113,7 @@ export class Session {
     const { text } = this.queue.shift();
     this.#queued();
     this.#put({ type: "user", text });
+    this.#quietUntil = 0; this.byItself = false;
     this.#set("working");
     this.driver.send(text);
   }
@@ -115,6 +126,7 @@ export class Session {
     const d = this.driver;
     if (!d) return { how: "not running" };
     const from = Date.now();
+    this.#quietUntil = from + 2 * STOP_MS;
     this.held = this.queue.length > 0;
     if (this.held) this.#queued();
     const busy = this.state === "working" || this.state === "waiting";

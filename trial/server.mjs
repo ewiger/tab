@@ -62,6 +62,9 @@ const server = createServer(async (req, res) => {
   catch (e) { say(400, { error: String(e.message ?? e) }); }
 });
 
+/** Sessions use the owner's allowance, so the trial asks for the small model. */
+const frugal = (s, b) => ({ ...b, model: b.model ?? (s.agent.startsWith("claude") ? process.env.TRIAL_MODEL ?? "haiku" : undefined) });
+
 /** The one list of what a page, a command or a test can do. */
 async function act(path, b, method) {
   const [, api, kind, id, verb] = path.split("/");
@@ -71,7 +74,7 @@ async function act(path, b, method) {
   if (method === "GET" && kind === "past") return kinds[id]?.list?.(cwd) ?? [];
   if (method === "GET" && kind === "sessions" && verb === "events") return sessions.get(id).since(0);
   if (method !== "POST") throw new Error("POST only");
-  if (kind === "start") { const s = add({ agent: b.agent ?? "claude", cwd, native: b.native, title: b.title }); changed(); await s.start(b); return s.view(); }
+  if (kind === "start") { const s = add({ agent: b.agent ?? "claude", cwd, native: b.native, title: b.title }); changed(); await s.start(frugal(s, b)); return s.view(); }
   if (kind === "stop-all") return Object.fromEntries(await Promise.all([...sessions.values()].filter((s) => s.driver).map(async (s) => [s.id, await s.stop()])));
   const s = sessions.get(id);
   if (!s) throw new Error("no such session");
@@ -80,10 +83,10 @@ async function act(path, b, method) {
     case "answer": return { answered: s.answer(b.ask, b) };
     case "stop": return s.stop();
     case "end": return void (await s.end());
-    case "resume": await s.start(b); return s.view();
+    case "resume": await s.start(frugal(s, b)); return s.view();
     case "release": return void s.release();
     case "drop": return void s.drop(b.message);
-    case "mode": if (!["default", "acceptEdits", "plan"].includes(b.mode)) throw new Error("mode not offered"); return void (await s.driver.setMode(b.mode));
+    case "mode": if (!s.modes?.includes(b.mode)) throw new Error("mode not offered"); return void (await s.driver.setMode(b.mode));
     case "model": return void (await s.driver.setModel(b.model));
     case "programs": return (await s.programs()).map(({ pid, pgid, command }) => ({ pid, pgid, command: command.slice(0, 200) }));
   }
