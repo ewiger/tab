@@ -13,6 +13,7 @@ export const SHORTCUTS: { keys: string[]; does: string }[] = [
   { keys: ["g", "i"], does: "Inbox" },
   { keys: ["g", "t"], does: "Status" },
   { keys: ["g", "a"], does: "The log of activity, in Status" },
+  { keys: ["g", "g"], does: "Genome" },
   { keys: ["g", "v"], does: "Hive" },
   { keys: ["⌘", "Enter"], does: "Send feedback from the composer" },
   { keys: ["?"], does: "This list" },

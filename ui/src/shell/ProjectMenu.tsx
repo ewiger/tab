@@ -9,6 +9,7 @@ const ALL_SECTIONS: { id: Section; label: string }[] = [
   { id: "sessions", label: "Sessions" },
   { id: "inbox", label: "Inbox" },
   { id: "status", label: "Status" },
+  { id: "genome", label: "Genome" },
   { id: "hive", label: "Hive" },
 ];
 
@@ -26,6 +27,7 @@ function currentSection(route: Route): Section | LaterSection | null {
     case "sessions":
     case "knowledge":
     case "status":
+    case "genome":
     case "hive":
     case "boards":
       return route.screen;

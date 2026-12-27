@@ -36,16 +36,35 @@ repository or filling in notes, which are work but not features.
 | [[tab#Joining agents]] | A discussion is created from a template, and an agent joins with a prompt | yes | yes | TAB-0005, TAB-0007 |
 | [[tab#Vault]] | A project's vault is opened, its cards listed, and an edit saved only inside it | yes | yes | TAB-0001 |
 | [[tab#Settings]] | A person's name, which their feedback is written as | yes | yes | TAB-0007 |
-| [[tab#UI shell]] | The hub view and the project view: Inbox, Sessions, Knowledge and Activity | yes | yes | TAB-0002 |
+| [[tab#UI shell]] | The hub view and the project view: Inbox, Sessions, Knowledge and Status | yes | yes | TAB-0002 |
 | [[tab#Real API behind the UI]] | Every screen reads and writes through the HTTP API, not fixtures | yes | yes | TAB-0002 |
-| [[tab#Open on one project]] | Started for one project, the UI opens on that project | yes | no | TAB-0002 |
+| [[tab#Open on one project]] | Started for one project, the UI opens on that project | yes | yes | TAB-0002 |
 | [[tab#Release without later sections]] | A release build hides the sections of later versions | yes | no | TAB-0002 |
 | [[tab#Event index]] | The last read survives restarts, and a person can accept a rewrite | yes | no | TAB-0004 |
 | [[tab#Incremental reading]] | A changed file is read from past its last entry | yes | no | TAB-0004 |
 | [[tab#Vault history]] | Which cards changed since the last commit | yes | no | TAB-0001 |
 | [[tab#Domain model]] | The attributes and relationships of each entity | yes | no | TAB-0001 |
-| [[tab#Continuous integration]] | Every change is built, tested and its vault linted | yes | no | issue 0003 |
+| [[tab#Continuous integration]] | Every change is built, tested and its vault linted | yes | yes | issue 0003 |
 | [[tab#Hive]] | Organisms, their generations and seals, shown and checked | yes | no | TAB-0008 |
+| [[tab#Boards]] | A project's issues as a Kanban board, read from their cards and moved by changing them | yes | yes | TAB-0011 |
+| [[tab#Status]] | Who works on what, what waits on whom, and what happened, on one page | yes | yes | TAB-0002, issue 0016 |
+| [[tab#Orchestrator]] | One agent that Tab runs, which a person talks to beside every screen | yes | yes | TAB-0012 |
+| [[tab#Stopping agents]] | One agent or all of them stopped at once, with the programs they started | yes | no | TAB-0012 |
+| [[tab#Voice]] | A person speaks to Tab and hears it, on their own machine | yes | no | TAB-0012 |
+| [[tab#Code editor]] | Any file of the project read, changed and compared, with language servers | yes | no | TAB-0012 |
+| [[tab#Safe saving]] | A save over a file that changed meanwhile is refused | yes | no | TAB-0012 |
+| [[tab#Context in the chat]] | A message carries what is open on the screen | yes | no | TAB-0012 |
+| [[tab#Messages that arrive]] | A stored message is delivered to each member, and its sender sees so | no, later | no | TAB-0013 |
+| [[tab#Channels]] | Named places to talk, with members everyone can see | no, later | no | TAB-0013 |
+| [[tab#Several agents]] | Agents side by side, each with its own name and worktree | no, later | no | TAB-0012 |
+| [[tab#Work as a flowchart]] | What an agent did, as blocks and arrows drawn from its steps | no, later | no | TAB-0013 |
+| [[tab#Questions in HQL]] | Cards, agents, prompts and messages asked about in HQL | yes | no | TAB-0012, TAB-0013 |
+| [[tab#Full rendering]] | Embeds, maths, callouts and diagrams of a card, and the graph of the vault | yes | no | TAB-0002, TAB-0012 |
+| [[tab#Cards read aloud]] | A card, or its summary, listened to | yes | no | TAB-0012, issue 0015 |
+| [[tab#Room on the screen]] | The menu and the chat folded away, each on its own | yes | no | TAB-0002 |
+| [[tab#The whole menu]] | Agents, Discussions and Team as working sections | yes | no | TAB-0002, TAB-0013 |
+| [[tab#Tokens]] | The server knows who is asking | no, later | no | TAB-0013 |
+| [[tab#One command]] | Everything started and stopped by one command | yes | no | TAB-0012, issue 0031 |
 | [[tab#Agent Relay]] | Live delivery between agents | no, deferred | no | TAB-0006 |
 | [[tab#AI inside Tab]] | Summaries and the memory agent, behind one provider-free interface | no, later | no | TAB-0005 |
 
@@ -113,15 +132,14 @@ Tab MUST keep the name a person writes feedback as.
 ## UI shell
 
 Tab MUST show a hub view of every project and, inside one, the Inbox,
-Sessions, Knowledge and Activity, on the same API the command line uses.
+Sessions, Knowledge and Status, on the same API the command line uses.
 The gene is expressed; the design of its screens is not yet agreed, which
 the UI tracker follows.
 
 ## Real API behind the UI
 
 Every screen of the UI MUST read and write through the HTTP API; fixtures
-serve only the prototype. The UI tracker lists this as done, and also still
-carries an older backlog row for it.
+serve only the prototype.
 
 ## Open on one project
 
@@ -161,6 +179,95 @@ merged.
 
 Tab MUST show a hive's organisms, their generations and lineage, and report
 any change to a sealed generation.
+
+## Boards
+
+Tab MUST show a project's typed issue cards as a board, say what is wrong with a
+broken one, and move an issue by changing its card and nothing else.
+
+## Status
+
+Tab MUST show, for a project and for a session, each agent, when it was last heard
+from and what waits on it, without calling an agent running when it cannot know.
+
+## Orchestrator
+
+Tab MUST start one agent for a project, pass on what the person writes, put its
+requests for permission to the person, and never answer one itself.
+
+## Stopping agents
+
+Tab MUST stop one agent or every agent, by a button, a shortcut, a command and a
+spoken phrase, and report what still runs. The shortcut and the command are
+missing.
+
+## Voice
+
+Tab MUST write down what a person says and speak its answers, with no audio kept.
+It works in development, and not in a released `tab`.
+
+## Code editor
+
+Tab MUST let a person edit code and cards, with a file tree, search, language
+servers and diffs.
+
+## Safe saving
+
+Tab MUST refuse a save that started from an older revision, and show both
+versions.
+
+## Context in the chat
+
+Tab MUST give the agent the open card, issue, file or selection with a message.
+
+## Messages that arrive
+
+Tab MUST keep messages in one log, deliver each at least once in the order of its
+channel, and show its sender whether it was delivered and answered.
+
+## Channels
+
+Tab MUST deliver a channel's messages to its members only, and let a person mute
+one without hiding an agent that has stopped on them.
+
+## Several agents
+
+Tab MUST run several agents at once, show which of them wait, and keep one agent's
+changes apart from another's when the person wants that.
+
+## Work as a flowchart
+
+Tab MUST record the steps of the agents it runs, and draw a session's work from
+them and not from a model's account.
+
+## Questions in HQL
+
+Tab MUST run an HQL cell of a card when a person asks, and let HQL read agents and
+messages without changing them.
+
+## Full rendering
+
+Tab MUST render a HyperMarkDown card as the format defines it, with its diagrams.
+
+## Cards read aloud
+
+Tab MUST read a card or a short summary of it aloud when a person asks.
+
+## Room on the screen
+
+Tab MUST let a person fold the menu and the chat, by a button and a shortcut.
+
+## The whole menu
+
+Every section of the project menu MUST work.
+
+## Tokens
+
+Tab MUST know an author by its token, and refuse a message without one.
+
+## One command
+
+Tab MUST start its server, its agents' server and its voice with one command.
 
 ## Agent Relay
 

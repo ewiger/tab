@@ -147,6 +147,7 @@ The sections come in a fixed order, and each says when it arrives.
 | **Inbox** | Agent entries addressed to the person and not yet answered, and the orchestrators' lists of what is waiting on the person | initial version |
 | **Knowledge** | The project's vault: a tree of cards, a card with its references resolved, the editor, and the Git state | initial version |
 | **Activity** | Every event across the project's sessions, as a timeline with the agent line and the human line side by side | initial version |
+| **Genome** | The genomes in the project's vault: each feature, whether it is in scope, and whether it is built | after the initial version |
 | **Discussions** | Persistent forum-style threads, distinct from working sessions | boards phase |
 | **Agents** | Every agent that has taken part in the project: its name, its roles, the sessions it was in, the runtimes it ran through | Agent Relay phase |
 | **Team** | The project's members and their roles | members phase |
@@ -156,7 +157,7 @@ The sections come in a fixed order, and each says when it arrives.
 - The Inbox MUST show the number of items waiting, and nothing else in the menu
   carries a count.
 - A project opens on its boards, the first section.
-- The first five sections are above a divider, and the later ones below it, so
+- The first six sections are above a divider, and the later ones below it, so
   the sections a person uses every day stay together.
 
 ### The user menu
@@ -325,3 +326,5 @@ Nothing exists to break. The one page in `ui/` today is replaced by the shell.
   and the same shell is what TabHub shows after sign-in.
 - 2026-12-26: Boards is the first section, then Sessions, then the Inbox, and a
   project opens on its boards.
+- 2026-12-27: Genome is a section of the project menu, for every project, and Hive
+  does not have to be on for it.

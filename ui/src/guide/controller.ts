@@ -114,6 +114,7 @@ const PLACE_NAMES: Record<Place, string> = {
   inbox: "Your inbox",
   knowledge: "Knowledge",
   status: "Status",
+  genome: "The genome",
   hive: "Hive",
   discussions: "Discussions, which come later",
   agents: "Agents, which come later",

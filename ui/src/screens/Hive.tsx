@@ -211,7 +211,7 @@ function GenomeCard({ genome, project, genomes }: { genome: Genome; project: str
   );
 }
 
-function Genomes({ hive, project }: { hive: HiveData; project: string }) {
+export function Genomes({ hive, project }: { hive: HiveData; project: string }) {
   const [kind, setKind] = useState<KindFilter>("all");
   const shown = hive.genomes.filter((g) => kind === "all" || g.kind === kind);
   if (hive.genomes.length === 0) {
