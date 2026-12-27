@@ -1,9 +1,10 @@
 // What the editor asks of the server behind it, `code/server.mjs`.
 
-const BASE = "/code";
+/** The server works on every project that Tab knows, and each has its own address there. */
+const base = (project: string) => `/code/p/${encodeURIComponent(project)}`;
 
 export interface CodeRoot {
-  /** The folder the server works in. */
+  /** The project's folder. */
   root: string;
   /** Where each language server looks for its project. */
   roots: Record<string, string>;
@@ -33,7 +34,7 @@ export class CodeError extends Error {
 }
 
 async function ask<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, init);
+  const res = await fetch(path, init);
   const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!res.ok || body === null) throw new CodeError(res.status, body?.error ?? "The editor's server does not answer.");
   return body;
@@ -41,12 +42,17 @@ async function ask<T>(path: string, init?: RequestInit): Promise<T> {
 
 const at = (path: string) => `?path=${encodeURIComponent(path)}`;
 
-export const codeApi = {
-  root: () => ask<CodeRoot>("/root"),
-  tree: () => ask<string[]>("/tree"),
-  stat: (path: string) => ask<FileStat>(`/stat${at(path)}`),
-  read: (path: string) => ask<FileText>(`/file${at(path)}`),
-  save: (path: string, text: string, base: string) => ask<{ revision: string }>(`/file${at(path)}`, { method: "PUT", body: JSON.stringify({ text, base }) }),
-  events: () => new EventSource(`${BASE}/events`),
-  lsp: (name: string) => new WebSocket(`${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}${BASE}/lsp/${name}`),
-};
+export type CodeApi = ReturnType<typeof codeApi>;
+
+export function codeApi(project: string) {
+  const to = base(project);
+  return {
+    root: () => ask<CodeRoot>(`${to}/root`),
+    tree: () => ask<string[]>(`${to}/tree`),
+    stat: (path: string) => ask<FileStat>(`${to}/stat${at(path)}`),
+    read: (path: string) => ask<FileText>(`${to}/file${at(path)}`),
+    save: (path: string, text: string, base: string) => ask<{ revision: string }>(`${to}/file${at(path)}`, { method: "PUT", body: JSON.stringify({ text, base }) }),
+    events: () => new EventSource(`${to}/events`),
+    lsp: (name: string) => new WebSocket(`${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}${to}/lsp/${name}`),
+  };
+}

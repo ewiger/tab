@@ -3097,6 +3097,32 @@ select.issue-panel__column {
   flex: 1;
 }
 
+.code__body {
+  display: flex;
+  min-height: 0;
+}
+
+.code__files {
+  flex: none;
+  box-sizing: border-box;
+  width: 230px;
+  min-width: 9rem;
+  max-width: 50%;
+  padding-top: 0.4rem;
+  /* Its corner is dragged to make it wider. */
+  resize: horizontal;
+}
+
+.code__files .tree__toggle,
+.code__files .tree__card {
+  white-space: nowrap;
+}
+
+.code__body > .code-place {
+  flex: 1;
+  min-width: 0;
+}
+
 .code-place {
   position: relative;
   min-height: 0;

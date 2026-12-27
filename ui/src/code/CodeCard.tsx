@@ -4,17 +4,17 @@ import { EditorPlace, KeysPicker, useEngine } from "./CodeEditor";
 import { codeApi } from "./api";
 import type { Engine } from "./engine";
 
-/** The path of a card from the root of the editor's folder, or null when that folder does not hold it. */
+/** The path of a card from the project's folder, or null when that does not hold it. */
 export function pathInRoot(root: string, vault: string, card: string): string | null {
   const full = `${vault}/${card}`;
   return full.startsWith(`${root}/`) ? full.slice(root.length + 1) : null;
 }
 
-/** The card's path for the editor; null when its server does not answer, or works in another folder. */
-export async function codePath(vault: string | null, card: string): Promise<string | null> {
+/** The card's path for the editor; null when its server does not answer. */
+export async function codePath(project: string, vault: string | null, card: string): Promise<string | null> {
   if (vault === null) return null;
   try {
-    return pathInRoot((await codeApi.root()).root, vault, card);
+    return pathInRoot((await codeApi(project).root()).root, vault, card);
   } catch {
     return null;
   }
@@ -25,8 +25,8 @@ function leave(engine: Engine, left: () => void): void {
 }
 
 /** A card's source in the code editor, in the place of the card. */
-export function CodeCard({ path, onFailed, onLeft, onOther }: { path: string; onFailed: (error: string) => void; onLeft: () => void; onOther: (path: string) => void }) {
-  const { engine: state, note, keys, setKeys } = useEngine();
+export function CodeCard({ project, path, onFailed, onLeft, onOther }: { project: string; path: string; onFailed: (error: string) => void; onLeft: () => void; onOther: (path: string) => void }) {
+  const { engine: state, note, keys, setKeys } = useEngine(project);
   const engine = state.state === "ready" ? state.engine : null;
   const other = useRef(onOther);
   other.current = onOther;

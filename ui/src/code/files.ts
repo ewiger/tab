@@ -2,7 +2,7 @@ import { Emitter } from "@codingame/monaco-vscode-api/vscode/vs/base/common/even
 import { URI } from "@codingame/monaco-vscode-api/vscode/vs/base/common/uri";
 import { FileChangeType, FileSystemProviderCapabilities, FileSystemProviderError, FileSystemProviderErrorCode, FileType } from "@codingame/monaco-vscode-api/vscode/vs/platform/files/common/files";
 import type * as vscodeApi from "vscode";
-import { codeApi } from "./api";
+import type { CodeApi } from "./api";
 
 const missing = () => FileSystemProviderError.create("not found", FileSystemProviderErrorCode.FileNotFound);
 const refused = () => FileSystemProviderError.create("Tab's editor does not make, move or remove files", FileSystemProviderErrorCode.NoPermissions);
@@ -33,19 +33,39 @@ export class ProjectFiles {
   onDidChangeCapabilities = new Emitter<void>().event;
   onDidChangeFile = this.changes.event;
 
+  private listing: number | undefined;
+
   constructor(
+    private api: CodeApi,
     private root: string,
     private tree: string[],
     private saved: (path: string) => void,
+    private listed: () => void,
   ) {
-    codeApi.events().onmessage = (m) => {
+    api.events().onmessage = (m) => {
       const { path, gone } = JSON.parse(m.data as string) as { path: string; gone: boolean };
-      const known = tree.indexOf(path);
-      if (gone && known >= 0) tree.splice(known, 1);
-      if (!gone && known < 0) tree.push(path);
-      this.changes.fire([{ type: gone ? FileChangeType.DELETED : known >= 0 ? FileChangeType.UPDATED : FileChangeType.ADDED, resource: URI.file(`${root}/${path}`) }]);
+      const known = tree.includes(path);
+      this.changes.fire([{ type: gone ? FileChangeType.DELETED : known ? FileChangeType.UPDATED : FileChangeType.ADDED, resource: URI.file(`${root}/${path}`) }]);
+      if (gone === known) this.list();
       if (!gone) void this.tell(path);
     };
+  }
+
+  /** Asks for the list of files again, for only Git knows whether a new one belongs in it. Many changes at once ask once. */
+  private list(): void {
+    window.clearTimeout(this.listing);
+    this.listing = window.setTimeout(() => {
+      this.api.tree().then(
+        (now) => {
+          if (now.length === this.tree.length && now.every((p, i) => p === this.tree[i])) return;
+          // In place, for the editor's other parts hold the same list.
+          this.tree.length = 0;
+          for (const p of now) this.tree.push(p);
+          this.listed();
+        },
+        () => undefined,
+      );
+    }, 300);
   }
 
   /**
@@ -69,7 +89,7 @@ export class ProjectFiles {
   /** Whether the disk holds something else than this page read or wrote last. */
   private async differs(path: string): Promise<boolean> {
     const full = `${this.root}/${path}`;
-    const now = await codeApi.read(path).then((f) => f.text, () => null);
+    const now = await this.api.read(path).then((f) => f.text, () => null);
     return now !== null && now !== this.bases.get(full) && now !== this.writing.get(full);
   }
 
@@ -81,7 +101,7 @@ export class ProjectFiles {
     if (vscode === null || !doc?.isDirty || this.asking.has(path)) return;
     // Twice, for a save of our own may end between the reading and the comparing.
     if (!(await this.differs(path)) || !(await this.differs(path))) return;
-    const { text } = await codeApi.read(path);
+    const { text } = await this.api.read(path);
     // The same edit was made on both sides, so there is nothing to choose.
     if (plain(text) === plain(doc.getText())) return void this.bases.set(full, text);
     if (this.asking.has(path)) return;
@@ -101,11 +121,11 @@ export class ProjectFiles {
         if (choice === "Keep mine") {
           // Over what is there now, and not over what was there when the question was put. VS Code would refuse
           // to write a file that is newer than what it read, so it is written here and then read again.
-          const theirs = (await codeApi.read(path)).text;
+          const theirs = (await this.api.read(path)).text;
           const mine = (theirs.startsWith("\uFEFF") ? "\uFEFF" : "") + doc.getText();
           this.writing.set(full, mine);
           try {
-            await codeApi.save(path, mine, await revisionOf(theirs));
+            await this.api.save(path, mine, await revisionOf(theirs));
           } finally {
             this.writing.delete(full);
           }
@@ -147,7 +167,7 @@ export class ProjectFiles {
     // The disk is asked, and not the list: a file somebody has just made may not be in the list yet.
     const path = this.path(r);
     if (this.notThere(path)) throw missing();
-    const s = await codeApi.stat(path === "" ? "." : path).catch(() => {
+    const s = await this.api.stat(path === "" ? "." : path).catch(() => {
       throw missing();
     });
     return { type: s.directory ? FileType.Directory : FileType.File, mtime: s.mtime, ctime: s.ctime, size: s.size };
@@ -168,7 +188,7 @@ export class ProjectFiles {
 
   async readFile(r: URI): Promise<Uint8Array> {
     if (this.notThere(this.path(r))) throw missing();
-    const file = await codeApi.read(this.path(r)).catch(() => {
+    const file = await this.api.read(this.path(r)).catch(() => {
       throw missing();
     });
     this.reads.set(r.path, [file.text, ...(this.reads.get(r.path) ?? [])].slice(0, 3));
@@ -183,7 +203,7 @@ export class ProjectFiles {
     if (this.asking.has(path)) throw FileSystemProviderError.create("the file changed on disk, and waits for your choice", FileSystemProviderErrorCode.NoPermissions);
     this.writing.set(r.path, text);
     try {
-      await codeApi.save(path, text, await revisionOf(base));
+      await this.api.save(path, text, await revisionOf(base));
       this.bases.set(r.path, text);
       this.reads.set(r.path, [text]);
     } catch (e: unknown) {

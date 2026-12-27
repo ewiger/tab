@@ -7,28 +7,20 @@
 #   dev.sh                     the API, the UI and the code editor
 #   dev.sh --voice [FOLDER]    and the voice button and the orchestrator, which
 #                              works in FOLDER; see workplace.sh
-#   dev.sh --code FOLDER       the code editor works on the files of FOLDER,
-#                              which it saves as you type
 #
-# --voice and --code go together. FOLDER is this checkout unless it is given.
+# FOLDER is this checkout unless it is given. The code editor works on every project
+# in Tab, and saves its files as you type.
 set -eu
 voice=
 folder=
-files=$(cd "$(dirname "$0")" && pwd)
-while [ $# -gt 0 ]; do
-  option=$1
-  shift
-  at=$(dirname "$0")
-  case "${1:---}" in
-    --*) ;;
-    *) at=$1; shift ;;
-  esac
-  case "$option" in
-    --voice) voice=yes; folder=$(cd "$at" && pwd) ;;
-    --code) files=$(cd "$at" && pwd) ;;
-    *) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 2 ;;
-  esac
-done
+case "${1:-}" in
+  "") ;;
+  --voice)
+    voice=yes
+    folder=$(cd "${2:-$(dirname "$0")}" && pwd)
+    ;;
+  *) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac
 cd "$(dirname "$0")"
 
 answers() { curl -s -o /dev/null --max-time 2 "$1"; }
@@ -51,7 +43,7 @@ target/debug/tab serve --dev &
 started="$!"
 (cd ui && VITE_TAB_CLIENT=http exec ./node_modules/.bin/vite --port 5173 --strictPort) &
 started="$started $!"
-node code/server.mjs "$files" &
+node code/server.mjs &
 started="$started $!"
 if [ -n "$voice" ]; then
   ./workplace.sh "$folder" &

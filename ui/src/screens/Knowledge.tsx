@@ -165,7 +165,7 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
   async function edit() {
     setError(null);
     const vault = (await client.projects().catch(() => [])).find((p) => p.name === project)?.vault ?? null;
-    const at = await codePath(vault, path);
+    const at = await codePath(project, vault, path);
     if (at !== null) return setInEditor(at);
     setSource(c.source);
     setEditing(true);
@@ -213,7 +213,7 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
           </p>
         )}
         {inEditor !== null ? (
-          <CodeCard path={inEditor} onFailed={editorFailed} onLeft={changed} onOther={(other) => navigate({ screen: "code", project, path: other })} />
+          <CodeCard project={project} path={inEditor} onFailed={editorFailed} onLeft={changed} onOther={(other) => navigate({ screen: "code", project, path: other })} />
         ) : editing ? (
           <textarea className="card-editor" aria-label="Card source" value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
         ) : (

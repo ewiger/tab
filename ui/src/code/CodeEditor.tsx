@@ -16,7 +16,7 @@ function storedKeys(): Keys {
 export type EngineState = { state: "loading" } | { state: "ready"; engine: Engine } | { state: "error"; error: string };
 
 /** The page's one editor, loaded when a screen first needs it; and what it has to say. */
-export function useEngine(): { engine: EngineState; note: string | null; keys: Keys; setKeys: (keys: Keys) => void } {
+export function useEngine(project: string): { engine: EngineState; note: string | null; keys: Keys; setKeys: (keys: Keys) => void } {
   const { theme } = useApp();
   const [engine, setEngine] = useState<EngineState>({ state: "loading" });
   const [note, setNote] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function useEngine(): { engine: EngineState; note: string | null; keys: K
   useEffect(() => {
     let live = true;
     import("./engine")
-      .then((m) => m.startEngine(look.current, setNote))
+      .then((m) => m.startEngine(project, look.current, setNote))
       .then(
         (e) => live && setEngine({ state: "ready", engine: e }),
         (e: unknown) => live && setEngine({ state: "error", error: errorMessage(e) }),
@@ -34,7 +34,7 @@ export function useEngine(): { engine: EngineState; note: string | null; keys: K
     return () => {
       live = false;
     };
-  }, []);
+  }, [project]);
 
   const ready = engine.state === "ready" ? engine.engine : null;
   useEffect(() => ready?.setLook(theme), [ready, theme]);

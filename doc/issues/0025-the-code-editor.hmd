@@ -27,7 +27,7 @@ the HyperMarkDown extension for VS Code.
   disk, it stops saving that file and shows both versions, so that neither the person's
   text nor an agent's is lost.
 - Only the editor is taken from VS Code. Its file tree and menu, search in files, Git,
-  terminal and chat stay out: Tab has its own chat, Git comes separately, and nothing in
+  terminal and chat stay out: Tab has a tree of files and a chat of its own, Git comes separately, and nothing in
   the editor may give a shell.
 - Code is a section of Tab's own menu. The menu and the chat fold away by themselves
   while a person edits, and come back afterwards.
@@ -40,7 +40,8 @@ the HyperMarkDown extension for VS Code.
 
 `./dev.sh` runs it, and with `--voice` the chat works too.
 
-- *Code* opens the editor with its tabs. A file is found by its name with `Cmd+P`, and
+- *Code* opens the project's files as a tree, which *Files* hides, and the editor with its
+  tabs. The tree is in Code only, so a card that is edited has the full width. A file is found by its name with `Cmd+P`, and
   the address names the open file.
 - *Edit* on a card in Knowledge opens the same editor in the card's place, and *Preview*
   goes back. Without the editor's server, the plain text box is still there.
@@ -48,7 +49,7 @@ the HyperMarkDown extension for VS Code.
   over: the person compares, keeps theirs or takes the other.
 - The keys are VS Code's or Sublime Text's.
 - The files and the language servers come from `code/server.mjs`, a Node process beside
-  `tab`, for one folder, until they move into `tab`. It runs no shell, and makes, moves and removes no file.
+  `tab`, for every project in Tab, until they move into `tab`. It runs no shell, and makes, moves and removes no file.
 
 Known so far:
 
@@ -57,6 +58,7 @@ Known so far:
 - `npm audit` reports `dompurify`, which the library pins, for an option that nothing in
   the library uses. It goes when the library updates.
 - VS Code can be started once in a page, so there is one editor, with one set of tabs.
+  For another project the page saves and loads anew.
 
 ## The order of the work
 
@@ -65,7 +67,7 @@ Known so far:
    [[/issues/0024-refuse-a-save-over-a-changed-card|saving by revision]] for every file
    of the project, with a stream that tells of changes on disk.
 2. **The editor.** One editor, loaded when it is first needed. *Edit* in Knowledge and
-   on an issue opens it, and a Code section has the tabs, and opens a file by name.
+   on an issue opens it, and a Code section has the files, the tabs, and opens a file by name.
 3. **The languages.** `hmd-lsp`, the TypeScript server and `rust-analyzer`, through
    `tab`. One that is not installed is named, with how to install it, and the rest works.
 4. **Cards on a par.** [[/issues/0014-hypermarkdown-and-hql-in-knowledge|The renderer

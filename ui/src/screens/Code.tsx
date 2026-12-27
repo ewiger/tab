@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { EditorPlace, KeysPicker, useEngine } from "../code/CodeEditor";
+import { FileTree } from "../code/FileTree";
 import { hrefFor, navigate } from "../lib/router";
 import { Workspace } from "../shell/ContextPanel";
 import { useWide } from "../shell/Room";
@@ -18,12 +19,31 @@ export function EditorFailed({ error }: { error: string }) {
   );
 }
 
-/** The Code section: the editor and its tabs, and nothing else. The address names the open file. */
+const FILES = "tab.code.files";
+
+function storedFiles(): boolean {
+  try {
+    return window.localStorage.getItem(FILES) !== "no";
+  } catch {
+    return true;
+  }
+}
+
+/** The Code section: the project's files, and the editor with its tabs. The address names the open file. */
 export function Code({ project, path }: { project: string; path: string | null }) {
   useWide(true);
-  const { engine: state, note, keys, setKeys } = useEngine();
+  const { engine: state, note, keys, setKeys } = useEngine(project);
   const engine = state.state === "ready" ? state.engine : null;
 
+  const [files, setFiles] = useState(storedFiles);
+  const toggleFiles = () => {
+    setFiles(!files);
+    try {
+      window.localStorage.setItem(FILES, files ? "no" : "yes");
+    } catch {
+      // A browser without storage keeps the choice for this visit only.
+    }
+  };
   const [failed, setFailed] = useState<string | null>(null);
 
   // The address says what to open, and what is opened in the editor goes to the address.
@@ -44,6 +64,9 @@ export function Code({ project, path }: { project: string; path: string | null }
     <Workspace title="Code">
       <div className="code">
         <div className="code__bar">
+          <button type="button" className="button button--small" aria-pressed={files} onClick={toggleFiles}>
+            Files
+          </button>
           <button type="button" className="button button--small" disabled={engine === null} onClick={() => engine?.pick()} title="Cmd+P">
             Open a file…
           </button>
@@ -57,7 +80,12 @@ export function Code({ project, path }: { project: string; path: string | null }
         </div>
         {state.state === "loading" && <Loading />}
         {state.state === "error" && <EditorFailed error={state.error} />}
-        {engine !== null && <EditorPlace engine={engine} />}
+        {engine !== null && (
+          <div className="code__body">
+            {files && <FileTree engine={engine} project={project} current={path} />}
+            <EditorPlace engine={engine} />
+          </div>
+        )}
       </div>
     </Workspace>
   );

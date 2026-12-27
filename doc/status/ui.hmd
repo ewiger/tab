@@ -106,7 +106,7 @@ waits on the server's hive endpoints to run over HTTP.
 ## Done
 
 - **The Code section** — VS Code's editor and nothing else of VS Code, `g c`
-  and `#/p/{project}/code/{path}`: tabs, a file by its name with `Cmd+P`, saving by itself,
+  and `#/p/{project}/code/{path}`: the project's files as a tree, tabs, a file by its name with `Cmd+P`, saving by itself,
   a question when the file changed on disk, and the keys of VS Code or Sublime Text. *Edit*
   on a card opens it in the card's place, with *Preview* to go back. It is loaded when it
   is first opened, and needs `dev.sh`. [[/issues/0025-the-code-editor]]

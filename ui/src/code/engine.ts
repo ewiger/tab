@@ -55,6 +55,9 @@ export interface Engine {
   active(): string | null;
   onActive(listener: (path: string | null) => void): () => void;
   onSaved(listener: (path: string) => void): () => void;
+  /** The paths of the project's files, as Git lists them, and word of a change to the list. */
+  files(): string[];
+  onFiles(listener: () => void): () => void;
   /** Saves every open file that can be saved. */
   save(): Promise<void>;
   /** Asks for a file by name. */
@@ -93,8 +96,9 @@ const settings = (look: Look) => ({
   "editor.minimap.enabled": false,
 });
 
-async function start(look: Look, note: (words: string) => void): Promise<Engine> {
-  const [root, tree] = await Promise.all([codeApi.root(), codeApi.tree()]);
+async function start(project: string, look: Look, note: (words: string) => void): Promise<Engine> {
+  const api = codeApi(project);
+  const [root, tree] = await Promise.all([api.root(), api.tree()]);
   (window as unknown as { MonacoEnvironment: unknown }).MonacoEnvironment = {
     getWorker: (_: string, label: string) => {
       const worker = workers[label];
@@ -113,7 +117,8 @@ async function start(look: Look, note: (words: string) => void): Promise<Engine>
   element.dataset.editor = "";
 
   const saved = new Set<(path: string) => void>();
-  const files = new ProjectFiles(root.root, tree, (path) => saved.forEach((l) => l(path)));
+  const listed = new Set<() => void>();
+  const files = new ProjectFiles(api, root.root, tree, (path) => saved.forEach((l) => l(path)), () => listed.forEach((l) => l()));
   // The project is all there is under `file:`. An overlay has a file system in memory beneath it, which takes a write we refuse.
   registerCustomProvider("file", files as never);
   await initialize(
@@ -147,7 +152,7 @@ async function start(look: Look, note: (words: string) => void): Promise<Engine>
   files.follow(vscode);
   // In the place of VS Code's own word, which offers to write as the superuser.
   (await getService(ITextFileService)).files.saveErrorHandler = { onSaveError: (error, model) => void files.notSaved(model.resource, error.message) };
-  startServers(vscode, root, tree, note);
+  startServers(api, vscode, root, tree, note);
 
   const inProject = (uri: vscodeApi.Uri | undefined) => (uri?.scheme === "file" && uri.path.startsWith(`${root.root}/`) ? uri.path.slice(root.root.length + 1) : null);
   let sublimeKeys: { dispose(): Promise<void> } | null = null;
@@ -164,6 +169,11 @@ async function start(look: Look, note: (words: string) => void): Promise<Engine>
     onSaved(listener) {
       saved.add(listener);
       return () => void saved.delete(listener);
+    },
+    files: () => [...tree],
+    onFiles(listener) {
+      listed.add(listener);
+      return () => void listed.delete(listener);
     },
     async save() {
       await vscode.workspace.saveAll(false);
@@ -185,13 +195,25 @@ async function start(look: Look, note: (words: string) => void): Promise<Engine>
   };
 }
 
-let engine: Promise<Engine> | null = null;
-/** The one editor of the page, started when it is first asked for. */
-export function startEngine(look: Look, note: (words: string) => void): Promise<Engine> {
-  engine ??= start(look, note).catch((e: unknown) => {
-    // Before anything of VS Code ran, such as when its server did not answer, it can be tried again.
-    if (document.querySelector(".code-over") === null) engine = null;
-    throw e;
-  });
-  return engine;
+let engine: { project: string; started: Promise<Engine> } | null = null;
+
+/**
+ * The one editor of the page, started when it is first asked for. It belongs to one project, and VS Code
+ * cannot be started again, so for another project what is open is saved and the page is loaded anew.
+ */
+export function startEngine(project: string, look: Look, note: (words: string) => void): Promise<Engine> {
+  if (engine !== null && engine.project !== project) {
+    const again = () => window.location.reload();
+    engine.started.then((e) => e.save()).then(again, again);
+    return new Promise(() => undefined);
+  }
+  engine ??= {
+    project,
+    started: start(project, look, note).catch((e: unknown) => {
+      // Before anything of VS Code ran, such as when its server did not answer, it can be tried again.
+      if (document.querySelector(".code-over") === null) engine = null;
+      throw e;
+    }),
+  };
+  return engine.started;
 }
