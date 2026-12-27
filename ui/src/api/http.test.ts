@@ -70,6 +70,7 @@ describe("the HTTP client's routes", () => {
     ["events", () => client.events("tab", D), "GET", `/api/projects/tab/discussions/${D}/events`],
     ["events of one line", () => client.events("tab", D, "human"), "GET", `/api/projects/tab/discussions/${D}/events?line=human`],
     ["cards", () => client.cards("tab"), "GET", "/api/projects/tab/cards"],
+    ["sources", () => client.sources("tab"), "GET", "/api/projects/tab/sources"],
     ["card", () => client.card("tab", "wiki/a b.hmd"), "GET", "/api/projects/tab/cards/wiki/a%20b.hmd"],
   ])("%s", async (_, call, method, url) => {
     answer = json(200, { ok: true });

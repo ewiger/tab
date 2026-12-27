@@ -26,6 +26,7 @@ import type {
   Settings,
   SettingsRequest,
   WaitingList,
+  VaultSources,
 } from "./types";
 import { waitingOnList, type FixtureDiscussion } from "../fixtures/build";
 import { fixtureDiscussions } from "../fixtures/discussions";
@@ -531,6 +532,10 @@ export class FixtureClient implements TabClient {
     return this.open(project)
       .cards.map((c) => ({ path: c.path, name: nameOf(c.path), title: c.title, git: c.git }))
       .sort((a, b) => (a.path < b.path ? -1 : 1));
+  }
+
+  async sources(project: string): Promise<VaultSources> {
+    return { autodiscovery: true, mode: "both", cards: this.open(project).cards.map(({ path, source }) => ({ path, source })) };
   }
 
   async card(project: string, path: string): Promise<Card> {

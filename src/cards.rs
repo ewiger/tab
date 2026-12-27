@@ -4,6 +4,7 @@
 use crate::vault::{
     Backlink, CardPath, CardSummary, OutgoingReference, Refusal, Target, Vault, VaultError,
 };
+use hypermarkdown::Mode;
 use serde::Serialize;
 
 use crate::error::{Error, Result};
@@ -107,6 +108,23 @@ pub struct CardDetail {
     pub backlinks: Vec<BacklinkView>,
 }
 
+/// One card's text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CardSource {
+    pub path: String,
+    pub source: String,
+}
+
+/// Every card's text, with the settings its references are resolved with: what
+/// a page needs to show a card together with the cards it embeds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VaultSources {
+    pub autodiscovery: bool,
+    /// `both` or `recursive`, as the vault's `config.toml` writes it.
+    pub mode: &'static str,
+    pub cards: Vec<CardSource>,
+}
+
 /// The short code of a refusal, and whether it is a refusal to escape (403)
 /// rather than a malformed request (400).
 fn refusal(reason: Refusal) -> (&'static str, bool) {
@@ -158,6 +176,27 @@ fn parse(path: &str) -> Result<CardPath> {
 /// A project's cards, ordered by path.
 pub fn list(project: &OpenProject) -> Result<Vec<CardItem>> {
     Ok(open(project)?.cards().into_iter().map(Into::into).collect())
+}
+
+/// The text of every card of a project, ordered by path.
+pub fn sources(project: &OpenProject) -> Result<VaultSources> {
+    let vault = open(project)?;
+    let config = vault.config()?;
+    let mut cards = Vec::new();
+    for card in vault.cards() {
+        cards.push(CardSource {
+            source: vault.card_source(&card.path)?,
+            path: card.path.as_str().to_owned(),
+        });
+    }
+    Ok(VaultSources {
+        autodiscovery: config.autodiscovery,
+        mode: match config.mode {
+            Mode::Both => "both",
+            Mode::Recursive => "recursive",
+        },
+        cards,
+    })
 }
 
 fn detail_in(vault: &Vault, path: &CardPath) -> Result<CardDetail> {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { splitFrontmatter } from "../api/derive";
 import type { Card, CardListItem, GitState } from "../api/types";
-import { Markdown } from "../components/Markdown";
+import { HyperCard } from "../hyper/HyperCard";
 import { useApp, useAsync } from "../lib/app";
 import { dirname } from "../lib/paths";
 import { hrefFor, navigate } from "../lib/router";
@@ -135,7 +135,7 @@ function CardPanel({ card, project, titles }: { card: Card; project: string; tit
   );
 }
 
-function CardView({ project, path, titles }: { project: string; path: string; titles: Map<string, string> }) {
+function CardView({ project, path, at, titles }: { project: string; path: string; at: string | undefined; titles: Map<string, string> }) {
   const { client, changed } = useApp();
   const card = useAsync((c) => c.card(project, path), [project, path]);
   const [editing, setEditing] = useState(false);
@@ -222,7 +222,7 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
           <textarea className="card-editor" aria-label="Card source" value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
         ) : (
           <div className="card-view__body">
-            <Markdown source={body} cardPath={c.path} references={c.references} cardHref={(p) => hrefFor({ screen: "knowledge", project, path: p })} />
+            <HyperCard project={project} card={c} at={at} />
           </div>
         )}
       </article>
@@ -231,7 +231,7 @@ function CardView({ project, path, titles }: { project: string; path: string; ti
 }
 
 /** The project's vault: the tree, a card, and its backlinks. */
-export function Knowledge({ project, path }: { project: string; path: string | null }) {
+export function Knowledge({ project, path, at }: { project: string; path: string | null; at?: string | undefined }) {
   const cards = useAsync((c) => c.cards(project), [project]);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
@@ -282,7 +282,7 @@ export function Knowledge({ project, path }: { project: string; path: string | n
           <p className="muted">This vault has no cards.</p>
         </Workspace>
       ) : (
-        <CardView project={project} path={selected} titles={titles} />
+        <CardView project={project} path={selected} at={at} titles={titles} />
       )}
     </div>
   );

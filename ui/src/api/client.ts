@@ -23,6 +23,7 @@ import type {
   StreamDiagnostic,
   StreamError,
   WaitingList,
+  VaultSources,
 } from "./types";
 
 /** Where a stream stands: opening, open, or waiting to open again after it dropped. */
@@ -106,6 +107,8 @@ export interface TabClient {
 
   /** `GET /api/projects/{p}/cards`, by path. */
   cards(project: string): Promise<CardListItem[]>;
+  /** `GET /api/projects/{p}/sources`: the text of every card, so that one can be shown with the cards it embeds. */
+  sources(project: string): Promise<VaultSources>;
   /** `GET /api/projects/{p}/cards/{path}` */
   card(project: string, path: string): Promise<Card>;
   /** `PUT /api/projects/{p}/cards/{path}` with the whole source; creates the card if it is missing. */

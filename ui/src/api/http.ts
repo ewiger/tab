@@ -25,6 +25,7 @@ import type {
   StreamDiagnostic,
   StreamError,
   WaitingList,
+  VaultSources,
 } from "./types";
 
 const enc = encodeURIComponent;
@@ -276,6 +277,10 @@ export class HttpClient implements TabClient {
 
   cards(project: string): Promise<CardListItem[]> {
     return this.request("GET", `/projects/${enc(project)}/cards`);
+  }
+
+  sources(project: string): Promise<VaultSources> {
+    return this.request("GET", `/projects/${enc(project)}/sources`);
   }
 
   card(project: string, path: string): Promise<Card> {

@@ -275,6 +275,13 @@ export interface Card {
   git?: GitState;
 }
 
+/** `GET /api/projects/{p}/sources`: every card's text, and how the vault looks its references up. */
+export interface VaultSources {
+  autodiscovery: boolean;
+  mode: "both" | "recursive";
+  cards: { path: string; source: string }[];
+}
+
 /** The body of `PUT /api/settings`. */
 export interface SettingsRequest {
   name: string;

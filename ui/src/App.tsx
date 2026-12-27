@@ -29,7 +29,7 @@ function Screen({ route }: { route: Route }) {
     case "session":
       return <Session key={`${route.project}/${route.id}`} project={route.project} id={route.id} entry={route.entry} tab={route.tab} />;
     case "knowledge":
-      return <Knowledge key={route.project} project={route.project} path={route.path} />;
+      return <Knowledge key={route.project} project={route.project} path={route.path} at={route.at} />;
     case "code":
       return <Code key={route.project} project={route.project} path={route.path} />;
     case "status":

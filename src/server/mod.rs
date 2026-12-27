@@ -550,6 +550,13 @@ async fn card_list(State(state): State<AppState>, Path(p): Path<String>) -> Resp
     .await
 }
 
+async fn card_sources(State(state): State<AppState>, Path(p): Path<String>) -> Response {
+    blocking(StatusCode::OK, move || {
+        cards::sources(&state.workspace.project(&p)?)
+    })
+    .await
+}
+
 async fn card_detail(
     State(state): State<AppState>,
     Path((p, path)): Path<(String, String)>,
@@ -694,6 +701,7 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
         .route("/api/projects/{p}/agents/{name}/inbox", get(agent_inbox))
         .route("/api/projects/{p}/agents/{name}/wait", get(agent_wait))
         .route("/api/projects/{p}/cards", get(card_list))
+        .route("/api/projects/{p}/sources", get(card_sources))
         .route(
             "/api/projects/{p}/cards/{*path}",
             get(card_detail).put(card_save),

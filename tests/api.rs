@@ -600,6 +600,28 @@ async fn cards_are_listed_read_and_saved() {
 }
 
 #[tokio::test]
+async fn the_text_of_every_card_is_served_at_once() {
+    let (config, _work, root) = setup();
+    let (status, body) = get(config.path(), "/api/projects/p/sources").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["autodiscovery"], true);
+    assert_eq!(body["mode"], "both");
+    let cards = body["cards"].as_array().unwrap();
+    let alpha = cards.iter().find(|c| c["path"] == "alpha.hmd").unwrap();
+    assert_eq!(
+        alpha["source"].as_str().unwrap(),
+        std::fs::read_to_string(root.join("doc/alpha.hmd")).unwrap()
+    );
+    let (_, list) = get(config.path(), "/api/projects/p/cards").await;
+    assert_eq!(cards.len(), list.as_array().unwrap().len());
+    assert!(
+        !cards
+            .iter()
+            .any(|c| c["path"].as_str().unwrap().starts_with("discussion/"))
+    );
+}
+
+#[tokio::test]
 async fn card_writes_outside_the_vault_or_into_discussions_are_refused() {
     let (config, work, root) = setup();
     let cases = [

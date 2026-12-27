@@ -69,6 +69,11 @@ it.
 - Tab resolves card references through the `hypermarkdown` crate and never
   implements resolution itself. Two implementations of the format's rules
   would drift.
+- The page renders a card with `@hypermarkdown/core`, the package the VS Code
+  extension uses, and resolves with it the references it draws. Where the two
+  disagree the crate is right, and the package is to be mended. Its version is
+  exact, and `katex` is pinned to the version it uses, for the stylesheet.
+- The page puts HTML of the renderer's making into itself, and never a card's own.
 - Validation, queries and reports over a vault go through HQL.
 - `hql` 0.8.0 or later is a dependency of Tab at run time, not only of its
   documentation: `tab` runs it to read the boards. Tab's HQL is in

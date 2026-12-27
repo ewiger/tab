@@ -12,7 +12,8 @@ export type Route =
   | { screen: "inbox"; project: string }
   | { screen: "sessions"; project: string }
   | { screen: "session"; project: string; id: string; entry: string | null; tab: SessionTab }
-  | { screen: "knowledge"; project: string; path: string | null }
+  /** `at` is a place in the card: a heading, or `^id` for a block. */
+  | { screen: "knowledge"; project: string; path: string | null; at?: string }
   | { screen: "code"; project: string; path: string | null }
   | { screen: "status"; project: string; view: StatusView; show: LogShow }
   | { screen: "genome"; project: string }
@@ -90,7 +91,7 @@ export function parseRoute(hash: string): Route {
       return { screen: "session", project, id, entry, tab: isTab(tab) ? tab : defaultTab(entry) };
     }
     case "knowledge":
-      return { screen: "knowledge", project, path: rest.length === 0 ? null : rest.join("/") };
+      return { screen: "knowledge", project, path: rest.length === 0 ? null : rest.join("/"), ...(query.get("at") === null ? {} : { at: query.get("at") ?? "" }) };
     case "code":
       return { screen: "code", project, path: rest.length === 0 ? null : rest.join("/") };
     case "status": {
@@ -142,8 +143,10 @@ export function hrefFor(route: Route): string {
       return `#/p/${enc(route.project)}/sessions/${enc(route.id)}${q === "" ? "" : `?${q}`}`;
     }
     case "knowledge":
-    case "code":
-      return `#/p/${enc(route.project)}/${route.screen}${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
+    case "code": {
+      const at = route.screen === "knowledge" && route.at !== undefined ? `?at=${enc(route.at)}` : "";
+      return `#/p/${enc(route.project)}/${route.screen}${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}${at}`;
+    }
     case "status":
       return `#/p/${enc(route.project)}/status${route.view === "report" ? "" : `/log${route.show === "all" ? "" : `?show=${route.show}`}`}`;
     case "genome":

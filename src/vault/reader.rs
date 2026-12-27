@@ -194,6 +194,11 @@ impl Vault {
             .map_err(|err| VaultError::io(self.namespace_root.join(path.as_str()), err))
     }
 
+    /// The settings the vault's references are resolved with.
+    pub fn config(&self) -> Result<Config, VaultError> {
+        Ok(Config::read(&self.root)?)
+    }
+
     /// The references the card at `path` makes, in order, each resolved.
     pub fn references(&self, path: &CardPath) -> Result<Vec<OutgoingReference>, VaultError> {
         let page = self

@@ -237,6 +237,8 @@ cargo test
 
 ## Changelog
 
+- 2026-12-27: `GET /api/projects/{p}/sources` serves the text of every card at once, for
+  a page that shows a card with the cards it embeds (issue 0014).
 - 2026-12-27: the editor's files and language servers come from `code/`, a Node process, until
   they move into `tab` (issue 0025).
 - 2026-12-27: the status says what runs today; the release and CI are done; the

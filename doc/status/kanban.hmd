@@ -45,8 +45,8 @@ then the archive.
 | lane    | issues |
 | ------- | ------ |
 | backlog | 7      |
-| todo    | 13     |
-| doing   | 4      |
+| todo    | 12     |
+| doing   | 5      |
 | done    | 4      |
 | archive | 4      |
 <!-- /hql:output -->
@@ -81,11 +81,10 @@ range(0, depth)
 | 0027 — Several agents at once, started from Tab             | 0006 — Prototype the UI shell on fixture data                        | 0013 — Design the code editor, the agents, and voice in Tab      | 0020 — TabHub becomes a project of its own          |
 | 0004 — Find out what Agent Relay actually provides          | 0021 — Tab's server talks to the orchestrator directly               | 0022 — Fold the menu on the left and the chat on the right       | 0009 — Boards: the Kanban board in the project view |
 | 0029 — An agent's work as a flowchart                       | 0023 — The chat knows what is open on the screen                     | 0025 — The code editor in Tab, for code and for cards            | 0003 — CI: build, test, and lint the vault          |
-| 0002 — Bring the Agent Relay and UI notes into the records  | 0024 — Refuse a save over a card that has changed                    | 0016 — Status: where we stand, who is working, and what happened | 0001 — Publish the repository and its first commit  |
-| 0030 — Ask HQL about agents, prompts and messages           | 0032 — A token for Tab's server                                      |                                                                  |                                                     |
-| 0031 — Start Tab, its agents and its voice with one command | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells          |                                                                  |                                                     |
-| 0005 — Specify the Tab domain model                         | 0017 — Bug: a message meant for the agents waits on the person       |                                                                  |                                                     |
-|                                                             | 0019 — Show at once when an agent is stopped, waiting for me         |                                                                  |                                                     |
+| 0002 — Bring the Agent Relay and UI notes into the records  | 0024 — Refuse a save over a card that has changed                    | 0014 — Render HyperMarkDown fully in Tab, and run HQL cells      | 0001 — Publish the repository and its first commit  |
+| 0030 — Ask HQL about agents, prompts and messages           | 0032 — A token for Tab's server                                      | 0016 — Status: where we stand, who is working, and what happened |                                                     |
+| 0031 — Start Tab, its agents and its voice with one command | 0017 — Bug: a message meant for the agents waits on the person       |                                                                  |                                                     |
+| 0005 — Specify the Tab domain model                         | 0019 — Show at once when an agent is stopped, waiting for me         |                                                                  |                                                     |
 |                                                             | 0026 — Messages that arrive: the log, and delivery                   |                                                                  |                                                     |
 |                                                             | 0028 — Build the rest of the project menu: Agents, Discussions, Team |                                                                  |                                                     |
 |                                                             | 0033 — Diagrams in cards, and the graph of the vault                 |                                                                  |                                                     |

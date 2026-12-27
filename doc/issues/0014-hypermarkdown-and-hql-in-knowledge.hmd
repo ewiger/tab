@@ -1,6 +1,6 @@
 ---
 type: TabKanbanCard
-column: todo
+column: doing
 priority: 2
 opened: 2026-12-26
 ---
@@ -8,27 +8,27 @@ opened: 2026-12-26
 
 ## What
 
-Tab shows a card as plain Markdown with its references as links, so a card
-reads worse in Tab than in the VS Code extension, and its HQL cells cannot be
-run.
-
-An embed is shown as a link. Maths, callouts and diagrams are shown as source,
-and local images do not load. An HQL cell is a code block: a hidden cell is
-shown, and nothing says whether a saved output is stale.
+Tab shows a card as the VS Code extension does: with the cards it embeds, its
+maths, its callouts and the saved outputs of its HQL cells. What is left is to
+run a cell from Tab, and to show images.
 
 The work, in this order:
 
-1. **The renderer.** Replace the one in `ui/src/components/Markdown.tsx` with
-   `@hypermarkdown/core`, the parser and renderer the extension uses. An embed
-   needs the source of the card it names, so find out first how the UI gets it,
-   and check that its resolution agrees with the `hypermarkdown` crate, which
-   stays the authority in Tab.
-2. **HQL cells, read.** Show the saved output first and the code on request,
-   hide a hidden cell, and mark an output that is stale.
+1. **The renderer.** Built, in `ui/src/hyper/`, on `@hypermarkdown/core`, the
+   parser and renderer the extension uses. The page asks for the text of every
+   card in one request and resolves the references itself. On this repository's
+   72 cards all 323 references led where the `hypermarkdown` crate, which stays
+   the authority in Tab, says they lead.
+2. **HQL cells, read.** Built. The saved output comes first and the code on
+   request, a hidden cell is hidden, and an output is marked stale once its
+   code has changed. A change in the data a cell reads is not noticed.
 3. **HQL cells, run.** A route that runs one cell through `hql render` in the
    project's own context, so that a cell can import the project's modules, and
    saves the output through the vault's write checks. A button on the cell
-   calls it.
+   calls it. It waits on [[/issues/0032-a-token-for-tabs-server|the token]],
+   since it runs a program.
+4. **Images.** A local image shows as its name, and one on the web as a link,
+   so that opening a card tells no other site of it.
 
 This is a part of [[/issues/0025-the-code-editor|the code editor]], whose preview uses
 the same renderer. Diagrams are in

@@ -60,6 +60,7 @@ describe("routes", () => {
     { screen: "session", project: "tab", id: "x", entry: null, tab: "plan" },
     { screen: "knowledge", project: "tab", path: "proposals/TAB-0002.hmd" },
     { screen: "knowledge", project: "tab", path: null },
+    { screen: "knowledge", project: "tab", path: "wiki/index.hmd", at: "A heading, & more" },
     { screen: "later", project: "tab", section: "team" },
   ])("round-trips %o", (route) => {
     expect(parseRoute(hrefFor(route))).toEqual(route);

@@ -1957,6 +1957,190 @@ kbd {
   margin-right: 0.45rem;
 }
 
+.markdown pre {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+
+.markdown blockquote {
+  margin: 0.6rem 0;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--rule-strong);
+  color: var(--ink-2);
+}
+
+/* A card as HyperMarkDown */
+
+.hyper-blocks > :first-child > :first-child {
+  margin-top: 0;
+}
+
+.hyper table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.hyper [data-line] {
+  scroll-margin-top: 1rem;
+}
+
+.hyper .hmd-ambiguous,
+.hyper .hmd-redlink,
+.hyper .hmd-escapes {
+  color: var(--danger);
+  border-bottom: 1px dashed currentcolor;
+}
+
+.hyper-embed {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  margin: 0.8rem 0;
+}
+
+.hyper-embed .hyper-embed {
+  border-style: dashed;
+}
+
+.hyper-embed__head {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  background: var(--surface-2);
+  border-radius: var(--radius) var(--radius) 0 0;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+}
+
+.hyper-embed__toggle {
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  padding: 0;
+  cursor: pointer;
+}
+
+.hyper-embed > .hyper-blocks,
+.hyper-embed__failure {
+  padding: 0.5rem 0.8rem;
+}
+
+.markdown .hyper-embed__failure {
+  margin: 0;
+  color: var(--danger);
+}
+
+.hyper .admonition,
+.hyper details {
+  --callout: var(--k-question);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--callout);
+  border-radius: var(--radius);
+  margin: 0.8rem 0;
+  padding: 0.5rem 0.8rem;
+  background: var(--surface);
+}
+
+.hyper :is(.admonition, details):is(.tip, .hint, .success) {
+  --callout: var(--k-approval);
+}
+
+.hyper :is(.admonition, details):is(.warning, .caution, .attention) {
+  --callout: var(--human);
+}
+
+.hyper :is(.admonition, details):is(.danger, .error, .bug) {
+  --callout: var(--danger);
+}
+
+.hyper .admonition-title,
+.hyper summary {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--callout);
+}
+
+.hyper .hmd-math-block {
+  overflow-x: auto;
+  margin: 0.6rem 0;
+}
+
+.hyper .hmd-math-error {
+  color: var(--danger);
+}
+
+.hyper-image {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.hyper .footnotes {
+  font-size: 0.88rem;
+}
+
+.hyper-diagram {
+  margin: 0.8rem 0;
+}
+
+.hyper-diagram figcaption {
+  color: var(--ink-2);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+}
+
+.hyper-cell {
+  margin: 0.8rem 0;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--rule);
+}
+
+.hyper-cell--stale {
+  border-left-color: var(--warn-rule);
+}
+
+.hyper-cell--error {
+  border-left-color: var(--danger);
+}
+
+.hyper-cell__bar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.hyper-cell__kind {
+  font-family: var(--mono);
+}
+
+.hyper-cell__state {
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+}
+
+.hyper-cell--stale .hyper-cell__state {
+  background: var(--warn-bg);
+  border-color: var(--warn-rule);
+}
+
+.hyper-cell--error .hyper-cell__state {
+  color: var(--danger);
+  border-color: currentcolor;
+}
+
 .unresolved-link {
   border-bottom: 1px dotted var(--ink-3);
 }

@@ -51,11 +51,11 @@ the menu and its tests are skipped. The code stays.
 | backlog | **Archive a done issue from the board.** Move its file to `archive/`, with the links in it and to it | A move to `done` leaves the file where it is | [[tab-0011#moving-an-issue]] |
 | backlog | **Boards follows the vault live.** It reads again when opened, not when a file changes | No stream covers cards yet | [[tab-0011#what-boards-reads]] |
 | backlog | **Blocked issues on the board.** Show what an issue waits on, once the type records it | Waits on the owner's decision on a `blocked_by` field | [[tab-0011#proposed-changes-to-the-data-model]] |
-| todo | **Render HyperMarkDown fully in Knowledge.** Embeds, maths and callouts, through `@hypermarkdown/core` | Issue 0014. How the UI gets the source of an embedded card is to be found out | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
-| todo | **HQL cells in Knowledge.** The saved output first, the code on request, a badge on a stale output, and a Run button | Issue 0014. Run waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
+| todo | **Run an HQL cell from its card.** A button on the cell, with what the cell can reach said beside it | Issue 0014. Reading the cells is built, see *Done*. Waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
+| todo | **Show the images of a card.** A local image shows as its name today, and one on the web as a link to it | Issue 0014. Needs a route that serves the vault's images | [[tab-0002#knowledge]] |
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
-| todo | **Diagrams, and the graph of the vault** | Issue 0033. Waits on the renderer | [[tab-0012#the-editor]] |
+| todo | **Diagrams, and the graph of the vault** | Issue 0033. Today a diagram shows as its source | [[tab-0012#the-editor]] |
 | doing | **The code editor**, for code and cards, and every *Edit* button | Issue 0025. Adopted, see *Done*. Missing: *Edit* on an issue, Vim's keys, own shortcuts and theme, problems in a list, and the files through `tab` itself | [[tab-0012#the-editor]] |
 | doing | **Fold the menu and the chat**, each by a button and a shortcut | Issue 0022. Built, see *Done*. Missing: one shortcut for both, and a sign by the voice button when the orchestrator waits for an answer | [[tab-0002#the-project-view]] |
 | todo | **The chat knows what is open.** Each message carries the open card, issue or file, and the selection | Issue 0023. Today it carries only the words | [[tab-0012#the-agents]] |
@@ -86,9 +86,16 @@ the menu and its tests are skipped. The code stays.
 | The status folder is read when Status opens and on *Read the files again*, not when a file changes | No stream covers cards yet | [[/issues/0016-status-where-we-stand]] |
 | Knowledge shows no Git state over the real API | The server does not provide it yet; the fixtures still show it | [[tab-0002#knowledge]] |
 | Backlinks count only `[[…]]` references, not Markdown links between cards | That is how `hypermarkdown` resolves; the UI shows what it resolves | [[tab-0002#knowledge]] |
+| A footnote shows as `[^1]` when an embed, a cell or a diagram stands between its mark and its text | `@hypermarkdown/core` 0.5.0 renders the parts of a card around an embed or a cell apart. It is to be mended there | [[/issues/0014-hypermarkdown-and-hql-in-knowledge]] |
 
 ## Done
 
+- **Cards as HyperMarkDown**, in Knowledge and in an issue's panel (issue 0014),
+  through `@hypermarkdown/core`: the cards a card embeds, each under a link to
+  its source; maths, callouts and footnotes; links to a heading or a block; and
+  the saved output of each HQL cell, with its code on request, a mark on a
+  stale one, and a hidden cell left out. HTML in a card is still never
+  rendered, and opening a card runs nothing and fetches nothing from the web.
 - **The Code section** — VS Code's editor and nothing else of VS Code, `g c`
   and `#/p/{project}/code/{path}`: the project's files as a tree, tabs, a file by its name with `Cmd+P`, saving by itself,
   a question when the file changed on disk, and the keys of VS Code or Sublime Text. *Edit*
@@ -204,6 +211,8 @@ npm test
 
 ## Changelog
 
+- 2026-12-27: a card is rendered as HyperMarkDown, its HQL cells included; running a
+  cell and showing images are open rows (issue 0014).
 - 2026-12-27: `dev.sh` starts everything, the voice and the editor too.
 - 2026-12-27: the Code section, *Edit* in the card's place and folding are built, and the
   owner adopted them (issues 0022 and 0025).

@@ -48,6 +48,8 @@
     "@codingame/monaco-vscode-views-service-override": "41.0.0",
     "@codingame/monaco-vscode-working-copy-service-override": "41.0.0",
     "@codingame/monaco-vscode-yaml-default-extension": "41.0.0",
+    "@hypermarkdown/core": "0.5.0",
+    "katex": "0.16.47",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

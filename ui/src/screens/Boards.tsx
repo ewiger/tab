@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
-import { splitFrontmatter } from "../api/derive";
 import { errorMessage } from "../api/errors";
 import type { Board, BoardCheck, BoardColumn, BoardIssue } from "../api/types";
-import { Markdown } from "../components/Markdown";
+import { HyperCard } from "../hyper/HyperCard";
 import { NewSession, type SessionDraft } from "../components/NewSession";
 import { useApp, useAsync } from "../lib/app";
 import { hrefFor, navigate } from "../lib/router";
@@ -430,12 +429,7 @@ function IssuePanel({ project, board, issue, lane, busy, onMove, onStartSession 
         {card.state === "loading" && <Loading />}
         {card.state === "error" && <Failed error={card.error} />}
         {card.state === "ok" && (
-          <Markdown
-            source={splitFrontmatter(card.value.source).body}
-            cardPath={card.value.path}
-            references={card.value.references}
-            cardHref={(p) => hrefFor({ screen: "knowledge", project, path: p })}
-          />
+          <HyperCard project={project} card={card.value} />
         )}
       </div>
     </div>
