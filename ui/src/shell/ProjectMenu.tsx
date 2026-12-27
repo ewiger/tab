@@ -12,6 +12,7 @@ const ALL_SECTIONS: { id: Section; label: string }[] = [
   { id: "sessions", label: "Sessions" },
   { id: "inbox", label: "Inbox" },
   { id: "status", label: "Status" },
+  { id: "genome", label: "Genome" },
   { id: "hive", label: "Hive" },
 ];
 
@@ -30,6 +31,7 @@ function currentSection(route: Route): Section | LaterSection | null {
     case "knowledge":
     case "code":
     case "status":
+    case "genome":
     case "hive":
     case "boards":
       return route.screen;
@@ -67,6 +69,7 @@ const ICONS: Record<Section | LaterSection | "layouts", string> = {
   sessions: "M3 4h14v9H9l-4 4v-4H3z",
   inbox: "M3 11l2-7h10l2 7v5H3zM3 11h4l1 2h4l1-2h4",
   status: "M3 16h14M5 16v-5M9 16V6M13 16V9M17 16V4",
+  genome: "M6 3c0 7 8 7 8 14M14 3c0 7-8 7-8 14M7 5h6M7 15h6M9 9h2",
   hive: "M10 3l6 3.5v7L10 17l-6-3.5v-7z",
   discussions: "M3 4h10v7H8l-3 3v-3H3zM15 8h2v6h-1v3l-3-3h-3",
   agents: "M5 7h10v8H5zM10 7V4M8 10v2M12 10v2",

@@ -11,8 +11,12 @@ function sameSectionIn(route: Route, project: string): Route {
       return { screen: "sessions", project };
     case "knowledge":
       return { screen: "knowledge", project, path: null };
+    case "code":
+      return { screen: "code", project, path: null };
     case "status":
       return { ...route, project };
+    case "genome":
+      return { screen: "genome", project };
     case "hive":
       return { screen: "hive", project, tab: route.tab };
     case "inbox":

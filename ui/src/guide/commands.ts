@@ -37,6 +37,7 @@ const PLACES = new Map<string, Place>(Object.entries({
   "code editor": "code",
   activity: "status",
   status: "status",
+  genome: "genome",
   discussions: "discussions",
   agents: "agents",
   team: "team",

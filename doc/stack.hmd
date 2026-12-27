@@ -21,8 +21,8 @@ keep it current when the stack changes. The reasons for the stack are in
 
 - Rust, edition 2024. `rust-version` in `Cargo.toml` is the
   floor, and `rust-toolchain.toml` pins the compiler everyone builds with.
-- One crate, `tab`, whose package is the repository root. A new part is a module,
-  and a second crate needs a reason a module cannot meet.
+- One crate, `tab-ai`, at the repository root; its library and command are `tab`.
+  A new part is a module, and a second crate needs a reason a module cannot meet.
 - No `unsafe`: the manifest forbids it.
 - Fallible work returns `Result`. No `unwrap()` or `expect()` outside tests;
   clippy denies both. A clippy warning is a defect.

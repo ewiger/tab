@@ -15,47 +15,32 @@ import:
 
 # STATUS — the core
 
-`src/` — the Rust half of Tab, the crate `tab`: the domain model, with no
+`src/` — the Rust half of Tab, the crate `tab-ai`, whose library and
+command are `tab`: the domain model, with no
 dependency on a runtime, a transport, or a storage backend, the readers of a
 project's files, and the local application that serves the HTTP API on a
-loopback address.
+loopback address. The Node processes beside it, `session/`, `voice/` and
+`hearing/`, are tracked here too.
 
 Beside this file: the web UI in [`ui.hmd`](ui.hmd).
 
 ## Status
 
-**Boards is served.** An issue is a card typed as a `TabKanbanCard`, a type
-written in HQL. `src/board/` runs `hql` to read a vault's issues and what is
-wrong with a broken one; the server answers them as boards for a project, and
-moves an issue by changing its card's frontmatter.
+**The initial version runs, and its first release is out.** `tab-ai` 0.1.0 is on
+crates.io, with the web UI in it. `tab serve` answers for every registered
+project: its discussions, followed live, its inboxes, its cards, its boards and its
+hive. The command line does the same for discussions, so an agent can take part
+through `tab` alone. CI builds, tests and lints every push to `main`.
 
-**Hive is served.** `src/hive/` reads a vault as biology: organism and
-product genomes with their genes, the organisms and their generations with
-the seal of each, runs, leaps, seeds and the Sovereign's operations. The
-server answers it for a project, with the product genomes of the projects a
-hive works on, and writes a seed when a person assembles one. A changed seal
-is reported when the hive is read, not yet as it happens.
+**The workplace has begun.** Tab runs one agent of its own, the orchestrator, and
+speaks and listens on this machine. These are processes beside `tab`, for macOS and
+for development only: a script starts them, and the released `tab` does not
+reach them.
 
-**The server and the command line serve every part of a project but live
-updates.** The per-project API lists a project's discussions, serves their
-roster, summary, plan and events by line, works out the inbox for one project
-and across all of them, appends a person's feedback, and lists, serves and
-saves cards. The same reads and the feedback writer are commands:
-`tab discussion list`, `tab events`, `tab feedback`. An agent can take part
-through `tab` alone: `tab inbox --as`, `tab post` and `tab wait`, with the same
-over the API, so a discussion can be the bus that agents and people
-coordinate through. Before that work: `tab` is a `clap` program: `tab serve` runs the server on
-`127.0.0.1:7340`, `tab status` says whether one is running, and
-`tab project add`, `list` and `remove` keep the registry in `projects.toml`.
-The server answers `/api/health` and `/api/projects`, re-reading the registry
-on every request, and refuses a foreign `Host` and any other `Origin`.
-`src/model.rs` holds the identities that keep a member apart from its runtime
-session and its collaboration session.
-
-The initial version, Tab over one vault, comes next, in two strands.
-The discussion reader turns the local discussion folders into events, with
-human feedback as a line of its own, and the vault module opens a vault, lists
-its cards, and saves an edit back to a file. Agent Relay is not part of it.
+**Next is the code editor**, for code and for cards: reading and writing any file of
+the project, without losing an edit, and language servers. Messages that arrive
+wait on the owner accepting their record, and several agents wait on the
+messages.
 
 ## Open
 
@@ -66,7 +51,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | backlog | **The Git state of the vault.** Which cards changed since the last commit | A SHOULD in the initial version. Reading Git's index and objects by hand is not trivial; it needs a decision between a Git library and running `git` | [[tab-0001#the-initial-version]] |
 | backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
-| backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Waits on the domain model issue | [[tab-0001#the-domain-vocabulary]] |
+| backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Issue 0005. What the code has today is in [[models/domain/entities]] | [[tab-0001#the-domain-vocabulary]] |
 | todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Issue 0024. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
 | todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
 | todo | **Messages that arrive.** One log in SQLite, a position for each member of a channel, and a state for each message | Issue 0026. Waits on the owner accepting the record | [[tab-0013#the-log]], [[tab-0013#delivery]] |
@@ -75,6 +60,10 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 | todo | **Draw D2 and Mermaid diagrams** with `d2` and `merman-cli`, within a time limit | Issue 0033 | [[tab-0012#the-editor]] |
 | backlog | **Several agents**, each with a name and, when wanted, a worktree of its own | Issue 0027. Waits on the messages | [[tab-0012#the-agents]] |
 | backlog | **The steps of an agent's work, and HQL over them** | Issues 0029 and 0030. Waits on the messages | [[tab-0013#the-steps-of-the-work]], [[tab-0013#queries]] |
+| todo | **The server reaches the orchestrator.** A question asked in Tab, such as for a status, is delivered to it and not only written in the discussion | Issue 0021. The chat reaches it, through `session/`; `tab serve` does not | [[tab-0012#the-orchestrator]] |
+| backlog | **One identity for an agent.** The orchestrator that Tab runs and the participants of a discussion share a name | Today neither knows of the other. Several agents need it | [[tab-0005#what-an-agent-is]], [[tab-0012#the-agents]] |
+| backlog | **Stop agents from the command line**, one or all, with `tab agent stop` | The stop works from the page only | [[tab-0012#stopping-agents]] |
+| backlog | **CI tests the Node processes.** The tests of `session/` and `hearing/` run only by hand | Those of `session/` start and stop real programs on macOS, and CI runs on Linux | — |
 | backlog | **One command that starts everything** | Issue 0031 | [[tab-0012#the-agents]], [[tab-0012#voice]] |
 | doing | **Agents, language servers and voice behind the server** | An agent, speech and hearing run beside `tab` as Node processes, `session/`, `voice/` and `hearing/`, through `workplace.sh`. `tab serve` neither starts them nor passes requests to them, so its own page on port 7340 has no working voice button | [[tab-0012#the-agents]], [[tab-0012#the-editor]], [[tab-0012#voice]] |
 
@@ -82,7 +71,7 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 | What | Effect | References |
 | --- | --- | --- |
-| — | — | — |
+| An entry to `all` waits on the person | An agent cannot write to every agent without filling the person's Inbox, so receipts hide the questions that need an answer. Issue 0017 | [[tab-0004#the-inbox]] |
 
 ## Limitations (known gaps)
 
@@ -105,6 +94,12 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 
 ## Done
 
+- **The first release** — `tab-ai` 0.1.0 on crates.io, which installs the command
+  `tab` with the built web UI in it. [[tab-0007#the-program]]
+- **CI** — every push to `main` and every pull request to it is formatted, linted
+  and tested in Rust, built and tested in the UI, and its vault linted with the
+  generated views checked, with `hql` and `hmd` pinned.
+  [[/issues/0003-ci]]
 - **An orchestrator that Tab starts** — `session/`, on `127.0.0.1:7342`: one
   Claude Code session through the Agent Client Protocol, with a token of its
   own, the permissions the person chose, asked for in the page, and a stop that ends the agent
@@ -230,6 +225,8 @@ its cards, and saves an edit back to a file. Agent Relay is not part of it.
 cargo fmt --all --check
 cargo clippy --all-targets
 cargo test
+(cd session && npm ci && npm run build && npm test)   # macOS
+(cd hearing && npm ci && npm test)
 ```
 
 ## Open questions
@@ -242,6 +239,9 @@ cargo test
 
 - 2026-12-27: the editor's files and language servers come from `code/`, a Node process, until
   they move into `tab` (issue 0025).
+- 2026-12-27: the status says what runs today; the release and CI are done; the
+  server reaching the orchestrator, one identity for an agent, `tab agent stop` and
+  tests of the Node processes are open rows; the entry to `all` is under *Broken*.
 - 2026-12-27: the editor's files and language servers are started, and drawing diagrams
   is an open row (issues 0025 and 0033).
 - 2026-12-26: the package is named `tab-ai`, since `tab` is taken on crates.io.

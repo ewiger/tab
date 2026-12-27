@@ -5,8 +5,8 @@ for the part you care about; this page is the one-line version of each.
 
 | Part | Covers | Where it stands | Next |
 | --- | --- | --- | --- |
-| [**core**](core.hmd) | The Rust crate `tab`: the domain model, and the local application | A walking skeleton: the identity types, and a server answering `GET /api/health` | The discussion reader and `tab events` |
-| [**ui**](ui.hmd) | The React and TypeScript web UI in `ui/` | A walking skeleton: one page that reports whether it reaches the server | A clickable prototype of the shell on fixture data |
+| [**core**](core.hmd) | The Rust crate `tab-ai`, and the orchestrator, voice and hearing beside it | 0.1.0 is released: the server and the command line work on real projects. The orchestrator and the voice run in development, on macOS | Files and language servers for the editor |
+| [**ui**](ui.hmd) | The React and TypeScript web UI in `ui/` | Every screen works on the real server, live, with the chat and the voice button in development. Hive is paused | The code editor, and agreeing the design |
 
 ## Generated views
 

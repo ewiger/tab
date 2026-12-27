@@ -155,7 +155,7 @@ fn tabs_own_genome_reads_into_its_genes() {
     assert_eq!(tab.name, "tab");
     assert_eq!(tab.kind, GenomeKind::Product);
     assert_eq!(tab.parent, None);
-    assert_eq!(tab.genes.len(), 24);
+    assert_eq!(tab.genes.len(), 43);
     let gene = |name: &str| tab.genes.iter().find(|g| g.name == name).unwrap();
     assert_eq!(gene("Identity").active, Some(true));
     assert_eq!(gene("Identity").expressed, Some(true));

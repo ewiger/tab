@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** The sections of the project menu, in its order. */
-export type Section = "boards" | "knowledge" | "code" | "sessions" | "inbox" | "status" | "hive";
+export type Section = "boards" | "knowledge" | "code" | "sessions" | "inbox" | "status" | "genome" | "hive";
 /** The sections that arrive in later phases. */
 export type LaterSection = "discussions" | "agents" | "team";
 
@@ -15,6 +15,7 @@ export type Route =
   | { screen: "knowledge"; project: string; path: string | null }
   | { screen: "code"; project: string; path: string | null }
   | { screen: "status"; project: string; view: StatusView; show: LogShow }
+  | { screen: "genome"; project: string }
   | { screen: "hive"; project: string; tab: HiveTab | null }
   | { screen: "boards"; project: string; board: string | null; issue: string | null }
   | { screen: "later"; project: string; section: LaterSection }
@@ -100,6 +101,8 @@ export function parseRoute(hash: string): Route {
     // The log was a section of its own, Activity, and its links still open it.
     case "activity":
       return { screen: "status", project, view: "log", show: "all" };
+    case "genome":
+      return rest.length === 0 ? { screen: "genome", project } : { screen: "missing", hash };
     case "hive": {
       const which = rest[0];
       if (which === undefined) return { screen: "hive", project, tab: null };
@@ -143,6 +146,8 @@ export function hrefFor(route: Route): string {
       return `#/p/${enc(route.project)}/${route.screen}${route.path === null ? "" : `/${route.path.split("/").map(enc).join("/")}`}`;
     case "status":
       return `#/p/${enc(route.project)}/status${route.view === "report" ? "" : `/log${route.show === "all" ? "" : `?show=${route.show}`}`}`;
+    case "genome":
+      return `#/p/${enc(route.project)}/genome`;
     case "hive":
       return `#/p/${enc(route.project)}/hive${route.tab === null ? "" : `/${route.tab}`}`;
     case "boards": {

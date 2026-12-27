@@ -14,6 +14,7 @@ export const SHORTCUTS: { keys: string[]; does: string }[] = [
   { keys: ["g", "i"], does: "Inbox" },
   { keys: ["g", "t"], does: "Status" },
   { keys: ["g", "a"], does: "The log of activity, in Status" },
+  { keys: ["g", "g"], does: "Genome" },
   { keys: ["g", "v"], does: "Hive" },
   { keys: ["⌘", "B"], does: "Fold or open the menu" },
   { keys: ["⌘", "⌥", "B"], does: "Fold or open the chat" },

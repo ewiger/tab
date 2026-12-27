@@ -16,61 +16,41 @@ import:
 system only through the HTTP API that `tab` serves, so the same UI can serve
 the local, packaged, and hosted application.
 
-Beside this file: the Rust crates in [`core.hmd`](core.hmd).
+Beside this file: the Rust crate, and the Node processes beside it, in [`core.hmd`](core.hmd).
 
 ## Status
 
-**Every screen runs on the real server.** The build that `tab` serves talks to
-the HTTP API, and `npm run dev` keeps the fixtures, so the prototype still runs
-with no server. Every screen of the initial version can be reached: the hub view, and inside a project the Inbox, Sessions with
-the conversation and the composer, Knowledge, and Status, with the later
-sections marked. It runs with `npm run dev` and no server. The components read
-through one client interface, with a fixture implementation and an HTTP one
-that has been driven against `tab serve` on every screen, writes included.
+**Every screen runs on the real server**, and follows the discussions live: the hub
+view, and inside a project Boards, Knowledge, Sessions, Inbox, Status and Genome. A project
+opens on its boards. The same screens run on fixtures, with no server, under
+`npm run dev`.
 
-Sessions, the Inbox and Status follow discussions live, a person can start a
-session and invite an agent into it, and the name can be set from the UI. The
-next step is to agree the design.
+**A person can talk to Tab.** The voice button and the chat stand beside every screen
+of a project and reach the orchestrator. They work on the development page only,
+and not in the UI that the released `tab` serves.
 
-**Status says where a project stands.** It takes the place of Activity in the
-project menu, whose log is one of its two views. A session opens on the same
-report, for itself. Both are built from what the discussions say, so they tell
-when an agent was last heard from, and not whether it is running.
+**The editor is being built**, for code and cards together. Nothing of it is in the UI
+yet.
 
-**Boards comes first in the project menu**, then Knowledge, and a project opens
-on its boards. It runs over the real API and on the
-fixtures: the project's issues in lanes, each with its persistent id, its
-summary and its *Related* labels, a flag on a card that is not what it claims,
-filters, and the selected issue in the context panel with its card rendered. An issue is moved by dragging it or from its
-panel, and a session is started from the board or from an issue; anything else
-about an issue is changed through Knowledge.
+**The design waits on the owner**: the shell, Boards and Status are built and not
+agreed, and the UI shell record still describes the older menu.
 
-**Hive is paused.** `HIVE_ENABLED` in `ui/src/lib/features.ts` is off: Hive is
-not in the project menu, `g v` does nothing, its address says it is paused, and
-its tests are skipped. The code stays; turning the flag on brings it back as
-described below.
-
-**Hive is in the project menu**, after Status, on the fixtures: a hive's
-population and lineage, its genomes, the matrix of organisms against product
-genes, the leaps and the Sovereign's decisions, and its seeds, with a form that
-assembles a new one. A project that is not a hive shows its genomes only. It
-waits on the server's hive endpoints to run over HTTP.
+**Hive is paused.** `HIVE_ENABLED` in `ui/src/lib/features.ts` is off, so it is not in
+the menu and its tests are skipped. The code stays.
 
 ## Open
 
 | Status | Work | Notes | References |
 | --- | --- | --- | --- |
 | todo | **Agree the design on the prototype.** Walk the screens, and write every change back into the UI shell record and its wireframes | The wireframes' counts disagreed with each other; the prototype's data is consistent and the wireframes need to follow | [[tab-0002#prototyping]] |
-| backlog | **Open on one project** when started for one, as `tab open` in a repository does | — | [[tab-0002#two-levels]] |
 | backlog | **Hide the later sections in a release build** | The prototype shows them marked as later | [[tab-0002#the-project-menu]] |
-| backlog | **Hive over the real API** (paused). Drive the five tabs and the seed write against `tab serve` once the server answers the hive read and the seed write; until then Hive runs on the fixtures only | Unblocked by the hive endpoints in the core | [[tab-0010#the-api]] |
+| backlog | **Hive over the real API** (paused). Drive the five tabs and the seed write against `tab serve` | The server answers both; Hive has run on the fixtures only | [[tab-0010#the-api]] |
 | backlog | **A seed's genomes from the projects a hive works on** (paused). The form sends each genome's path as the answer gives it, which is relative to its own vault, so Tab's product genome is sent as `genome/tab.hmd` | Agree with the core how a seed names a genome of another project | [[tab-0010#the-api]], [[tab-0010#what-hive-reads]] |
 | backlog | **Hive follows the vault live.** It reads again after a write in Tab, but not when a harness seals a generation or writes a run | No stream covers cards yet | [[tab-0010#the-hive-section]] |
 | todo | **Agree the design of Boards.** Walk the board on this repository's own issues, and write every change back into TAB-0011 | Built from the Harmony reference on 2026-12-06 | [[tab-0011#the-boards-section]] |
 | backlog | **Archive a done issue from the board.** Move its file to `archive/`, with the links in it and to it | A move to `done` leaves the file where it is | [[tab-0011#moving-an-issue]] |
 | backlog | **Boards follows the vault live.** It reads again when opened, not when a file changes | No stream covers cards yet | [[tab-0011#what-boards-reads]] |
 | backlog | **Blocked issues on the board.** Show what an issue waits on, once the type records it | Waits on the owner's decision on a `blocked_by` field | [[tab-0011#proposed-changes-to-the-data-model]] |
-| backlog | **The real API behind each screen.** Swap the fixture client for the HTTP one, screen by screen | Waits on the core's endpoints | [[tab-0002#prototyping]] |
 | todo | **Render HyperMarkDown fully in Knowledge.** Embeds, maths and callouts, through `@hypermarkdown/core` | Issue 0014. How the UI gets the source of an embedded card is to be found out | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
 | todo | **HQL cells in Knowledge.** The saved output first, the code on request, a badge on a stale output, and a Run button | Issue 0014. Run waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
@@ -80,6 +60,10 @@ waits on the server's hive endpoints to run over HTTP.
 | doing | **Fold the menu and the chat**, each by a button and a shortcut | Issue 0022. Built, see *Done*. Missing: one shortcut for both, and a sign by the voice button when the orchestrator waits for an answer | [[tab-0002#the-project-view]] |
 | todo | **The chat knows what is open.** Each message carries the open card, issue or file, and the selection | Issue 0023. Today it carries only the words | [[tab-0012#the-agents]] |
 | todo | **The rest of the project menu.** Agents, Discussions and Team | Issue 0028. Agents and Team can be built from the rosters; Discussions waits on the messages | [[tab-0002#the-project-menu]], [[tab-0013#channels]] |
+| todo | **An agent stopped on the person** shows on every screen, and is answered on the spot | Issue 0019. How an entry says it is part of the messaging record | [[tab-0013#the-log]] |
+| todo | **Channels**: rooms and lists to write to | Issue 0018. Waits on the messages | [[tab-0013#channels]] |
+| todo | **Listen to a card**, or to its summary | Issue 0015. The voice is there; Knowledge has no button for it | [[tab-0012#voice]] |
+| backlog | **A keyboard shortcut that stops the agents** | The buttons are in the chat, and the phrase is spoken or typed. No key does it | [[tab-0012#stopping-agents]] |
 | backlog | **An agent's work as a flowchart** | Issue 0029. Waits on the steps being recorded | [[tab-0013#the-flowchart]] |
 | doing | **The agent chat**, on a par with the agents' own applications | One orchestrator, beside every screen. It has no list of earlier conversations | [[tab-0012#the-agents]] |
 | doing | **The microphone** in the chat, the composer and the editor | It is in the voice button. The composer and the editor have none | [[tab-0012#voice]] |
@@ -88,7 +72,7 @@ waits on the server's hive endpoints to run over HTTP.
 
 | What | Effect | References |
 | --- | --- | --- |
-| — | — | — |
+| An entry to `all` counts as waiting on the person, in the Inbox, on the hub and on Status | A receipt meant for the agents looks like a question. The rule is the server's. Issue 0017 | [[tab-0002#inbox]] |
 
 ## Limitations (known gaps)
 
@@ -114,6 +98,12 @@ waits on the server's hive endpoints to run over HTTP.
   the screen when the pointer rests on it; the chat folds with `Cmd+Alt+B`. Both fold by
   themselves in Code, and come back afterwards. What the person
   chose is remembered. [[/issues/0022-fold-the-menu-and-the-chat]]
+- **Genome** — the project menu's Genome section, after Status, `g g`, and "open the
+  genome" in the chat: each genome of the vault with its features, which are in
+  scope, which are built, and the open work marked. It works while Hive is paused,
+  and reads again when it is opened. [[tab-0002#the-project-menu]]
+- **Open on one project** — `tab open` in a registered repository opens the UI on
+  that project's boards, and on the hub elsewhere. [[tab-0002#two-levels]]
 - **The voice button, the tour and the chat** — one panel beside every screen of
   a project, where a person speaks and types at the foot of one conversation.
   Everything written appears in it at once, and stays until it has reached the
@@ -178,7 +168,7 @@ waits on the server's hive endpoints to run over HTTP.
 - **Setting the name** — from the banner that says it is unset.
 - **The real API** — every route through one HTTP client, with the server's
   errors shown to the person; banners for an unset name and an unreachable
-  server; empty, missing and vault-less projects; 92 tests
+  server; empty, missing and vault-less projects
   [[tab-0002#prototyping]].
 - **Hive's API in the client** — `hive` and `createSeed` in the HTTP and
   fixture clients, with the shapes of the hive read, and a fixture hive:
@@ -217,6 +207,11 @@ npm test
 - 2026-12-27: `dev.sh` starts everything, the voice and the editor too.
 - 2026-12-27: the Code section, *Edit* in the card's place and folding are built, and the
   owner adopted them (issues 0022 and 0025).
+- 2026-12-27: Genome is in the project menu.
+- 2026-12-27: the status says what runs today; opening on one project is done, and
+  the row for the real API is gone, since every screen has it; the stopped agent,
+  channels, listening and a stop shortcut are open rows; the entry to `all` is under
+  *Broken*.
 - 2026-12-27: the editor is started, for code and cards together; diagrams and the graph
   are an open row (issues 0025 and 0033).
 - 2026-12-26: the editor is chosen; folding the sides, the context of a message,

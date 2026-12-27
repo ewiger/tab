@@ -1,7 +1,6 @@
 ---
 type: TabKanbanCard
-column: backlog
-priority: 5
+column: done
 opened: 2026-11-29
 ---
 # 0003 — CI: build, test, and lint the vault

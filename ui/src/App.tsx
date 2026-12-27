@@ -6,6 +6,7 @@ import { hrefFor, useRoute, type Route } from "./lib/router";
 import { Layouts } from "./guide/Layouts";
 import { Boards } from "./screens/Boards";
 import { Code } from "./screens/Code";
+import { Genome } from "./screens/Genome";
 import { Hive } from "./screens/Hive";
 import { Hub } from "./screens/Hub";
 import { Inbox } from "./screens/Inbox";
@@ -33,6 +34,8 @@ function Screen({ route }: { route: Route }) {
       return <Code key={route.project} project={route.project} path={route.path} />;
     case "status":
       return <Status key={route.project} project={route.project} view={route.view} show={route.show} />;
+    case "genome":
+      return <Genome key={route.project} project={route.project} />;
     case "hive":
       if (!HIVE_ENABLED) {
         return (

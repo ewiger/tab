@@ -222,7 +222,7 @@ describe("the project menu", () => {
     openAt("#/p/tab");
     const menu = await screen.findByRole("navigation", { name: "Project menu" });
     const names = within(menu).getAllByRole("link").map((a) => a.querySelector("span")?.textContent);
-    const sections = ["Boards", "Knowledge", "Code", "Sessions", "Inbox", "Status", ...(HIVE_ENABLED ? ["Hive"] : [])];
+    const sections = ["Boards", "Knowledge", "Code", "Sessions", "Inbox", "Status", "Genome", ...(HIVE_ENABLED ? ["Hive"] : [])];
     expect(names.slice(0, sections.length)).toEqual(sections);
     expect(within(menu).getByRole("link", { name: "Boards" }).getAttribute("aria-current")).toBe("page");
   });
