@@ -26,6 +26,10 @@ import type {
   StreamError,
   WaitingList,
   VaultSources,
+  DiagramEngine,
+  Drawing,
+  RunAnswer,
+  RunRequest,
 } from "./types";
 
 const enc = encodeURIComponent;
@@ -87,8 +91,8 @@ export class HttpClient implements TabClient {
     this.base = base;
   }
 
-  private async request<T>(method: string, path: string, body?: Body): Promise<T> {
-    const headers: Record<string, string> = { Accept: "application/json" };
+  private async request<T>(method: string, path: string, body?: Body, more: Record<string, string> = {}): Promise<T> {
+    const headers: Record<string, string> = { Accept: "application/json", ...more };
     const init: RequestInit = { method, headers };
     if (body !== undefined) {
       if ("json" in body) {
@@ -287,8 +291,17 @@ export class HttpClient implements TabClient {
     return this.request("GET", `/projects/${enc(project)}/cards/${encodePath(path)}`);
   }
 
-  saveCard(project: string, path: string, source: string): Promise<Card> {
-    return this.request("PUT", `/projects/${enc(project)}/cards/${encodePath(path)}`, { text: source });
+  saveCard(project: string, path: string, source: string, revision?: string): Promise<Card> {
+    const over: Record<string, string> = revision === undefined ? {} : { "If-Match": `"${revision}"` };
+    return this.request("PUT", `/projects/${enc(project)}/cards/${encodePath(path)}`, { text: source }, over);
+  }
+
+  runCells(project: string, request: RunRequest): Promise<RunAnswer> {
+    return this.request("POST", `/projects/${enc(project)}/runs`, { json: request });
+  }
+
+  draw(engine: DiagramEngine, source: string): Promise<Drawing> {
+    return this.request("POST", "/diagrams", { json: { engine, source } });
   }
 
   boards(project: string): Promise<Board[]> {

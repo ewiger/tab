@@ -282,6 +282,26 @@ export interface VaultSources {
   cards: { path: string; source: string }[];
 }
 
+/** What draws a diagram. */
+export type DiagramEngine = "d2" | "mermaid";
+
+/** `POST /api/diagrams`: the drawing, or why there is none. */
+export type Drawing = { svg: string } | { failure: string };
+
+/** The body of `POST /api/projects/{p}/runs`. */
+export interface RunRequest {
+  path: string;
+  /** The card's text, as `maskForHql` prepares it. */
+  source: string;
+  /** The one cell to run, with the cells it reads; all of them without it. */
+  cell?: string;
+}
+
+/** What `hql` answers for the cells of a card. */
+export interface RunAnswer {
+  cells: { index: number; id: string | null; hash: string; status: string; markdown: string; diagnostics?: { message?: string }[] }[];
+}
+
 /** The body of `PUT /api/settings`. */
 export interface SettingsRequest {
   name: string;

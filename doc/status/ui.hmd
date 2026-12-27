@@ -51,11 +51,10 @@ the menu and its tests are skipped. The code stays.
 | backlog | **Archive a done issue from the board.** Move its file to `archive/`, with the links in it and to it | A move to `done` leaves the file where it is | [[tab-0011#moving-an-issue]] |
 | backlog | **Boards follows the vault live.** It reads again when opened, not when a file changes | No stream covers cards yet | [[tab-0011#what-boards-reads]] |
 | backlog | **Blocked issues on the board.** Show what an issue waits on, once the type records it | Waits on the owner's decision on a `blocked_by` field | [[tab-0011#proposed-changes-to-the-data-model]] |
-| todo | **Run an HQL cell from its card.** A button on the cell, with what the cell can reach said beside it | Issue 0014. Reading the cells is built, see *Done*. Waits on the core's route | [[tab-0002#knowledge]], [[tab-0012#the-editor]] |
 | todo | **Show the images of a card.** A local image shows as its name today, and one on the web as a link to it | Issue 0014. Needs a route that serves the vault's images | [[tab-0002#knowledge]] |
 | doing | **Agree the design of Status.** Walk the project's page and a session's tab with the owner, and write the menu's order, the Status section and the session's first tab into the UI shell record | Built, see *Done*. The record still has the old menu and Activity | [[/issues/0016-status-where-we-stand]], [[tab-0002#the-project-menu]], [[tab-0002#sessions]] |
 | backlog | **Whether an agent is running**, waiting for an answer, or stopped, on Status | Waits on Tab running the agents | [[/issues/0016-status-where-we-stand]], [[tab-0012#the-agents]] |
-| todo | **Diagrams, and the graph of the vault** | Issue 0033. Today a diagram shows as its source | [[tab-0012#the-editor]] |
+| todo | **The graph of the vault** | Issue 0033. The diagrams are built, see *Done* | [[tab-0012#the-editor]] |
 | doing | **The code editor**, for code and cards, and every *Edit* button | Issue 0025. Adopted, see *Done*. Missing: *Edit* on an issue, Vim's keys, own shortcuts and theme, problems in a list, and the files through `tab` itself | [[tab-0012#the-editor]] |
 | doing | **Fold the menu and the chat**, each by a button and a shortcut | Issue 0022. Built, see *Done*. Missing: one shortcut for both, and a sign by the voice button when the orchestrator waits for an answer | [[tab-0002#the-project-view]] |
 | todo | **The chat knows what is open.** Each message carries the open card, issue or file, and the selection | Issue 0023. Today it carries only the words | [[tab-0012#the-agents]] |
@@ -94,8 +93,14 @@ the menu and its tests are skipped. The code stays.
   through `@hypermarkdown/core`: the cards a card embeds, each under a link to
   its source; maths, callouts and footnotes; links to a heading or a block; and
   the saved output of each HQL cell, with its code on request, a mark on a
-  stale one, and a hidden cell left out. HTML in a card is still never
-  rendered, and opening a card runs nothing and fetches nothing from the web.
+  stale one, and a hidden cell left out. *Run* on a cell runs it and saves its
+  output, and a cell that fails says why and changes nothing. D2 and Mermaid
+  diagrams are drawn as images, with their source on request (issue 0033). A
+  plain `mermaid` fence is code, as HyperMarkDown has it; `mermaid#show` is a
+  drawing. HTML in a card is never rendered, and opening a card runs none of
+  its code and fetches nothing from the web.
+- **A card and its source in one place** — *Edit* and *Preview* fill the same
+  width, start at the same edge, and keep the line at the top.
 - **The Code section** — VS Code's editor and nothing else of VS Code, `g c`
   and `#/p/{project}/code/{path}`: the project's files as a tree, tabs, a file by its name with `Cmd+P`, saving by itself,
   a question when the file changed on disk, and the keys of VS Code or Sublime Text. *Edit*
@@ -211,8 +216,9 @@ npm test
 
 ## Changelog
 
-- 2026-12-27: a card is rendered as HyperMarkDown, its HQL cells included; running a
-  cell and showing images are open rows (issue 0014).
+- 2026-12-27: a card is rendered as HyperMarkDown, its HQL cells included, which
+  run from their cards; diagrams are drawn; showing images is an open row (issues 0014
+  and 0033).
 - 2026-12-27: `dev.sh` starts everything, the voice and the editor too.
 - 2026-12-27: the Code section, *Edit* in the card's place and folding are built, and the
   owner adopted them (issues 0022 and 0025).

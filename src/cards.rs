@@ -1,11 +1,14 @@
 //! A project's cards as the API serves them, read and saved through
 //! [`crate::vault`], which does every resolution and every write check.
 
+use std::path::PathBuf;
+
 use crate::vault::{
     Backlink, CardPath, CardSummary, OutgoingReference, Refusal, Target, Vault, VaultError,
 };
 use hypermarkdown::Mode;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 use crate::workspace::OpenProject;
@@ -225,10 +228,44 @@ pub fn detail(project: &OpenProject, path: &str) -> Result<CardDetail> {
     detail_in(&open(project)?, &path)
 }
 
+/// The folder a card is in, which exists and is in the vault.
+pub(crate) fn folder(project: &OpenProject, path: &str) -> Result<PathBuf> {
+    let vault = open(project)?;
+    let path = parse(path)?;
+    if !vault.has_card(&path) {
+        return Err(VaultError::NotACard(path).into());
+    }
+    let mut folder = vault.namespace_root().to_path_buf();
+    folder.extend(path.parent_components());
+    Ok(folder)
+}
+
+/// Refuses a save over a card that is no longer the text it started from,
+/// which `revision` is the SHA-256 of, in hex.
+fn unchanged(vault: &Vault, path: &str, revision: &str) -> Result<()> {
+    let current = vault.card_source(&parse(path)?)?;
+    let digest = Sha256::digest(current.as_bytes());
+    let now: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    if now == revision {
+        return Ok(());
+    }
+    Err(Error::conflict(format!("{path} has changed since it was read")).with_reason("changed"))
+}
+
 /// Saves a card's new source, creating it if it does not exist, and returns
 /// it as read back.
-pub fn save(project: &OpenProject, path: &str, source: &str) -> Result<CardDetail> {
+///
+/// With a `revision` it is saved only over the text of that revision.
+pub fn save(
+    project: &OpenProject,
+    path: &str,
+    source: &str,
+    revision: Option<&str>,
+) -> Result<CardDetail> {
     let mut vault = open(project)?;
+    if let Some(revision) = revision {
+        unchanged(&vault, path, revision)?;
+    }
     let saved = vault.save_card(path, source)?;
     detail_in(&vault, &saved)
 }

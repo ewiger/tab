@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { errorMessage } from "../api/errors";
 import type { Board, BoardCheck, BoardColumn, BoardIssue } from "../api/types";
 import { HyperCard } from "../hyper/HyperCard";
+import { useVault } from "../hyper/vault";
 import { NewSession, type SessionDraft } from "../components/NewSession";
 import { useApp, useAsync } from "../lib/app";
 import { hrefFor, navigate } from "../lib/router";
@@ -366,6 +367,7 @@ interface IssuePanelProps {
 
 function IssuePanel({ project, board, issue, lane, busy, onMove, onStartSession }: IssuePanelProps) {
   const card = useAsync((c) => c.card(project, issue.card), [project, issue.card]);
+  const vault = useVault(project);
   const close = hrefFor({ screen: "boards", project, board: board.path, issue: null });
   return (
     <div className="issue-panel">
@@ -429,7 +431,7 @@ function IssuePanel({ project, board, issue, lane, busy, onMove, onStartSession 
         {card.state === "loading" && <Loading />}
         {card.state === "error" && <Failed error={card.error} />}
         {card.state === "ok" && (
-          <HyperCard project={project} card={card.value} />
+          <HyperCard project={project} card={card.value} vault={vault} />
         )}
       </div>
     </div>

@@ -82,6 +82,9 @@ it.
 - A project's own HQL, the cells in its cards and the modules they import, is
   part of its knowledge base, and Tab may run it through `hql` when a person
   asks for it. Opening a card never runs a cell.
+- Text from a card is given to a program, `hql`, `d2` or `merman-cli`, only through
+  `src/program.rs`: with no shell, within a time limit, and in its sandbox. A cell
+  does not run where there is no sandbox.
 - `hmd lint` from `doc/` must pass. `hql render` re-renders the generated
   views, with HQL 0.8.0 or later.
 

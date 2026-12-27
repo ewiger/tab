@@ -52,12 +52,11 @@ messages.
 | backlog | **Report a broken seal as it happens.** Tell the person when a sealed generation changes, as a feedback file changed outside Tab is told | Today a broken seal shows only when Hive is read | [[tab-0008#sealing]] |
 | backlog | **Hive on the command line.** The hive of a project as a command, with `--json` | The API serves it; no command does yet | [[tab-0010#the-api]] |
 | backlog | **The domain model.** Attributes and relationships of each entity, once a proposal specifies them | Issue 0005. What the code has today is in [[models/domain/entities]] | [[tab-0001#the-domain-vocabulary]] |
-| todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | Today the last save wins, and an agent's edit can be lost. Issue 0024. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
-| todo | **Run an HQL cell of a card.** A route that runs one cell through `hql` in the project's own context, and saves its output through the vault's write checks | Issue 0014. Only when a person asks | [[tab-0012#the-editor]] |
+| todo | **Refuse a save over a changed card.** A card is served with a revision, and a save names the one it started from | The save takes the revision it started from in `If-Match`, and running a cell uses it. The editor of last resort and moving an issue do not yet. Issue 0024. Needs no other choice of the record | [[tab-0012#saving-without-losing-an-edit]] |
+| backlog | **Run an HQL cell on Linux and Windows.** Cells run in a sandbox, which Tab has on macOS alone | Issue 0014. Without a sandbox the run is refused | [[tab-0012#the-editor]] |
 | todo | **Messages that arrive.** One log in SQLite, a position for each member of a channel, and a state for each message | Issue 0026. Waits on the owner accepting the record | [[tab-0013#the-log]], [[tab-0013#delivery]] |
 | todo | **A token for the server.** One for the person's page, and one for each agent that carries its name | Issue 0032. The terminal and the messages need it | [[tab-0013#who-is-writing]], [[tab-0012#security-considerations]] |
 | doing | **Files and language servers for the editor.** Reads and writes of any project file by revision, and a bridge to each language server | Issue 0025. `code/server.mjs` does this today, beside `tab`, for every registered project. It moves into `tab`, after the token | [[tab-0012#the-editor]] |
-| todo | **Draw D2 and Mermaid diagrams** with `d2` and `merman-cli`, within a time limit | Issue 0033 | [[tab-0012#the-editor]] |
 | backlog | **Several agents**, each with a name and, when wanted, a worktree of its own | Issue 0027. Waits on the messages | [[tab-0012#the-agents]] |
 | backlog | **The steps of an agent's work, and HQL over them** | Issues 0029 and 0030. Waits on the messages | [[tab-0013#the-steps-of-the-work]], [[tab-0013#queries]] |
 | todo | **The server reaches the orchestrator.** A question asked in Tab, such as for a status, is delivered to it and not only written in the discussion | Issue 0021. The chat reaches it, through `session/`; `tab serve` does not | [[tab-0012#the-orchestrator]] |
@@ -94,6 +93,17 @@ messages.
 
 ## Done
 
+- **Running a card's HQL cells** — `POST /api/projects/{p}/runs` runs one cell
+  with those it reads, or all of them, through `hql render`, ended after 30
+  seconds. It runs in macOS's sandbox: a cell reads the project and nothing else
+  of the person's, not its `.env` files or `.git/`; writes no file, starts no
+  program and has no network. `hql` itself holds a card to the files of its own
+  folder. The route writes nothing [[/issues/0014-hypermarkdown-and-hql-in-knowledge]].
+- **Drawing diagrams** — `POST /api/diagrams` draws D2 and Mermaid with `d2` and
+  `merman-cli` in the same sandbox, each ended after 5 seconds. A program is
+  the one named in `TAB_D2` or `TAB_MERMAN`, else the one on the `PATH`, else the one
+  the HyperMarkDown extension of VS Code carries
+  [[/issues/0033-diagrams-and-the-graph-of-the-vault]].
 - **The first release** — `tab-ai` 0.1.0 on crates.io, which installs the command
   `tab` with the built web UI in it. [[tab-0007#the-program]]
 - **CI** — every push to `main` and every pull request to it is formatted, linted
@@ -237,6 +247,8 @@ cargo test
 
 ## Changelog
 
+- 2026-12-27: HQL cells run and diagrams are drawn, in a sandbox (issues 0014 and
+  0033); a save can name the revision it started from (issue 0024).
 - 2026-12-27: `GET /api/projects/{p}/sources` serves the text of every card at once, for
   a page that shows a card with the cards it embeds (issue 0014).
 - 2026-12-27: the editor's files and language servers come from `code/`, a Node process, until

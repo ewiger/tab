@@ -622,6 +622,114 @@ async fn the_text_of_every_card_is_served_at_once() {
 }
 
 #[tokio::test]
+async fn a_save_that_names_a_revision_is_refused_over_a_changed_card() {
+    let (config, _work, root) = setup();
+    let file = root.join("doc/alpha.hmd");
+    std::fs::write(&file, "one\n").unwrap();
+    // The SHA-256 of "one\n".
+    let revision = "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806";
+    let save = |text: &str| {
+        Call::new("PUT", "/api/projects/p/cards/alpha.hmd")
+            .header("if-match", revision)
+            .text(text)
+    };
+    let (status, body) = save("two\n").send(config.path()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = save("three\n").send(config.path()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(body["reason"], "changed");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "two\n");
+}
+
+async fn run_cell(config: &std::path::Path, source: &str) -> (StatusCode, serde_json::Value) {
+    Call::new("POST", "/api/projects/p/runs")
+        .json(&serde_json::json!({ "path": "alpha.hmd", "source": source }))
+        .send(config)
+        .await
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn a_cell_runs_and_reaches_nothing_but_the_project() {
+    let (config, work, root) = setup();
+    let before = std::fs::read_to_string(root.join("doc/alpha.hmd")).unwrap();
+    let cell = |code: &str| format!("# A\n\n```hql#eval\n{code}\n```\n");
+    let (status, body) = run_cell(config.path(), &cell("1 + 2")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["cells"][0]["status"], "ok", "{body}");
+    assert_eq!(body["cells"][0]["markdown"], "3");
+
+    let work = work.path().canonicalize().unwrap();
+    std::fs::write(work.join("secret.txt"), "secret\n").unwrap();
+    std::fs::write(root.join("doc/.env"), "secret\n").unwrap();
+    std::fs::write(root.join("doc/open.txt"), "open\n").unwrap();
+    let read = |path: std::path::PathBuf| {
+        cell(&format!(
+            "source(file({:?}), Lines) | List",
+            path.display().to_string()
+        ))
+    };
+    let (_, body) = run_cell(
+        config.path(),
+        &read(root.canonicalize().unwrap().join("doc/open.txt")),
+    )
+    .await;
+    assert_eq!(body["cells"][0]["status"], "ok", "{body}");
+    for path in [
+        work.join("secret.txt"),
+        root.canonicalize().unwrap().join("doc/.env"),
+    ] {
+        let (_, body) = run_cell(config.path(), &read(path)).await;
+        assert_eq!(body["cells"][0]["status"], "error", "{body}");
+    }
+    let written = root.canonicalize().unwrap().join("written.txt");
+    let (_, body) = run_cell(
+        config.path(),
+        &cell(&format!(
+            "[\"a\"] | target(file({:?}), Lines)",
+            written.display().to_string()
+        )),
+    )
+    .await;
+    assert_eq!(body["cells"][0]["status"], "error", "{body}");
+    assert!(!written.exists());
+    let (_, body) = run_cell(
+        config.path(),
+        &cell("from io.process import *\nrun(command(\"/bin/echo\", [\"hi\"]))"),
+    )
+    .await;
+    assert!(!body.to_string().contains("ok(Output"), "{body}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("doc/alpha.hmd")).unwrap(),
+        before
+    );
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tokio::test]
+async fn no_cell_runs_without_a_sandbox() {
+    let (config, _work, _root) = setup();
+    let (status, _) = run_cell(config.path(), "```hql#eval\n1\n```\n").await;
+    assert_eq!(status, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn a_run_names_a_card_of_the_vault_and_a_cell_by_its_name() {
+    let (config, _work, _root) = setup();
+    for body in [
+        serde_json::json!({ "path": "../outside.hmd", "source": "" }),
+        serde_json::json!({ "path": "nope.hmd", "source": "" }),
+        serde_json::json!({ "path": "alpha.hmd", "source": "", "cell": "--write=x" }),
+    ] {
+        let (status, answer) = Call::new("POST", "/api/projects/p/runs")
+            .json(&body)
+            .send(config.path())
+            .await;
+        assert!(status.is_client_error(), "{answer}");
+    }
+}
+
+#[tokio::test]
 async fn card_writes_outside_the_vault_or_into_discussions_are_refused() {
     let (config, work, root) = setup();
     let cases = [

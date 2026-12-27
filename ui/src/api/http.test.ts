@@ -111,6 +111,19 @@ describe("the HTTP client's routes", () => {
     await new HttpClient("http://127.0.0.1:7340/api").health();
     expect(calls[0]?.url).toBe("http://127.0.0.1:7340/api/health");
   });
+
+  it("asks for a drawing and a run, and saves over the text it started from", async () => {
+    answer = json(200, {});
+    await client.draw("d2", "a");
+    await client.runCells("tab", { path: "a.hmd", source: "" });
+    await client.saveCard("tab", "a.hmd", "b", "abc");
+    expect(calls.map((c) => [c.method, c.url, c.body])).toEqual([
+      ["POST", "/api/diagrams", '{"engine":"d2","source":"a"}'],
+      ["POST", "/api/projects/tab/runs", '{"path":"a.hmd","source":""}'],
+      ["PUT", "/api/projects/tab/cards/a.hmd", "b"],
+    ]);
+    expect(calls[2]?.headers["If-Match"]).toBe('"abc"');
+  });
 });
 
 describe("the HTTP client's errors", () => {

@@ -85,6 +85,53 @@ describe("a card as HyperMarkDown", () => {
     expect(shown.textContent).toContain("select title");
   });
 
+  it("runs a cell when asked, and saves its output and nothing else", async () => {
+    const source = `# C\n\nBefore.\n\n${cell("0000")}\nAfter.\n`;
+    const { client, body } = await show({ "r.hmd": source });
+    const { scanCells, sha256 } = await import("./core");
+    const hash = scanCells(source).cells[0]?.hash ?? "";
+    const ran = vi.fn(async () => ({ cells: [{ index: 0, id: null, hash, status: "ok", markdown: "| title |\n| --- |\n| Two |" }] }));
+    client.runCells = ran;
+    const save = vi.spyOn(client, "saveCard");
+    expect(ran).not.toHaveBeenCalled();
+    await userEvent.click(within(body).getByRole("button", { name: "Run" }));
+    expect(await within(body).findByRole("cell", { name: "Two" })).toBeTruthy();
+    expect(within(body).queryByText(/stale/)).toBeNull();
+    expect((save.mock.calls[0] as unknown[])[3]).toBe(sha256(source));
+    const now = (await client.card("tab", "r.hmd")).source;
+    expect(now).toContain("Before.");
+    expect(now.endsWith("<!-- /hql:output -->\n\nAfter.\n")).toBe(true);
+    expect(now).not.toContain("| One |");
+  });
+
+  it("says why a cell failed, and leaves the card as it was", async () => {
+    const source = `# C\n\n${cell("0000")}`;
+    const { client, body } = await show({ "r.hmd": source });
+    const { scanCells } = await import("./core");
+    const hash = scanCells(source).cells[0]?.hash ?? "";
+    client.runCells = async () => ({ cells: [{ index: 0, id: null, hash, status: "error", markdown: "", diagnostics: [{ message: "no such name" }] }] });
+    await userEvent.click(within(body).getByRole("button", { name: "Run" }));
+    expect((await within(body).findByRole("alert")).textContent).toBe("no such name");
+    client.runCells = async () => ({ cells: [{ index: 0, id: null, hash: "another", status: "ok", markdown: "x" }] });
+    await userEvent.click(within(body).getByRole("button", { name: "Run" }));
+    expect(await within(body).findByText(/nothing was written/)).toBeTruthy();
+    expect((await client.card("tab", "r.hmd")).source).toBe(source);
+  });
+
+  it("draws a diagram as an image, and shows its source when it does not draw", async () => {
+    const draw = vi.spyOn(FixtureClient.prototype, "draw").mockImplementation((async (engine: string) =>
+      engine === "mermaid" ? { svg: '<svg viewBox="0 0 120 40"><script>alert(1)</script></svg>' } : { failure: "d2 is not installed" }) as never);
+    const { body } = await show({ "d.hmd": "# D\n\n```mermaid#show\nflowchart LR\nA-->B\n```\n\n```d2#show\na -> b\n```\n" });
+    const image = await within(body).findByRole("img", { name: "Mermaid diagram" });
+    expect(image.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    expect(image.getAttribute("width")).toBe("120");
+    expect(body.querySelector("script, svg")).toBeNull();
+    expect(await within(body).findByText("d2 is not installed")).toBeTruthy();
+    expect(body.textContent).toContain("a -> b");
+    expect(body.textContent).not.toContain("flowchart LR");
+    draw.mockRestore();
+  });
+
   it("goes to the heading or the block that a link names", async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;

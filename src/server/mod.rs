@@ -32,7 +32,7 @@ use crate::projects::{Project, ProjectName, RegistryError};
 use crate::settings::{PersonName, SettingsView};
 use crate::ui::Ui;
 use crate::workspace::{OpenProject, Workspace};
-use crate::{agents, cards, create, discussions, feedback, join, stream};
+use crate::{agents, cards, cells, create, diagrams, discussions, feedback, join, stream};
 
 /// The address the server binds when neither `--addr` nor `TAB_ADDR` names
 /// one. Loopback only: the local application is not reachable from other
@@ -570,12 +570,38 @@ async fn card_detail(
 async fn card_save(
     State(state): State<AppState>,
     Path((p, path)): Path<(String, String)>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Response {
     blocking(StatusCode::OK, move || {
+        // The revision the text started from, when the page names one.
+        let revision = match headers.get(header::IF_MATCH) {
+            Some(value) => Some(
+                value
+                    .to_str()
+                    .map_err(|_| Error::bad_request("unreadable If-Match header"))?
+                    .trim_matches('"'),
+            ),
+            None => None,
+        };
         let source = std::str::from_utf8(&body)
             .map_err(|_| Error::bad_request("the card's source must be UTF-8 text"))?;
-        cards::save(&state.workspace.project(&p)?, &path, source)
+        cards::save(&state.workspace.project(&p)?, &path, source, revision)
+    })
+    .await
+}
+
+/// Runs HQL cells of a card, because a person pressed Run.
+async fn cell_run(State(state): State<AppState>, Path(p): Path<String>, body: Bytes) -> Response {
+    blocking(StatusCode::OK, move || {
+        cells::run(&state.workspace.project(&p)?, &parse_body(&body)?)
+    })
+    .await
+}
+
+async fn diagram(body: Bytes) -> Response {
+    blocking(StatusCode::OK, move || {
+        Ok(diagrams::draw(&parse_body(&body)?))
     })
     .await
 }
@@ -702,6 +728,8 @@ pub fn app_with_ui(config_dir: PathBuf, addr: SocketAddr, options: Options, ui: 
         .route("/api/projects/{p}/agents/{name}/wait", get(agent_wait))
         .route("/api/projects/{p}/cards", get(card_list))
         .route("/api/projects/{p}/sources", get(card_sources))
+        .route("/api/projects/{p}/runs", axum::routing::post(cell_run))
+        .route("/api/diagrams", axum::routing::post(diagram))
         .route(
             "/api/projects/{p}/cards/{*path}",
             get(card_detail).put(card_save),

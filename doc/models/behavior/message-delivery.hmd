@@ -13,7 +13,7 @@ are two ways, and they do not meet.
 
 ## Through a discussion
 
-```mermaid
+```mermaid#show
 sequenceDiagram
     participant J as Jo, a person
     participant T as tab

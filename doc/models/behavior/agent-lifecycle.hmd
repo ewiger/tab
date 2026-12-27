@@ -18,7 +18,7 @@ and by the entries it writes. The rest of this card is about the orchestrator.
 
 ## Its states
 
-```mermaid
+```mermaid#show
 stateDiagram-v2
     [*] --> ended
     ended --> starting: start or resume

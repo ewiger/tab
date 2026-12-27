@@ -6,7 +6,7 @@ How files that agents and people write become a stream that Tab shows.
 
 ## The path
 
-```mermaid
+```mermaid#show
 flowchart LR
     A["an agent's file<br/>alice.hmd"] -->|agent line| R[the reader]
     H["a person's file<br/>feedback/jo.hmd"] -->|human line| R

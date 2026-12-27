@@ -1,6 +1,6 @@
 ---
 type: TabKanbanCard
-column: todo
+column: doing
 priority: 2
 opened: 2026-12-27
 ---
@@ -8,11 +8,11 @@ opened: 2026-12-27
 
 ## What
 
-A `d2#show` or `mermaid#show` fence is shown as source, and there is no picture of how
-the cards of a vault link to each other. The HyperMarkDown extension has both.
+Tab draws the `d2#show` and `mermaid#show` fences of a card. There is no picture yet of
+how the cards of a vault link to each other, which the HyperMarkDown extension has.
 
-- **Diagrams.** `tab` draws them with `d2` and `merman-cli`, which a person installs
-  beside it. The preview shows the drawing with its source behind a switch, and keeps
+- **Diagrams.** Built. `tab` draws them with `d2` and `merman-cli`, which a person installs
+  beside it, or which the HyperMarkDown extension of VS Code carries. The preview shows the drawing with its source behind a switch, and keeps
   the last good drawing, marked stale, while the source does not draw.
 - **The graph.** Cards as nodes, with links and embeds drawn apart: the whole vault, or
   one card and its neighbours. A click opens the card.

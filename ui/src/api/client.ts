@@ -24,6 +24,10 @@ import type {
   StreamError,
   WaitingList,
   VaultSources,
+  DiagramEngine,
+  Drawing,
+  RunAnswer,
+  RunRequest,
 } from "./types";
 
 /** Where a stream stands: opening, open, or waiting to open again after it dropped. */
@@ -111,8 +115,12 @@ export interface TabClient {
   sources(project: string): Promise<VaultSources>;
   /** `GET /api/projects/{p}/cards/{path}` */
   card(project: string, path: string): Promise<Card>;
-  /** `PUT /api/projects/{p}/cards/{path}` with the whole source; creates the card if it is missing. */
-  saveCard(project: string, path: string, source: string): Promise<Card>;
+  /** `PUT /api/projects/{p}/cards/{path}` with the whole source; creates the card if it is missing. With the SHA-256 of the text it started from it is refused, 409, once the card has changed. */
+  saveCard(project: string, path: string, source: string, revision?: string): Promise<Card>;
+  /** `POST /api/projects/{p}/runs`: runs HQL cells of a card, and writes nothing. */
+  runCells(project: string, request: RunRequest): Promise<RunAnswer>;
+  /** `POST /api/diagrams` */
+  draw(engine: DiagramEngine, source: string): Promise<Drawing>;
 
   /** `GET /api/projects/{p}/boards`: the project's boards, by path; none when no card is typed as an issue. */
   boards(project: string): Promise<Board[]>;

@@ -5,14 +5,15 @@
 
 use std::fmt;
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::Path;
-use std::process::{Child, Command, ExitStatus, Stdio};
-use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::Value;
+
+use crate::program::{self, RunError};
 
 /// The environment variable that names the `hql` program, for one that is
 /// not on the `PATH`.
@@ -111,10 +112,11 @@ pub(crate) fn read(root: &Path) -> Result<Answer, HqlError> {
         fs::write(directory.join(name), text)?;
     }
 
-    let program = std::env::var_os(HQL_ENV)
+    let hql = std::env::var_os(HQL_ENV)
         .filter(|p| !p.is_empty())
         .unwrap_or_else(|| "hql".into());
-    let child = Command::new(program)
+    let mut command = Command::new(hql);
+    command
         .args(["run", "--bare", "--to", "json", "--compact"])
         .args(["--diagnostics-format", "json", "--vault"])
         .arg(root)
@@ -123,21 +125,24 @@ pub(crate) fn read(root: &Path) -> Result<Answer, HqlError> {
         .arg(directory.join(PROGRAM))
         .current_dir(modules.path())
         .env_remove("HQL_CONTEXT")
-        .env_remove("HQL_BACKEND")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| match e.kind() {
-            io::ErrorKind::NotFound => HqlError(format!("hql is not installed. {NEEDS_HQL}")),
-            _ => HqlError(format!("hql did not start: {e}. {NEEDS_HQL}")),
-        })?;
-    let (status, out, err) = finish(child)?;
+        .env_remove("HQL_BACKEND");
+    let output = program::run(&mut command, &[], TIMEOUT).map_err(|e| match e {
+        RunError::Io(e) if e.kind() == io::ErrorKind::NotFound => {
+            HqlError(format!("hql is not installed. {NEEDS_HQL}"))
+        }
+        RunError::Io(e) => HqlError(format!("hql did not run: {e}. {NEEDS_HQL}")),
+        RunError::TooLong(limit) => HqlError(format!(
+            "hql took longer than {} seconds to read the board",
+            limit.as_secs()
+        )),
+    })?;
+    let out = String::from_utf8_lossy(&output.stdout);
+    let err = String::from_utf8_lossy(&output.stderr);
     let diagnostics: Vec<Diagnostic> = err
         .lines()
         .filter_map(|line| serde_json::from_str(line).ok())
         .collect();
-    if !status.success() {
+    if !output.status.success() {
         let why = diagnostics
             .iter()
             .map(|d| d.message.as_str())
@@ -161,46 +166,4 @@ pub(crate) fn read(root: &Path) -> Result<Answer, HqlError> {
         })
         .collect();
     Ok(answer)
-}
-
-/// Waits for the child, reading both of its outputs, and stops it when it
-/// takes longer than [`TIMEOUT`].
-fn finish(mut child: Child) -> Result<(ExitStatus, String, String), HqlError> {
-    let out = drain(child.stdout.take());
-    let err = drain(child.stderr.take());
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        if started.elapsed() > TIMEOUT {
-            child.kill()?;
-            child.wait()?;
-            return Err(HqlError(format!(
-                "hql took longer than {} seconds to read the board",
-                TIMEOUT.as_secs()
-            )));
-        }
-        thread::sleep(Duration::from_millis(2));
-    };
-    Ok((status, collect(out)?, collect(err)?))
-}
-
-type Reader = JoinHandle<io::Result<Vec<u8>>>;
-
-fn drain(pipe: Option<impl Read + Send + 'static>) -> Reader {
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            pipe.read_to_end(&mut bytes)?;
-        }
-        Ok(bytes)
-    })
-}
-
-fn collect(reader: Reader) -> Result<String, HqlError> {
-    let bytes = reader
-        .join()
-        .map_err(|_| HqlError("hql's output could not be read".to_owned()))??;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
 }

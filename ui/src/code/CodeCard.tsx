@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { errorMessage } from "../api/errors";
 import { EditorPlace, KeysPicker, useEngine } from "./CodeEditor";
 import { codeApi } from "./api";
@@ -25,7 +25,7 @@ function leave(engine: Engine, left: () => void): void {
 }
 
 /** A card's source in the code editor, in the place of the card. */
-export function CodeCard({ project, path, onFailed, onLeft, onOther }: { project: string; path: string; onFailed: (error: string) => void; onLeft: () => void; onOther: (path: string) => void }) {
+export function CodeCard({ project, path, line, onFailed, onLeft, onOther }: { project: string; path: string; /** The line at the top, kept up to date for whoever shows the card next. */ line: RefObject<number>; onFailed: (error: string) => void; onLeft: () => void; onOther: (path: string) => void }) {
   const { engine: state, note, keys, setKeys } = useEngine(project);
   const engine = state.state === "ready" ? state.engine : null;
   const other = useRef(onOther);
@@ -40,6 +40,7 @@ export function CodeCard({ project, path, onFailed, onLeft, onOther }: { project
     let stop = () => {};
     engine.open(path).then(
       () => {
+        if (live && line.current > 1) engine.goTo(line.current);
         // A link that was followed from the text leads to another card or file. Nothing else leaves the card.
         const acted = () => navigator.userActivation?.isActive === true && document.activeElement?.closest("[data-editor]") != null;
         if (live) stop = engine.onActive((active) => active !== null && active !== path && acted() && other.current(active));
@@ -50,7 +51,13 @@ export function CodeCard({ project, path, onFailed, onLeft, onOther }: { project
       live = false;
       stop();
     };
-  }, [engine, path, onFailed]);
+  }, [engine, path, line, onFailed]);
+  useEffect(() => {
+    if (engine === null) return;
+    return () => {
+      line.current = engine.topLine();
+    };
+  }, [engine, line]);
   // What is typed and not saved yet is saved on the way out, and then the card is read again.
   const left = useRef(onLeft);
   left.current = onLeft;
@@ -60,12 +67,12 @@ export function CodeCard({ project, path, onFailed, onLeft, onOther }: { project
   }, [state, onFailed]);
   return (
     <div className="code code--card">
+      {engine === null ? <p className="muted">Loading the editor…</p> : <EditorPlace engine={engine} />}
       <div className="code__bar">
         <span className="small muted">{note ?? "Saved as you type."}</span>
         <span className="code__space" />
         <KeysPicker keys={keys} onChange={setKeys} />
       </div>
-      {engine === null ? <p className="muted">Loading the editor…</p> : <EditorPlace engine={engine} />}
     </div>
   );
 }

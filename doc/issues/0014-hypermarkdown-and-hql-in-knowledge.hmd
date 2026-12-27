@@ -10,7 +10,7 @@ opened: 2026-12-26
 
 Tab shows a card as the VS Code extension does: with the cards it embeds, its
 maths, its callouts and the saved outputs of its HQL cells. What is left is to
-run a cell from Tab, and to show images.
+show images, and to run cells on Linux and Windows.
 
 The work, in this order:
 
@@ -22,13 +22,20 @@ The work, in this order:
 2. **HQL cells, read.** Built. The saved output comes first and the code on
    request, a hidden cell is hidden, and an output is marked stale once its
    code has changed. A change in the data a cell reads is not noticed.
-3. **HQL cells, run.** A route that runs one cell through `hql render` in the
-   project's own context, so that a cell can import the project's modules, and
-   saves the output through the vault's write checks. A button on the cell
-   calls it. It waits on [[/issues/0032-a-token-for-tabs-server|the token]],
-   since it runs a program.
+3. **HQL cells, run.** Built. *Run* on a cell calls a route that runs it through
+   `hql render` in the project's own context, and the page saves the output
+   over the text the run started from, or not at all.
 4. **Images.** A local image shows as its name, and one on the web as a link,
    so that opening a card tells no other site of it.
+
+**What a cell can reach.** HQL can read and write files, use the network and
+start programs, so without a bound *Run* would be a shell behind Tab's address,
+which the owner has ruled out. `hql` starts no program for a card that its
+project does not allow, and reads for it only files in the card's own folder. Tab adds
+macOS's sandbox around it: the cell reads the project, but not its `.env` files
+or `.git/`; it writes nothing, starts nothing, and has no network. On a system
+where Tab has no sandbox, no cell runs. With that bound the run does not wait on
+[[/issues/0032-a-token-for-tabs-server|the token]].
 
 This is a part of [[/issues/0025-the-code-editor|the code editor]], whose preview uses
 the same renderer. Diagrams are in

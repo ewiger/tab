@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { splitFrontmatter } from "../api/derive";
 import type { Card, CardListItem, GitState } from "../api/types";
-import { HyperCard } from "../hyper/HyperCard";
+import { HyperCard, topLineOf } from "../hyper/HyperCard";
+import { useVault } from "../hyper/vault";
 import { useApp, useAsync } from "../lib/app";
 import { dirname } from "../lib/paths";
 import { hrefFor, navigate } from "../lib/router";
@@ -138,6 +139,10 @@ function CardPanel({ card, project, titles }: { card: Card; project: string; tit
 function CardView({ project, path, at, titles }: { project: string; path: string; at: string | undefined; titles: Map<string, string> }) {
   const { client, changed } = useApp();
   const card = useAsync((c) => c.card(project, path), [project, path]);
+  const vault = useVault(project);
+  // The line at the top of the card, kept from its text to its source and back.
+  const line = useRef(1);
+  const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [source, setSource] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -152,6 +157,8 @@ function CardView({ project, path, at, titles }: { project: string; path: string
   useEffect(() => {
     setEditing(false);
     setError(null);
+    line.current = 1;
+    scroller.current?.scrollTo?.(0, 0);
   }, [path]);
 
   if (card.state === "loading") return <Workspace title="Card"><Loading /></Workspace>;
@@ -164,6 +171,7 @@ function CardView({ project, path, at, titles }: { project: string; path: string
     setError(null);
     const vault = (await client.projects().catch(() => [])).find((p) => p.name === project)?.vault ?? null;
     const at = await codePath(project, vault, path);
+    line.current = scroller.current === null ? 1 : topLineOf(scroller.current);
     if (at !== null) return setVaultAt(at.slice(0, at.length - path.length));
     setSource(c.source);
     setEditing(true);
@@ -192,7 +200,7 @@ function CardView({ project, path, at, titles }: { project: string; path: string
         <header className="card-view__head">
           <div>
             <p className="card-view__path muted">{c.path}</p>
-            {(editing || !/^#\s/m.test(body)) && <h1 className="card-view__title">{c.title}</h1>}
+            {!/^#\s/m.test(body) && <h1 className="card-view__title">{c.title}</h1>}
           </div>
           <div className="card-view__actions">
             {editing ? (
@@ -217,12 +225,12 @@ function CardView({ project, path, at, titles }: { project: string; path: string
           </p>
         )}
         {inEditor !== null ? (
-          <CodeCard project={project} path={inEditor} onFailed={editorFailed} onLeft={changed} onOther={leaveFor} />
+          <CodeCard project={project} path={inEditor} line={line} onFailed={editorFailed} onLeft={changed} onOther={leaveFor} />
         ) : editing ? (
           <textarea className="card-editor" aria-label="Card source" value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
         ) : (
-          <div className="card-view__body">
-            <HyperCard project={project} card={c} at={at} />
+          <div className="card-view__body" ref={scroller}>
+            <HyperCard project={project} card={c} vault={vault} at={at} line={line} />
           </div>
         )}
       </article>

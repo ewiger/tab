@@ -65,6 +65,10 @@ export interface Engine {
   setLook(look: Look): void;
   /** In a card's place it shows the text alone: no tabs, no path, no line numbers. */
   setInline(inline: boolean): void;
+  /** The first line in view, from 1. */
+  topLine(): number;
+  /** Brings a line to the top of the view. */
+  goTo(line: number): void;
   setKeys(keys: Keys): void;
 }
 
@@ -95,6 +99,14 @@ const changing = (look: Look, inline: boolean) => ({
   "editor.lineNumbers": inline ? "off" : "on",
   "editor.folding": !inline,
   "editor.stickyScroll.enabled": !inline,
+  // In a card's place its text starts where the card's does, on the page's own ground (`.card-view`).
+  "editor.glyphMargin": !inline,
+  "editor.lineDecorationsWidth": inline ? 38 : 10,
+  "editor.padding.top": inline ? 16 : 0,
+  "editor.fontSize": inline ? 14 : 12,
+  "editor.lineHeight": inline ? 1.6 : 0,
+  "editor.renderLineHighlight": inline ? "none" : "line",
+  "workbench.colorCustomizations": inline ? { "editor.background": look === "dark" ? "#1b1d20" : "#f5f2eb", "editorGutter.background": look === "dark" ? "#1b1d20" : "#f5f2eb" } : {},
 });
 
 const settings = (look: Look) => ({
@@ -198,6 +210,11 @@ async function start(project: string, look: Look, note: (words: string) => void)
     },
     pick() {
       void vscode.commands.executeCommand("workbench.action.quickOpen");
+    },
+    topLine: () => (vscode.window.activeTextEditor?.visibleRanges[0]?.start.line ?? 0) + 1,
+    goTo(line) {
+      const at = new vscode.Position(line - 1, 0);
+      vscode.window.activeTextEditor?.revealRange(new vscode.Range(at, at), vscode.TextEditorRevealType.AtTop);
     },
     setLook: (next) => show({ look: next }),
     setInline: (inline) => show({ inline }),

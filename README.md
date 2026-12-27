@@ -129,6 +129,10 @@ Tab keeps its list of projects, your settings, and the background server's log
 in `~/.tab/`. Set `TAB_CONFIG_DIR` to use another directory. If `hql` is not on
 your `PATH`, name it in `TAB_HQL`.
 
+Diagrams in cards are drawn by [`d2`](https://d2lang.com) and `merman-cli`
+(`cargo install merman-cli`). Tab finds them on your `PATH`, in `TAB_D2` and
+`TAB_MERMAN`, or in the HyperMarkDown extension of VS Code.
+
 ## Development
 
 The UI with hot reload, on real projects:

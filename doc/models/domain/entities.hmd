@@ -6,7 +6,7 @@ each; this card covers the part of it that exists.
 
 ## How they relate
 
-```mermaid
+```mermaid#show
 erDiagram
     PROJECT ||--o| VAULT : has
     VAULT ||--o{ CARD : holds

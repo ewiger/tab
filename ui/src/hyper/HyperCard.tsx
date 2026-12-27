@@ -1,14 +1,24 @@
-import type { Block, CellBlock, DiagramBlock, DocumentIR, EmbedBlock } from "@hypermarkdown/core";
-import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import type { Block, CellBlock, DocumentIR, EmbedBlock } from "@hypermarkdown/core";
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { splitFrontmatter } from "../api/derive";
 import type { Card } from "../api/types";
 import { Markdown } from "../components/Markdown";
+import { useApp, type Async } from "../lib/app";
 import { hrefFor } from "../lib/router";
 import { Loading } from "../screens/common";
 import { fitHtml, type Links } from "./html";
-import { lineOf, renderCard, useVault, type OpenVault } from "./vault";
+import { Diagram } from "./Diagram";
+import { runCell } from "./run";
+import { lineOf, renderCard, type OpenVault } from "./vault";
 
 const LinksContext = createContext<Links | null>(null);
+
+/** Runs a cell of the card on show, by its place in it, and says what went wrong, or null. */
+interface Runs {
+  card: string;
+  run: (index: number) => Promise<string | null>;
+}
+const RunContext = createContext<Runs | null>(null);
 
 const Html = memo(function Html({ html, from }: { html: string; from: string }) {
   const links = useContext(LinksContext);
@@ -49,10 +59,21 @@ function stateOf({ output }: CellBlock): { text: string; tone: "stale" | "error"
   return null;
 }
 
-/** An HQL cell: the output saved in the card, and its code when asked for. Nothing runs here. */
+/** An HQL cell: the output saved in the card, and its code when asked for. It runs when Run is pressed and at no other time. */
 function Cell({ block, from }: { block: CellBlock; from: string }) {
   const [code, setCode] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const runs = useContext(RunContext);
   if (block.hidden) return null;
+  // The cell of an embedded card is run where it is written.
+  const canRun = runs !== null && runs.card === from;
+  async function run() {
+    setRunning(true);
+    setTrouble(null);
+    setTrouble((await runs?.run(block.index)) ?? null);
+    setRunning(false);
+  }
   const state = stateOf(block);
   return (
     <section className={`hyper-cell${state === null ? "" : ` hyper-cell--${state.tone}`}`} aria-label={`HQL cell ${block.id ?? block.index + 1}`} data-line={block.span.line}>
@@ -65,7 +86,23 @@ function Cell({ block, from }: { block: CellBlock; from: string }) {
         <button type="button" className="button button--small button--quiet" aria-expanded={code} onClick={() => setCode(!code)}>
           {code ? "Hide code" : "Code"}
         </button>
+        {canRun && (
+          <button
+            type="button"
+            className="button button--small"
+            disabled={running}
+            title="Runs in a sandbox: it can read this project, but cannot write files, use the network or start programs. Tab saves the output in the card."
+            onClick={() => void run()}
+          >
+            {running ? "Running…" : "Run"}
+          </button>
+        )}
       </header>
+      {trouble !== null && (
+        <p className="form-error hyper-cell__trouble" role="alert">
+          {trouble}
+        </p>
+      )}
       {code && (
         <pre className="hyper-cell__source">
           <code>{block.source}</code>
@@ -73,17 +110,6 @@ function Cell({ block, from }: { block: CellBlock; from: string }) {
       )}
       {block.output !== null && <Blocks blocks={block.output.blocks} from={from} />}
     </section>
-  );
-}
-
-function Diagram({ block }: { block: DiagramBlock }) {
-  return (
-    <figure className="hyper-diagram" data-line={block.span.line}>
-      <pre>
-        <code>{block.source}</code>
-      </pre>
-      <figcaption>{block.language.replace(/#.*/, "")} diagram, as source: Tab does not draw it yet</figcaption>
-    </figure>
   );
 }
 
@@ -130,7 +156,27 @@ function elementAt(root: HTMLElement, line: number): Element | null {
   return found;
 }
 
-function Rendered({ vault, card, project, at }: { vault: OpenVault; card: Card; project: string; at: string | undefined }) {
+/** The line of the card at the top of what scrolls it, or 1 at its beginning. */
+export function topLineOf(scroller: HTMLElement): number {
+  if (scroller.scrollTop < 8) return 1;
+  const top = scroller.getBoundingClientRect().top;
+  for (const el of scroller.querySelectorAll<HTMLElement>("[data-line]")) {
+    if (el.closest(".hyper-embed") === null && el.getBoundingClientRect().bottom > top + 4) return Number(el.dataset.line);
+  }
+  return 1;
+}
+
+interface Shown {
+  project: string;
+  card: Card;
+  /** The place in the card that the address names. */
+  at?: string | undefined;
+  /** The line to start at, for a card shown again after its source was. */
+  line?: RefObject<number> | undefined;
+}
+
+function Rendered({ vault, card, project, at, line }: Shown & { vault: OpenVault }) {
+  const { client, changed } = useApp();
   const root = useRef<HTMLDivElement>(null);
   const links = useMemo<Links>(
     () => ({
@@ -157,12 +203,30 @@ function Rendered({ vault, card, project, at }: { vault: OpenVault; card: Card; 
     if (line !== null && root.current !== null) elementAt(root.current, line)?.scrollIntoView({ block: "start" });
   }, [vault, card.path, at]);
 
+  useLayoutEffect(() => {
+    if (root.current !== null && line !== undefined && line.current > 1) elementAt(root.current, line.current)?.scrollIntoView({ block: "start" });
+  }, [line]);
+
+  const runs = useMemo<Runs>(
+    () => ({
+      card: card.path,
+      async run(index) {
+        const trouble = await runCell(client, vault.core, project, card, index);
+        if (trouble === null) changed();
+        return trouble;
+      },
+    }),
+    [client, changed, vault, project, card],
+  );
+
   if (document === null) return <Plain card={card} project={project} />;
   return (
     <LinksContext value={links}>
+    <RunContext value={runs}>
       <div className="markdown hyper" ref={root} onClick={followFootnote}>
         <Blocks blocks={document.blocks} from={document.path} />
       </div>
+    </RunContext>
     </LinksContext>
   );
 }
@@ -180,12 +244,11 @@ function Plain({ card, project }: { card: Card; project: string }) {
 }
 
 /**
- * A card as HyperMarkDown: with the cards it embeds, its maths, its callouts
- * and the saved outputs of its HQL cells. `at` is the place in it to show.
+ * A card as HyperMarkDown: with the cards it embeds, its maths, its diagrams,
+ * its callouts and the saved outputs of its HQL cells.
  */
-export function HyperCard({ project, card, at }: { project: string; card: Card; at?: string | undefined }) {
-  const vault = useVault(project);
+export function HyperCard({ vault, ...shown }: Shown & { vault: Async<OpenVault> }) {
   if (vault.state === "loading") return <Loading />;
-  if (vault.state === "error") return <Plain card={card} project={project} />;
-  return <Rendered vault={vault.value} card={card} project={project} at={at} />;
+  if (vault.state === "error") return <Plain card={shown.card} project={shown.project} />;
+  return <Rendered vault={vault.value} {...shown} />;
 }

@@ -27,6 +27,8 @@ import type {
   SettingsRequest,
   WaitingList,
   VaultSources,
+  Drawing,
+  RunAnswer,
 } from "./types";
 import { waitingOnList, type FixtureDiscussion } from "../fixtures/build";
 import { fixtureDiscussions } from "../fixtures/discussions";
@@ -578,6 +580,14 @@ export class FixtureClient implements TabClient {
       card.title = heading === undefined ? nameOf(path) : heading.trim();
     }
     return this.card(project, path);
+  }
+
+  async runCells(): Promise<RunAnswer> {
+    throw new ApiError(409, "The prototype has no hql to run a cell with");
+  }
+
+  async draw(): Promise<Drawing> {
+    return { failure: "The prototype draws no diagrams" };
   }
 
   async boards(project: string): Promise<Board[]> {
