@@ -2,7 +2,7 @@
 # Runs what the voice button and the orchestrator need, beside Tab's page, in
 # the foreground: the orchestrator's server on 127.0.0.1:7342, and Tab's voice
 # and hearing on sockets that only you can open. The page is the one that dev.sh
-# serves on http://localhost:5173, and `dev.sh --voice` runs both. Ctrl-C ends
+# serves on http://localhost:5173, and `dev.sh` runs both. Ctrl-C ends
 # all three, and a running orchestrator with them.
 #
 # No orchestrator starts before its button is pressed. It then works in the

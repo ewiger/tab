@@ -1,36 +1,36 @@
 #!/bin/sh
-# Runs Tab for development in one terminal: builds `tab` and serves its API on
-# http://127.0.0.1:7340, the UI with hot reload on http://localhost:5173, and
-# the code editor's files on http://127.0.0.1:7343. Ctrl-C ends them all, and
-# when one of them ends, so do the others. A change in Rust needs a restart.
+# Runs all of Tab for development in one terminal: builds `tab` and serves its
+# API on http://127.0.0.1:7340, the UI with hot reload on http://localhost:5173,
+# the code editor's files on http://127.0.0.1:7343, and the voice button and the
+# orchestrator through workplace.sh. Ctrl-C ends them all, and when one of them
+# ends, so do the others. A change in Rust needs a restart.
 #
-#   dev.sh                     the API, the UI and the code editor
-#   dev.sh --voice [FOLDER]    and the voice button and the orchestrator, which
-#                              works in FOLDER; see workplace.sh
+#   dev.sh [FOLDER]            the orchestrator works in FOLDER, or in this checkout
+#   dev.sh --no-voice          without the voice button and the orchestrator
 #
-# FOLDER is this checkout unless it is given. The code editor works on every project
-# in Tab, and saves its files as you type.
+# The first run with voice downloads the speech models, about 2.7 GB in all. The
+# code editor works on every project in Tab, and saves its files as you type.
 set -eu
-voice=
+voice=yes
 folder=
-case " $* " in
-  *" --code "*)
-    echo "--code is gone: the code editor always starts, and works on every project in Tab." >&2
-    exit 2
-    ;;
-esac
-case "${1:-}" in
-  "") ;;
-  --voice)
-    voice=yes
-    folder=$(cd "${2:-$(dirname "$0")}" && pwd)
-    ;;
-  *) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 2 ;;
-esac
+for option in "$@"; do
+  case "$option" in
+    --no-voice) voice= ;;
+    # Both are on already. They were options once.
+    --voice | --code) ;;
+    -*) sed -n '2,/^set/s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *) folder=$option ;;
+  esac
+done
+folder=$(cd "${folder:-$(dirname "$0")}" && pwd)
+if [ -n "$voice" ] && [ "$(uname)" != Darwin ]; then
+  echo "The voice button and the orchestrator need macOS, so they are left out."
+  voice=
+fi
 cd "$(dirname "$0")"
 
 answers() { curl -s -o /dev/null --max-time 2 "$1"; }
-for at in http://127.0.0.1:7340/ http://localhost:5173/ http://127.0.0.1:7343/; do
+for at in http://127.0.0.1:7340/ http://localhost:5173/ http://127.0.0.1:7343/ ${voice:+http://127.0.0.1:7342/}; do
   if answers "$at"; then
     echo "Something answers on $at already. Stop it first." >&2
     exit 1

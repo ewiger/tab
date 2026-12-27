@@ -28,7 +28,8 @@ part is a module, not a crate of its own.
   `workplace.sh`: the orchestrator's server, and speech in both directions.
 - `code/` is a Node process for the code editor in `ui/src/code/`: files and
   language servers. `dev.sh` starts it.
-- `dev.sh` runs the API and the UI for development, and with `--voice` these too.
+- `dev.sh` runs the API, the UI and all of these for development; `--no-voice` leaves the
+  orchestrator and the speech out.
 - `trial/` holds the trials behind them and the code editor. Nothing in Tab
   uses it.
 

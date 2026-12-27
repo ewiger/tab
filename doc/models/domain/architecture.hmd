@@ -45,7 +45,7 @@ is so.
 | --- | --- | --- |
 | `tab serve` | `127.0.0.1:7340` | the person, `tab open`, or `dev.sh` |
 | The UI's development server | `localhost:5173` | `dev.sh` |
-| `session/`, the orchestrator's server | `127.0.0.1:7342` | `workplace.sh`, or `dev.sh --voice` |
+| `session/`, the orchestrator's server | `127.0.0.1:7342` | `workplace.sh`, or `dev.sh` |
 | `voice/` and `hearing/` | sockets in `~/.tab/run/` that only the person can open | the same |
 | `code/`, the editor's files and language servers | `127.0.0.1:7343` | `dev.sh` |
 

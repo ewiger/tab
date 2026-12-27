@@ -121,7 +121,7 @@ waits on the server's hive endpoints to run over HTTP.
   "emergency shutdown"; everything else is a message. *Permissions* sets what
   the orchestrator may do without asking: nothing, edits, or what Claude Code
   finds safe, and it can be changed in the middle of a conversation. While the chat is open the
-  context panel is folded, unless an issue is picked. It needs `dev.sh --voice`
+  context panel is folded, unless an issue is picked. It needs `dev.sh`
   and the page on port 5173. *Layouts* in the project menu, marked as a trial,
   shows three arrangements of the screen.
   [[/issues/0013-design-tab-as-the-workplace]]
@@ -214,6 +214,7 @@ npm test
 
 ## Changelog
 
+- 2026-12-27: `dev.sh` starts everything, the voice and the editor too.
 - 2026-12-27: the Code section, *Edit* in the card's place and folding are built, and the
   owner adopted them (issues 0022 and 0025).
 - 2026-12-27: the editor is started, for code and cards together; diagrams and the graph

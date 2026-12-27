@@ -309,7 +309,7 @@ export function Chat({ onClose }: { onClose?: () => void }) {
         {!running && (
           <div className="chat-about">
             {view.state === "absent" ? (
-              <p className="small">The orchestrator's server does not answer. Run <code>./dev.sh --voice</code> in Tab's own folder.</p>
+              <p className="small">The orchestrator's server does not answer. Run <code>./dev.sh</code> in Tab's own folder.</p>
             ) : (
               <>
                 <StartOrchestrator />

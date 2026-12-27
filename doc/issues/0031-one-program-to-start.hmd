@@ -9,7 +9,7 @@ opened: 2026-12-26
 ## What
 
 `tab serve` starts neither the orchestrator nor the voice. They are Node processes
-that `dev.sh --voice` starts for development, so in the Tab that a person installs
+that `dev.sh` starts for development, so in the Tab that a person installs
 the chat and the voice button do not work.
 
 ## Done when

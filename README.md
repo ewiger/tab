@@ -110,8 +110,8 @@ On macOS, the development script also runs what the voice button and the
 orchestrator need:
 
 ```sh
-./dev.sh --voice                  # the orchestrator works in this checkout
-./dev.sh --voice ~/code/other     # or in another folder
+./dev.sh                  # the orchestrator works in this checkout
+./dev.sh ~/code/other     # or in another folder
 ```
 
 When Tab runs already, `./workplace.sh` adds only these parts.
@@ -134,7 +134,8 @@ your `PATH`, name it in `TAB_HQL`.
 The UI with hot reload, on real projects:
 
 ```sh
-./dev.sh        # the API on port 7340, the UI on port 5173, and the code editor's files on 7343
+./dev.sh               # everything, with the UI on port 5173
+./dev.sh --no-voice    # without the voice button and the orchestrator
 ```
 
 The editor works on the project that is open in Tab, and saves its files as you type. Ctrl-C ends all. `npm run dev` in `ui/` alone shows the UI on example data, with no server. The checks a

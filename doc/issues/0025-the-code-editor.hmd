@@ -38,7 +38,7 @@ the HyperMarkDown extension for VS Code.
 
 ## What is built
 
-`./dev.sh` runs it, and with `--voice` the chat works too.
+`./dev.sh` runs it, with the rest of Tab.
 
 - *Code* opens the project's files as a tree, which *Files* hides, and the editor with its
   tabs. The tree is in Code only, so a card that is edited has the full width. A file is found by its name with `Cmd+P`, and
