@@ -13,6 +13,12 @@
 set -eu
 voice=
 folder=
+case " $* " in
+  *" --code "*)
+    echo "--code is gone: the code editor always starts, and works on every project in Tab." >&2
+    exit 2
+    ;;
+esac
 case "${1:-}" in
   "") ;;
   --voice)
