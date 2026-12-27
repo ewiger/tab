@@ -18,8 +18,8 @@ the HyperMarkDown extension for VS Code.
 ## Decided
 
 - Code files and cards come in one delivery, and not one after the other.
-- *Edit* on a card opens the editor in the card's place, at full width, with a switch
-  between the source and the preview. The preview shows the text as it is, saved or not.
+- *Edit* on a card is inline: the editor takes the place of the card's body, and the menu,
+  the tree and the rest of the page stay. A switch goes between the source and the preview. The preview shows the text as it is, saved or not.
 - Problems, creating a missing card, HQL cells, D2 and Mermaid diagrams, and the graph
   of the vault are all in the first version.
 - Pressing *Run* is the consent to run an HQL cell. Nothing runs when a card opens.
@@ -30,7 +30,7 @@ the HyperMarkDown extension for VS Code.
   terminal and chat stay out: Tab has a tree of files and a chat of its own, Git comes separately, and nothing in
   the editor may give a shell.
 - Code is a section of Tab's own menu. The menu and the chat fold away by themselves
-  while a person edits, and come back afterwards.
+  there, and come back afterwards.
 - Multi-cursor, and the person's own shortcuts and theme, are in the first version.
 - So are Vim keys and Sublime Text's keys. The person picks the keys in the settings, and
   VS Code's are the default. Sublime's are the list of Microsoft's extension, under the MIT
@@ -41,9 +41,10 @@ the HyperMarkDown extension for VS Code.
 `./dev.sh` runs it, with the rest of Tab.
 
 - *Code* opens the project's files as a tree, which *Files* hides, and the editor with its
-  tabs. The tree is in Code only, so a card that is edited has the full width. A file is found by its name with `Cmd+P`, and
+  tabs. The tree of files is in Code only. A file is found by its name with `Cmd+P`, and
   the address names the open file.
-- *Edit* on a card in Knowledge opens the same editor in the card's place, and *Preview*
+- *Edit* on a card in Knowledge puts the same editor in place of the card's body, with no
+  tabs, and it stays there from card to card. *Preview*
   goes back. Without the editor's server, the plain text box is still there.
 - What is typed is saved within a second. A file that changed on disk is not written
   over: the person compares, keeps theirs or takes the other.

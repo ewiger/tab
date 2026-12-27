@@ -63,6 +63,8 @@ export interface Engine {
   /** Asks for a file by name. */
   pick(): void;
   setLook(look: Look): void;
+  /** In a card's place it shows the text alone: no tabs, no path, no line numbers. */
+  setInline(inline: boolean): void;
   setKeys(keys: Keys): void;
 }
 
@@ -85,8 +87,19 @@ const NOT_HERE = [
   ["cmd+shift+u", "workbench.action.output.toggleOutput"],
 ].map(([key, command]) => ({ key, command: `-${command}` }));
 
-const settings = (look: Look) => ({
+/** What the person's look and the place of the editor decide. */
+const changing = (look: Look, inline: boolean) => ({
   "workbench.colorTheme": look === "dark" ? "Dark Modern" : "Light Modern",
+  "workbench.editor.showTabs": inline ? "none" : "multiple",
+  "breadcrumbs.enabled": !inline,
+  "editor.lineNumbers": inline ? "off" : "on",
+  "editor.folding": !inline,
+  "editor.stickyScroll.enabled": !inline,
+});
+
+const settings = (look: Look) => ({
+  ...changing(look, false),
+  "[hmd]": { "editor.wordWrap": "on" },
   "workbench.startupEditor": "none",
   "workbench.tips.enabled": false,
   "security.workspace.trust.enabled": false,
@@ -155,6 +168,11 @@ async function start(project: string, look: Look, note: (words: string) => void)
   startServers(api, vscode, root, tree, note);
 
   const inProject = (uri: vscodeApi.Uri | undefined) => (uri?.scheme === "file" && uri.path.startsWith(`${root.root}/`) ? uri.path.slice(root.root.length + 1) : null);
+  let shown = { look, inline: false };
+  const show = (next: Partial<typeof shown>) => {
+    shown = { ...shown, ...next };
+    void updateUserConfiguration(JSON.stringify(changing(shown.look, shown.inline)));
+  };
   let sublimeKeys: { dispose(): Promise<void> } | null = null;
   return {
     element,
@@ -181,9 +199,8 @@ async function start(project: string, look: Look, note: (words: string) => void)
     pick() {
       void vscode.commands.executeCommand("workbench.action.quickOpen");
     },
-    setLook(next) {
-      void updateUserConfiguration(JSON.stringify({ "workbench.colorTheme": settings(next)["workbench.colorTheme"] }));
-    },
+    setLook: (next) => show({ look: next }),
+    setInline: (inline) => show({ inline }),
     setKeys(keys) {
       if (keys === "sublime") {
         sublimeKeys ??= registerExtension({ name: "sublime-keys", publisher: "tab", version: "0.0.1", engines: { vscode: "*" }, contributes: { keybindings: sublime as never } }, ExtensionHostKind.LocalProcess);

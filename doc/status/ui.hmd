@@ -112,7 +112,7 @@ waits on the server's hive endpoints to run over HTTP.
   is first opened, and needs `dev.sh`. [[/issues/0025-the-code-editor]]
 - **Folding the sides** — the menu folds to its marks with a button or `Cmd+B`, and opens over
   the screen when the pointer rests on it; the chat folds with `Cmd+Alt+B`. Both fold by
-  themselves in Code and while a card is edited, and come back afterwards. What the person
+  themselves in Code, and come back afterwards. What the person
   chose is remembered. [[/issues/0022-fold-the-menu-and-the-chat]]
 - **The voice button, the tour and the chat** — one panel beside every screen of
   a project, where a person speaks and types at the foot of one conversation.

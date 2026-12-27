@@ -31,13 +31,18 @@ export function CodeCard({ project, path, onFailed, onLeft, onOther }: { project
   const other = useRef(onOther);
   other.current = onOther;
   useEffect(() => {
+    engine?.setInline(true);
+    return () => engine?.setInline(false);
+  }, [engine]);
+  useEffect(() => {
     if (engine === null) return;
     let live = true;
     let stop = () => {};
     engine.open(path).then(
       () => {
-        // Another tab, or a link that was followed, is no longer this card.
-        if (live) stop = engine.onActive((active) => active !== null && active !== path && other.current(active));
+        // A link that was followed from the text leads to another card or file. Nothing else leaves the card.
+        const acted = () => navigator.userActivation?.isActive === true && document.activeElement?.closest("[data-editor]") != null;
+        if (live) stop = engine.onActive((active) => active !== null && active !== path && acted() && other.current(active));
       },
       (e: unknown) => live && onFailed(errorMessage(e)),
     );

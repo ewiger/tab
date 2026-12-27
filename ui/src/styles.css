@@ -3149,14 +3149,6 @@ select.issue-panel__column {
   pointer-events: auto;
 }
 
-.knowledge--wide {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.knowledge--wide > .tree {
-  display: none;
-}
-
 .card-view--source {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
